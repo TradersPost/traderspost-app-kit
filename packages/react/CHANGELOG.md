@@ -1,5 +1,20 @@
 # @traderspost/react
 
+## 0.4.0
+
+### Minor Changes
+
+- ebdf667: Add the components of a trading app: `OrderForm`, `OrderDialog`, `OrderEditor`, `FlattenDialog`, `TapButtons`, `TapSwitch`, `ActionMenu`, `ChainDialog`, `SymbolDialog`, `PositionsTable`, `OpenOrdersTable`, `PastOrdersTable`, `Table`, `BalanceStrip`, `PositionCard`, `AccountName`, buttons and fields. The styles are now in the CSS layer `components`, so the rules of an app always win over them.
+
+### Patch Changes
+
+- Updated dependencies [ebdf667]
+- Updated dependencies [ebdf667]
+- Updated dependencies [ebdf667]
+    - @traderspost/accounts@0.7.0
+    - @traderspost/orders@0.6.0
+    - @traderspost/chart@0.5.0
+
 ## 0.3.3
 
 ### Patch Changes
