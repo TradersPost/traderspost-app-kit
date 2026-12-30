@@ -36,7 +36,7 @@
         "access": "public"
     },
     "bin": {
-        "traderspost-mock": "./dist/cli.js"
+        "traderspost-mock": "dist/cli.js"
     },
     "dependencies": {
         "ws": "^8.23.4"
