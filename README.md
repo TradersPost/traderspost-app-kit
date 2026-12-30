@@ -11,7 +11,7 @@ right, such as live positions, profit, balances and a chart with your trades on 
 | -------------------------------------------- | ------------------------------------------------------------------------------ |
 | [`@traderspost/accounts`](packages/accounts) | Keeps the positions, orders, profit and balances of one or all accounts, live  |
 | [`@traderspost/chart`](packages/chart)       | A live chart that shows them, with orders that can be dragged                  |
-| [`@traderspost/orders`](packages/orders)     | An order form without its screen, and orders that are confirmed and sent once  |
+| [`@traderspost/orders`](packages/orders)     | An order form without its screen, orders that are sent once, and a copier      |
 | [`@traderspost/react`](packages/react)       | A hook for live data, the account menu, the symbol search and broker logos     |
 | [`@traderspost/sign-in`](packages/sign-in)   | "Sign in to TradersPost" for a page in the browser, without a server or secret |
 | [`@traderspost/mock`](packages/mock)         | A pretend TradersPost API with invented accounts, to build against and to test |
@@ -19,11 +19,12 @@ right, such as live positions, profit, balances and a chart with your trades on 
 They build on the [TradersPost TypeScript SDK](https://github.com/TradersPost/traderspost-typescript-sdk), which calls the API. Only `react`
 needs React, and none has pages of its own: for a whole app to start from, fork the
 [chart demo](https://github.com/TradersPost/traderspost-chart-demo), the
-[portfolio demo](https://github.com/TradersPost/traderspost-portfolio-demo) or the
-[scalping demo](https://github.com/TradersPost/traderspost-scalping-demo), which are made with them.
+[portfolio demo](https://github.com/TradersPost/traderspost-portfolio-demo), the
+[scalping demo](https://github.com/TradersPost/traderspost-scalping-demo) or the
+[copier demo](https://github.com/TradersPost/traderspost-copier-demo), which are made with them.
 
 > **Not trading advice.** The kit shows accounts and tells your app what a person wants to do. An order is only sent after your
-> app showed it and the person said yes, or at a tap when the person turned that on. What your app does with that is up to you: test it with the mock and a paper account first.
+> app showed it and the person said yes, or by a tap or a copy when the person turned that on. What your app does with that is up to you: test it with the mock and a paper account first.
 
 ## Try it
 

@@ -32,11 +32,15 @@ A package uses the built files of another one: `npm run build` first when you ru
 
 ## Never break these
 
-1. **Only `orders` sends anything to a broker,** in one of two ways. `src/trader.ts` goes through `src/confirmation.ts`: the broker is asked what would
+1. **Only `orders` sends anything to a broker,** in one of three ways. `src/trader.ts` goes through `src/confirmation.ts`: the broker is asked what would
    happen, the person sees it and says yes, and it is sent once. `src/quick.ts` sends at a tap, and only while the person has turned it on, for one
-   symbol in one account up to a size. It is off at the start and never turns itself on. Nothing else calls the broker to change something. `chart` tells the app what the person did, and `accounts`
+   symbol in one account up to a size. It is off at the start and never turns itself on. `src/copier.ts` sends in the other
+   accounts of the person when something happens in the one they chose, and only while they have it on. `src/get-out.ts` closes a whole account when
+   they say so. Nothing else calls the broker to change something. `chart` tells the app what the person did, and `accounts`
    only reads.
-2. **Nothing copies trades from one account to another,** or acts in the account of somebody else.
+2. **Copying is only between the accounts of one person.** All of them come from one sign-in. Nothing acts in the account of somebody else, takes a
+   second token, or sends a trade to another person: TradersPost does not allow that, and neither does this kit.
+   In the copier, what gets out in the source never opens anything in another account, and a copy that got no answer is never sent again.
 3. **What can have reached a broker is never sent again by itself.** `mayHaveBeenSent` says when that is.
 4. **No polling** of orders, positions, balances or prices. They are read once, then the stream tells of changes.
 5. **A price is that of the last trade.** Not the middle, the bid or the ask.

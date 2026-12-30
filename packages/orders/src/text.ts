@@ -27,6 +27,9 @@ import {
 } from '@traderspost/accounts/text'
 import type { CreateOrderInput, Order } from '@traderspost/sdk'
 import type { Asked } from './confirmation.ts'
+import type { NoStart } from './copier.ts'
+import type { CopyEvent, NoCopy, NotCopied } from './copy-target.ts'
+import type { GotOut } from './get-out.ts'
 import type { PositionAction } from './position-actions.ts'
 import type { NotQuick, QuickEnd } from './quick.ts'
 import type { Ticket } from './ticket.ts'
@@ -683,4 +686,130 @@ export function quickText({
         case 'open':
             return `The order to close ${symbol} is at the broker, and your position is still open. The market may be closed.${canceled}`
     }
+}
+
+/** Why copying cannot be turned on, or empty. */
+export function noStartText(
+    why: NoStart | null,
+    { broker }: Pick<Account, 'broker'>,
+): string {
+    switch (why) {
+        case null:
+            return ''
+        case 'targets':
+            return 'No account is ready to copy to.'
+        case 'untold':
+            return `${broker} does not send changes live, so this account cannot be copied.`
+        case 'reading':
+            return 'What is in the source account is not known yet.'
+        case 'link':
+            return 'The source account is not live right now.'
+    }
+}
+
+/** Why an account gets nothing, or empty. */
+export function noCopyText(
+    why: NoCopy | null,
+    { broker, mode }: Pick<Account, 'broker' | 'mode'>,
+): string {
+    switch (why) {
+        case null:
+            return ''
+        case 'ratio':
+            return 'Enter a size above 0.'
+        case 'max':
+            return 'Enter the largest position it may hold.'
+        case 'not-allowed':
+            return mode === 'live'
+                ? 'This app may not trade with real money yet.'
+                : 'This app may not trade in this account yet.'
+        case 'disabled':
+            return 'Enable this account in TradersPost to trade.'
+        case 'untold':
+            return `${broker} does not send changes live, so what is held could be old.`
+        case 'reading':
+            return 'What is in this account is not known yet.'
+        case 'link':
+            return 'This account is not live right now.'
+    }
+}
+
+function notCopiedText(why: NotCopied | null, broker: string): string {
+    switch (why) {
+        case null:
+            return ''
+        case 'small':
+            return 'Its part is less than the smallest quantity.'
+        case 'max':
+            return 'It is at its largest position.'
+        case 'locked':
+            return 'New entries are locked for this account.'
+        case 'untraded':
+            return `${broker} does not take this kind of order. It is copied when it fills.`
+        case 'late':
+            return 'Too much time had passed.'
+        case 'link':
+            return 'The account was not live.'
+        case 'unclear':
+            return 'An order before it got no answer. Check the account first.'
+        case 'fixed':
+            return `${broker} does not take this change.`
+        case 'open':
+            return 'The position before it is not closed yet.'
+    }
+}
+
+/** What was done in an account, or was not, in a sentence or two. */
+export function copyText({
+    kind,
+    symbol,
+    order,
+    source,
+    why,
+    error,
+    account: { broker },
+}: CopyEvent): string {
+    const about = order ?? source
+    const name = about === null ? symbol : orderText(about)
+    switch (kind) {
+        case 'sent':
+            return `Sent: ${name}.`
+        case 'changed':
+            return `Changed: ${name}.`
+        case 'canceled':
+            return `Canceled: ${name}.`
+        case 'closed':
+            return `Closing ${symbol}.`
+        case 'left':
+            return `Not copied: ${name}. ${notCopiedText(why, broker)}`
+        case 'refused':
+            return `${name === '' ? 'Refused' : `Refused: ${name}`}. ${messageOf(error)}`
+        case 'unclear':
+            return `No answer came: ${name}. The broker may have it, so it was not sent again.`
+    }
+}
+
+/** What was left when an account was closed. */
+export function gotOutText({
+    positions,
+    orders,
+    errors,
+    isUnclear,
+}: GotOut): string {
+    const left = [
+        ...(positions.length > 0 ? [plural(positions.length, 'position')] : []),
+        ...(orders.length > 0 ? [plural(orders.length, 'order')] : []),
+    ]
+    if (left.length === 0) {
+        return isUnclear
+            ? 'It looks flat, and one answer is missing. Check the account.'
+            : 'Flat: no positions and no orders.'
+    }
+    const [first] = errors
+    const reason =
+        first === undefined
+            ? 'The market may be closed.'
+            : `${messageOf(first)}${isUnclear ? ' The broker may have an order to close.' : ''}`
+
+    return `Still open: ${left.join(' and ')}. ${reason}`
 }

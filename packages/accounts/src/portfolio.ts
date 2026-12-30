@@ -43,7 +43,7 @@ const sumOf = (parts: (number | null)[]): number | null =>
 const wholeOf = (parts: (number | null)[]): number | null =>
     parts.includes(null) ? null : sumOf(parts)
 
-/** Several accounts at once, each with a book of its own. It only reads, and nothing goes from one account to another. */
+/** Several accounts at once, each with a book of its own. It only reads. */
 export class Portfolio extends Store {
     /** In the order of the accounts. */
     readonly books: AccountBook[]
