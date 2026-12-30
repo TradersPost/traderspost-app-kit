@@ -32,7 +32,10 @@ interface Wanted {
     account: string | undefined
     endpoint: 'market' | 'trading'
     link: Link
+    /** The subscription it is in. One for orders is shared by the accounts that were asked for together. */
     handle: StreamSubscription | null
+    /** Whether it was refused together with others, and is asked for by itself now. */
+    isAlone: boolean
     onLink: (link: Link) => void
     /** Takes a message that is for the account, and not only for others. */
     take: (event: StreamEvent) => void
@@ -46,6 +49,7 @@ export class LiveStream {
     #stream: Stream | null = null
     #wanted = new Set<Wanted>()
     #isElsewhere = false
+    #isWaiting = false
     #client: TradersPostClient
 
     constructor(client: TradersPostClient) {
@@ -107,6 +111,13 @@ export class LiveStream {
         })
     }
 
+    /** The account whose broker streams the quotes for it, or undefined when they come from TradersPost, as for Tradovate. */
+    quotesOf(account: string | undefined): string | undefined {
+        return account !== undefined && this.#quoting.has(account)
+            ? account
+            : undefined
+    }
+
     /**
      * The live quotes for an account: of its broker, or of TradersPost when the broker streams none, as Tradovate does not. The last quote of
      * each symbol comes first, so there is nothing to read before. Gives how to stop.
@@ -119,16 +130,16 @@ export class LiveStream {
         if (symbols.length === 0) {
             return () => {}
         }
-        const isOfBroker = account !== undefined && this.#quoting.has(account)
+        const broker = this.quotesOf(account)
 
         return this.#want({
             endpoint: 'market',
-            account: isOfBroker ? account : undefined,
+            account: broker,
             request: {
                 channels: ['quotes'],
-                ...(isOfBroker
-                    ? { accounts: [account] }
-                    : { sources: ['traderspost'] }),
+                ...(broker === undefined
+                    ? { sources: ['traderspost'] }
+                    : { accounts: [broker] }),
                 symbols,
                 minIntervalMs: 500,
             },
@@ -184,7 +195,7 @@ export class LiveStream {
                 on.missed()
             }
         }
-        const wanted: Omit<Wanted, 'link'> = {
+        const wanted: Omit<Wanted, 'link' | 'isAlone'> = {
             endpoint: 'trading',
             account,
             request: { channels: ['orders', 'positions'], accounts: [account] },
@@ -212,22 +223,67 @@ export class LiveStream {
         return this.#want(wanted)
     }
 
-    #want(asked: Omit<Wanted, 'link' | 'handle'>): () => void {
+    #want(asked: Omit<Wanted, 'link' | 'handle' | 'isAlone'>): () => void {
         const wanted: Wanted = Object.assign(asked, {
             link: 'connecting' as Link,
             handle: null,
+            isAlone: false,
         })
         this.#wanted.add(wanted)
         wanted.onLink(this.#isElsewhere ? 'elsewhere' : 'connecting')
-        if (this.#stream !== null) {
-            wanted.handle = this.#stream.subscribe(wanted.request)
-        } else if (!this.#isElsewhere) {
-            this.#start()
-        }
+        this.#subscribeSoon()
 
         return () => {
             this.#wanted.delete(wanted)
-            wanted.handle?.unsubscribe()
+            this.#leave(wanted)
+        }
+    }
+
+    /** Once for all that is asked for together. */
+    #subscribeSoon(): void {
+        if (this.#isWaiting) {
+            return
+        }
+        this.#isWaiting = true
+        queueMicrotask(() => {
+            this.#isWaiting = false
+            if (this.#stream !== null) {
+                this.#subscribe(this.#stream)
+            } else if (!this.#isElsewhere) {
+                this.#start()
+            }
+        })
+    }
+
+    /** Subscribes to what is wanted and has no subscription yet. A plan allows only so many, so the accounts share one for their orders. */
+    #subscribe(stream: Stream): void {
+        const wanted = [...this.#wanted].filter(({ handle }) => handle === null)
+        const together = wanted.filter(
+            ({ endpoint, isAlone }) => endpoint === 'trading' && !isAlone,
+        )
+        const [first] = together
+        if (first !== undefined) {
+            const handle = stream.subscribe({
+                ...first.request,
+                accounts: [
+                    ...new Set(together.flatMap(({ account = [] }) => account)),
+                ],
+            })
+            for (const one of together) {
+                one.handle = handle
+            }
+        }
+        for (const one of wanted) {
+            one.handle ??= stream.subscribe(one.request)
+        }
+    }
+
+    /** Ends the subscription with the last one in it. */
+    #leave(wanted: Wanted): void {
+        const { handle } = wanted
+        wanted.handle = null
+        if (![...this.#wanted].some(one => one.handle === handle)) {
+            handle?.unsubscribe()
         }
     }
 
@@ -238,8 +294,9 @@ export class LiveStream {
         const stream = this.#client.stream()
         this.#stream = stream
         for (const wanted of this.#wanted) {
-            wanted.handle = stream.subscribe(wanted.request)
+            wanted.handle = null
         }
+        this.#subscribe(stream)
         stream.on('*', event => this.#received(event))
         stream.start().then(
             // Nothing was subscribed anymore. Something can be since.
@@ -280,10 +337,24 @@ export class LiveStream {
         }
     }
 
-    #refuse(wanted: Wanted, why: string): void {
+    #refuse(refused: Wanted, why: string): void {
+        const { handle } = refused
+        const all = [...this.#wanted].filter(one => one.handle === handle)
+        for (const one of all) {
+            one.handle = null
+        }
+        if (all.length > 1) {
+            // One of them is the reason. By itself each of the others is taken.
+            for (const one of all) {
+                one.isAlone = true
+            }
+            this.#subscribeSoon()
+
+            return
+        }
         console.error(why)
-        this.#wanted.delete(wanted)
-        this.#tell(wanted, 'refused')
+        this.#wanted.delete(refused)
+        this.#tell(refused, 'refused')
     }
 
     #tell(wanted: Wanted, link: Link): void {
@@ -345,12 +416,15 @@ export class LiveStream {
                 break
             case 'error': {
                 // Nor does this say it: subscriptions are answered in turn, so it is the first one without an answer.
-                const refused = all.find(({ link }) =>
-                    ['connecting', 'lost'].includes(link),
+                const refused = all.find(
+                    ({ link, handle }) =>
+                        handle !== null &&
+                        ['connecting', 'lost'].includes(link),
                 )
                 if (refused === undefined) {
                     console.error(event.message)
                 } else {
+                    // Not again after the next drop.
                     refused.handle?.unsubscribe()
                     this.#refuse(refused, event.message ?? event.code)
                 }

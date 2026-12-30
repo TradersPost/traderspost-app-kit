@@ -30,6 +30,7 @@ export interface StreamedAccount {
     id: string
     mode: string
     slug: string
+    name: string
     broker: MockBroker
 }
 

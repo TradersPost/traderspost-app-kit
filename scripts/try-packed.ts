@@ -41,12 +41,15 @@ try {
     writeFileSync(
         join(project, 'types.ts'),
         `import { Store } from '@traderspost/accounts'
+import { orderText } from '@traderspost/accounts/text'
 import { TIMEFRAMES, TradingChart } from '@traderspost/chart'
 import { startMock } from '@traderspost/mock'
 
 // Types that did not resolve would allow anything.
 // @ts-expect-error
 export const store: number = new Store()
+// @ts-expect-error
+export const text: number = orderText
 // @ts-expect-error
 export const chart: number = TradingChart
 // @ts-expect-error

@@ -18,7 +18,8 @@ export {
     withLegs,
     workingIn,
 } from './orders.ts'
+export { type Holding, Portfolio, type Total } from './portfolio.ts'
 export { type Measured, profitAt } from './profit.ts'
-export { priceIn } from './quotes.ts'
+export { priceIn, type Quoting, SharedQuotes } from './quotes.ts'
 export { Store } from './store.ts'
 export { listedAs } from './ticker.ts'

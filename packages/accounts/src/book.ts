@@ -17,7 +17,7 @@ import {
     withLegs,
 } from './orders.ts'
 import { profitAt } from './profit.ts'
-import { followQuotes } from './quotes.ts'
+import { followQuotes, type Quoting } from './quotes.ts'
 import { Store } from './store.ts'
 
 /** A broker sends the fills of one order close together: they are looked up at once. */
@@ -53,6 +53,7 @@ export class AccountBook extends Store {
     #client: TradersPostClient
     #stream: LiveStream
     #stop = () => {}
+    #stopQuotes: () => void
     /** Whether the stream was away since the last read. */
     #hasGap = false
     #asked = 0
@@ -60,12 +61,26 @@ export class AccountBook extends Store {
     /** What the stream changed while a read was on its way, which is newer than what the read brings. */
     #touched = new Set<string>()
 
-    constructor(client: TradersPostClient, stream: LiveStream) {
+    /** `quotes` is where its prices come from, when that is not the stream itself. */
+    constructor(
+        client: TradersPostClient,
+        stream: LiveStream,
+        quotes: Quoting = stream,
+    ) {
         super()
         this.#client = client
         this.#stream = stream
         this.balance = new Balance(client, this, () => this.changed())
-        followQuotes(stream, this)
+        this.#stopQuotes = followQuotes(quotes, this)
+    }
+
+    /** Stops following the account, for good. */
+    close(): void {
+        this.#asked++
+        clearTimeout(this.#lookup)
+        this.#stop()
+        this.#stopQuotes()
+        this.balance.stop()
     }
 
     #listen(): void {
@@ -276,6 +291,7 @@ export class AccountBook extends Store {
             this.positions.clear()
             this.read = 'failed'
             this.error = error
+            this.balance.fail()
         }
         this.changed()
     }
@@ -469,5 +485,19 @@ export class AccountBook extends Store {
                 ? null
                 : Number(position.unrealizedPl))
         )
+    }
+
+    /** The open profit of all positions together, or null when that of one is not known. */
+    get openProfit(): number | null {
+        let sum = 0
+        for (const position of this.positions.values()) {
+            const profit = this.profitOf(position)
+            if (profit === null) {
+                return null
+            }
+            sum += profit
+        }
+
+        return sum
     }
 }

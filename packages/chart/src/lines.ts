@@ -3,9 +3,10 @@ import {
     exitKind,
     type HeldPosition,
 } from '@traderspost/accounts'
+import { capitalized } from '@traderspost/accounts/text'
 import type { Order } from '@traderspost/sdk'
 import type { Draft, DraftPrice } from './draft.ts'
-import { type Colors, capitalized, DEFAULT_LOOK, type Look } from './look.ts'
+import { type Colors, DEFAULT_LOOK, type Look } from './look.ts'
 
 export const FONT = '12px ui-sans-serif, system-ui, sans-serif'
 /** The arrow of a fill, and how far it stays from its bar. */

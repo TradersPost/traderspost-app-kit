@@ -1,16 +1,15 @@
 // Everything an app may use of this package. What is not here can change at any time.
+
+export {
+    amountText,
+    capitalized,
+    moneyText,
+    priceText,
+} from '@traderspost/accounts/text'
 export { TradingChart, type TradingChartOptions } from './chart.ts'
 export type { Draft, DraftPrice, Place } from './draft.ts'
 export type { PlacedCandles } from './drawing.ts'
-export {
-    amountText,
-    type Colors,
-    capitalized,
-    DEFAULT_LOOK,
-    type Look,
-    moneyText,
-    priceText,
-} from './look.ts'
+export { type Colors, DEFAULT_LOOK, type Look } from './look.ts'
 export { type Chosen, Market, TIMEFRAMES } from './market.ts'
 export { marketNow } from './market-hours.ts'
 export type { Stepped, TradeActions, TradeOverlay } from './overlay.ts'

@@ -50,9 +50,16 @@ const snapshot = (parts: Record<string, unknown>) =>
         ...parts,
     })
 
-beforeEach(() => {
+/** What is asked for together is subscribed to right after. */
+const settled = () => Promise.resolve()
+
+let stream: LiveStream
+
+beforeEach(async () => {
     vi.clearAllMocks()
-    new LiveStream(client).trades('one', on)
+    stream = new LiveStream(client)
+    stream.trades('one', on)
+    await settled()
 })
 
 test('a snapshot in parts is told when it is whole', () => {
@@ -103,9 +110,57 @@ test('a connection that is lost and back starts to count anew', () => {
     expect(on.missed).not.toHaveBeenCalled()
 })
 
-test('a broker that streams no quotes leaves them to TradersPost', () => {
+test('accounts that are asked for together share one subscription', async () => {
+    vi.clearAllMocks()
+    const other = { ...on, order: vi.fn() }
+    const both = new LiveStream(client)
+    const stopOne = both.trades('one', on)
+    const stopTwo = both.trades('two', other)
+    await settled()
+
+    expect(sdk.subscribe).toHaveBeenCalledTimes(1)
+    expect(sdk.subscribe).toHaveBeenCalledWith({
+        channels: ['orders', 'positions'],
+        accounts: ['one', 'two'],
+    })
+    say({ type: 'order', seq: 1, order: 'of two', connectionAccountId: 'two' })
+    expect(on.order).not.toHaveBeenCalled()
+    expect(other.order).toHaveBeenCalledWith('of two')
+
+    stopOne()
+    expect(sdk.unsubscribe).not.toHaveBeenCalled()
+    stopTwo()
+    expect(sdk.unsubscribe).toHaveBeenCalledTimes(1)
+})
+
+test('one account that is refused does not take the others with it', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const second = { ...on, link: vi.fn() }
+    const both = new LiveStream(client)
+    both.trades('gone', on)
+    both.trades('two', second)
+    await settled()
+    vi.clearAllMocks()
+    say({ type: 'error', code: 'not_found', message: 'No such account.' })
+    await settled()
+
+    expect(sdk.subscribe.mock.calls.map(([{ accounts }]) => accounts)).toEqual([
+        ['gone'],
+        ['two'],
+    ])
+    say({ type: 'error', code: 'not_found', message: 'No such account.' })
+    say({
+        type: 'subscribed',
+        accounts: [{ connectionAccountId: 'two', state: 'active' }],
+    })
+    expect(on.link).toHaveBeenLastCalledWith('refused')
+    expect(second.link).toHaveBeenLastCalledWith('live')
+})
+
+test('a broker that streams no quotes leaves them to TradersPost', async () => {
     const onQuote = vi.fn()
-    new LiveStream(client).quotes('one', ['ESH2027'], onQuote)
+    stream.quotes('one', ['ESH2027'], onQuote)
+    await settled()
 
     expect(sdk.subscribe).toHaveBeenLastCalledWith(
         expect.objectContaining({

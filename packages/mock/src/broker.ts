@@ -53,15 +53,17 @@ export class Refused extends Error {
 type Input = Record<string, unknown>
 
 const START_CASH = 100_000
+const DAY_MS = 86_400_000
 
 /** What an account has when the mock starts. */
 export interface Start {
     cash?: number
-    /** A negative quantity is a short position. Without an entry price it was opened at the price of now. */
+    /** A negative quantity is a short position. Without an entry price it was opened at the price of `daysAgo`, or of now. */
     positions?: {
         symbol: string
         quantity: number
         averageEntryPrice?: number
+        daysAgo?: number
     }[]
 }
 
@@ -99,7 +101,12 @@ export class MockBroker {
     ) {
         this.#onChange = onChange
         this.#cash = cash
-        for (const { symbol, quantity, averageEntryPrice } of positions) {
+        for (const {
+            symbol,
+            quantity,
+            averageEntryPrice,
+            daysAgo = 0,
+        } of positions) {
             const listing = listingOf(symbol)
             if (listing === undefined) {
                 throw new Error(`The mock has no symbol ${symbol}.`)
@@ -110,7 +117,8 @@ export class MockBroker {
                 side: quantity < 0 ? 'short' : 'long',
                 quantity: String(Math.abs(quantity)),
                 average_entry_price: String(
-                    averageEntryPrice ?? priceAt(symbol),
+                    averageEntryPrice ??
+                        priceAt(symbol, Date.now() - daysAgo * DAY_MS),
                 ),
             })
         }

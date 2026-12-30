@@ -28,6 +28,8 @@ export interface Account {
     isLocked: boolean
     /** Whether the person allowed this app to trade in accounts of this mode. */
     canTrade: boolean
+    /** Whether the equity the broker tells has the open profit in it. */
+    equityHasProfit: boolean
     label: string
     /** What is offered in the search: what the broker trades, and what it has bars of. */
     classes: TickerAssetClass[]
@@ -137,6 +139,7 @@ export async function accountsOf(
             enabled: false,
             isLocked: false,
             canTrade: false,
+            equityHasProfit: true,
             label: OWN_FEED.label,
             classes: OWN_CLASSES,
             feeds: [OWN_FEED],
@@ -182,6 +185,7 @@ function accountOf(
         enabled,
         isLocked: entryLocked,
         canTrade,
+        equityHasProfit: can?.equityIncludesOpenPl ?? true,
         label: name.toLowerCase().includes(broker.toLowerCase())
             ? name
             : `${name || 'Account'} (${broker})`,

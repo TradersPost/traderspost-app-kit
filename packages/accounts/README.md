@@ -25,7 +25,24 @@ book.onChange(() => {
 book.follow(accounts[0])
 ```
 
-Call `follow` again to show another account. Its token needs the scopes `read:account`, `read:trading`, `stream:market` and `stream:trading`.
+Call `follow` again to show another account, and `close` when it is not needed anymore.
+
+All accounts at once, each with a book of its own:
+
+```ts
+import { Portfolio } from '@traderspost/accounts'
+
+const portfolio = new Portfolio(client, stream, accounts)
+portfolio.onChange(() => {
+    // Real money and paper are never one sum.
+    const live = portfolio.of('live')
+    portfolio.totals(live) // One for each currency: value, today, open profit, and whose part is missing.
+    portfolio.holdings(live) // By symbol, with what each account has of it.
+    portfolio.working(live) // The open orders, the newest first.
+})
+```
+
+The token needs the scopes `read:account`, `read:trading`, `stream:market` and `stream:trading`.
 
 ## What is in it
 
@@ -33,6 +50,7 @@ Call `follow` again to show another account. Its token needs the scopes `read:ac
 | --------------------------------- | --------------------------------------------------------------------------------------------------- |
 | `openAccounts(client, scopes)`    | Opens the live stream and reads the accounts. A customer without any gets one with market data only |
 | `AccountBook`                     | The positions and orders of one account. `working`, `past`, `exitsOf`, `profitOf`, `priceOf`        |
+| `Portfolio`                       | Several accounts at once: `of`, `totals`, `holdings`, `working`                                     |
 | `book.balance.now`                | What the account is worth, moving with the prices. Null until it is read                            |
 | `LiveStream`                      | Bars, quotes and trades over one connection: `bars`, `quotes`, `trades`                             |
 | `Capabilities`                    | What a broker takes, and which fields of an order can be changed                                    |
@@ -41,10 +59,17 @@ Call `follow` again to show another account. Its token needs the scopes `read:ac
 | `messageOf`, `mayHaveBeenSent`, … | What went wrong, in words for a person                                                              |
 | `Store`                           | What all of the above that changes is made of: `onChange(listener)` gives how to stop               |
 
+## In words
+
+`@traderspost/accounts/text` says it in English, and writes numbers as the browser does: `orderText`, `positionText`, `statusOf`, `typeOf`,
+`waitsFor`, `priceText`, `profitText`, `when` and more. Leave it out when your app has words of its own.
+
 ## How it keeps up
 
 - **Positions and orders** are read once and then follow the stream. They are read again when the stream was away or skipped a change.
 - **Prices** come over the stream, and are those of the last trade. A position in something that did not trade keeps the value its broker gave.
 - **Balances** are in no stream. They move with the prices of the open positions, and are read again after an order or a position changed.
+- **A plan allows only so many subscriptions.** The accounts of a `Portfolio` share one for their orders, and those whose broker streams no quotes
+  share theirs. One account that is refused does not stop the others.
 - **When a send fails,** `mayHaveBeenSent(error)` says whether the broker can have got it. Do not send it again by yourself then: let the person
   look first.

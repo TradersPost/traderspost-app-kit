@@ -9,7 +9,7 @@ right, such as live positions, profit, balances and a chart with your trades on 
 
 | Package                                      | What it does                                                                   |
 | -------------------------------------------- | ------------------------------------------------------------------------------ |
-| [`@traderspost/accounts`](packages/accounts) | Keeps the positions, orders, profit and balances of an account, live           |
+| [`@traderspost/accounts`](packages/accounts) | Keeps the positions, orders, profit and balances of one or all accounts, live  |
 | [`@traderspost/chart`](packages/chart)       | A live chart that shows them, with orders that can be dragged                  |
 | [`@traderspost/mock`](packages/mock)         | A pretend TradersPost API with invented accounts, to build against and to test |
 
@@ -28,7 +28,7 @@ You need [Node](https://nodejs.org) 24 or newer, and no account:
 git clone https://github.com/TradersPost/traderspost-app-kit.git
 cd traderspost-app-kit
 npm ci
-npm run example:portfolio   # a live portfolio in the terminal
+npm run example:portfolio   # all accounts live in the terminal
 npm run example:chart       # a live chart in the browser
 ```
 
