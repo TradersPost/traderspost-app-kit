@@ -1,5 +1,11 @@
 # @traderspost/accounts
 
+## 0.4.0
+
+### Minor Changes
+
+- 435e22c: `patientFetch` reads again when the API asks to wait, and `Notice` is a short message for the person. The text has `amountIn`, `profitIn`, `signedPercent` and `listOf`.
+
 ## 0.3.0
 
 ### Minor Changes

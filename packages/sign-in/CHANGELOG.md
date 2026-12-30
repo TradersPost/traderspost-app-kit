@@ -1,5 +1,11 @@
 # @traderspost/sign-in
 
+## 0.2.0
+
+### Minor Changes
+
+- 435e22c: `LOOK_SCOPES` and `tradeScopes(isLive)`, for what to ask the person for.
+
 ## 0.1.0
 
 ### Minor Changes

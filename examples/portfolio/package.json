@@ -6,7 +6,7 @@
         "start": "node portfolio.ts"
     },
     "dependencies": {
-        "@traderspost/accounts": "^0.3.0",
+        "@traderspost/accounts": "^0.4.0",
         "@traderspost/mock": "^0.2.2",
         "@traderspost/sdk": "0.6.0"
     }

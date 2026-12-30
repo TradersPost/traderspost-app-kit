@@ -1,5 +1,20 @@
 # @traderspost/react
 
+## 0.3.0
+
+### Minor Changes
+
+- 435e22c: The parts around an app: `startApp`, `SignInPage`, `TopBar`, `WaitingPage`, `Dialog`, `Totals` and more, with `theme.css` for the colors. `ReviewDialog` is in `@traderspost/react/orders`, and `ChartStage` in `@traderspost/react/chart`. It now needs `react-dom` and the SDK beside it.
+
+### Patch Changes
+
+- Updated dependencies [435e22c]
+- Updated dependencies [435e22c]
+- Updated dependencies [435e22c]
+    - @traderspost/accounts@0.4.0
+    - @traderspost/orders@0.4.0
+    - @traderspost/chart@0.3.0
+
 ## 0.2.0
 
 ### Minor Changes
