@@ -26,6 +26,7 @@
         "example:order": "npm run build && npm start -w examples/order",
         "example:components": "npm run build && npm start -w examples/components",
         "example:sign-in": "npm run build && npm start -w examples/sign-in",
+        "screenshots": "npm run build && node scripts/screenshots.ts",
         "changeset": "changeset"
     },
     "devDependencies": {

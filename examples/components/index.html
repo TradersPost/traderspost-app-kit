@@ -6,19 +6,19 @@
         <title>TradersPost App Kit components</title>
         <style>
             body {
-                font-family: system-ui, sans-serif;
+                font-family: "Inter Variable", Inter, system-ui, sans-serif;
                 font-size: 14px;
                 line-height: 1.4;
                 color: #f3f6f8;
                 background: #0e141a;
             }
-            #page {
+            #page:has(> section) {
                 display: grid;
                 grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
                 gap: 32px;
                 max-width: 1400px;
                 margin: 0 auto;
-                padding: 24px 0;
+                padding: 24px;
             }
             #page > section {
                 min-width: 0;
@@ -31,6 +31,18 @@
                 font-size: 13px;
                 font-weight: 400;
                 color: #8e9dac;
+            }
+            .fields {
+                display: grid;
+                gap: 12px;
+                max-width: 320px;
+            }
+            .chart {
+                height: 420px;
+                display: grid;
+            }
+            .logo {
+                height: 24px;
             }
             .row {
                 display: flex;

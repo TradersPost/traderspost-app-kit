@@ -1,5 +1,7 @@
 // The components on one page, with what they show while they wait, when there is nothing and when something failed.
 // With `?theme=none` in the address the page has only `styles.css`, as in an app with a look of its own.
+// `npm run screenshots` takes the pictures of `docs/components.md` from it: a new component goes here and there.
+import '@fontsource-variable/inter'
 import '@traderspost/react/styles.css'
 import {
     AccountBook,
@@ -7,9 +9,11 @@ import {
     keyOfPosition,
     OptionChain,
     openAccounts,
+    Portfolio,
     SymbolSearch,
 } from '@traderspost/accounts'
-import { SymbolDetails } from '@traderspost/chart'
+import { amountText, priceOrNone } from '@traderspost/accounts/text'
+import { SymbolDetails, TradingChart } from '@traderspost/chart'
 import {
     getOut,
     PositionActions,
@@ -21,24 +25,45 @@ import { type Menu, positionMenu } from '@traderspost/orders/text'
 import {
     AccountLine,
     AccountMenu,
+    AccountName,
     AccountNames,
     BalanceStrip,
+    BrokerLogo,
     Button,
     ChainDialog,
     Check,
     CloseButton,
+    Details,
+    Dialog,
+    Figures,
     InfoButton,
+    Logo,
     NumberField,
     OpenOrdersTable,
+    OrderHead,
     PastOrdersTable,
+    Pending,
     PositionCard,
     PositionsTable,
+    Profit,
     Segments,
-    StatusLight,
+    SelectField,
+    SideBadge,
+    SideChoice,
+    SignInPage,
+    Status,
     SymbolPicker,
+    Table,
+    TopBar,
+    Totals,
     useStore,
+    WaitingPage,
 } from '@traderspost/react'
-import { SymbolDialog } from '@traderspost/react/chart'
+import {
+    ChartStage,
+    SymbolDialog,
+    useChartStatus,
+} from '@traderspost/react/chart'
 import {
     ActionMenu,
     FlattenDialog,
@@ -53,7 +78,8 @@ import { createClient, type Order, Scope } from '@traderspost/sdk'
 import { type ReactNode, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
-if (new URLSearchParams(location.search).get('theme') !== 'none') {
+const address = new URLSearchParams(location.search)
+if (address.get('theme') !== 'none') {
     await import('@traderspost/react/theme.css')
 }
 
@@ -90,7 +116,15 @@ const ticket = new Ticket({
     priceOf: priceNow,
     pointValueOf: () => 1,
 })
-ticket.trade(AAPL)
+ticket.trade(AAPL).then(() => ticket.set({ quantity: '10' }))
+const portfolio = new Portfolio(client, stream, accounts)
+const chart = new TradingChart({
+    client,
+    stream,
+    book,
+    account: accounts[0],
+    ticker: AAPL,
+})
 const quick = new QuickTrader({ client, book, capabilities })
 const actions = new PositionActions({
     book,
@@ -106,18 +140,22 @@ const failed = Object.assign(new AccountBook(client, stream), {
 })
 
 const Part = ({
-    title,
+    name,
     isWide = false,
     children,
 }: {
-    title: string
+    name: string
     isWide?: boolean
     children: ReactNode
 }) => (
     <section className={isWide ? 'all' : ''}>
-        <p className="title">{title}</p>
-        {children}
+        <p className="title">{name}</p>
+        <div data-part={name}>{children}</div>
     </section>
+)
+
+const Heading = ({ children }: { children: ReactNode }) => (
+    <h2 className="all">{children}</h2>
 )
 
 type Open =
@@ -125,15 +163,19 @@ type Open =
     | { kind: 'symbol'; details: SymbolDetails }
     | { kind: 'order' | 'edit'; order: Order }
     | { kind: 'menu'; menu: Menu }
-    | { kind: 'flatten' }
+    | { kind: 'flatten' | 'dialog' }
 
 function Page() {
     useStore(book, 250)
+    useStore(portfolio, 250)
+    const [status, kind] = useChartStatus(chart)
     const [open, setOpen] = useState<Open | null>(null)
-    const [side, setSide] = useState('5')
+    const [side, setSide] = useState('buy')
     const [max, setMax] = useState('100')
+    const [timeframe, setTimeframe] = useState('5')
     const close = () => setOpen(null)
     const { account } = book
+    const [newest] = book.orders.values()
     const showSymbol = () =>
         setOpen({
             kind: 'symbol',
@@ -147,65 +189,37 @@ function Page() {
 
     return (
         <>
-            <Part title="Button, CloseButton, InfoButton">
+            <Heading>Orders</Heading>
+            <Part name="OrderForm">
+                <OrderForm ticket={ticket} book={book} />
+            </Part>
+            <Part name="TapButtons">
+                <TapButtons
+                    quick={quick}
+                    account={account}
+                    instrument={AAPL}
+                    quantity="10"
+                />
+            </Part>
+            <Part name="TapSwitch">
+                <TapSwitch
+                    quick={quick}
+                    account={account}
+                    instrument={AAPL}
+                    max={max}
+                    onMax={setMax}
+                />
+            </Part>
+            <Part name="ReviewDialog, FlattenDialog">
                 <div className="row">
-                    <Button>Plain</Button>
-                    <Button look="main">Main</Button>
-                    <Button look="danger">Danger</Button>
-                    <Button look="buy">Buy</Button>
-                    <Button look="sell">Sell</Button>
-                    <Button size="small">Small</Button>
-                    <Button disabled>Disabled</Button>
-                    <Button look="link">Link</Button>
-                    <InfoButton label="AAPL" onClick={showSymbol} />
-                    <CloseButton label="Close" />
+                    <Button onClick={() => trader.closeAll()}>Close all</Button>
+                    <Button onClick={() => setOpen({ kind: 'flatten' })}>
+                        Flatten
+                    </Button>
                 </div>
             </Part>
-            <Part title="Segments, Check, NumberField, StatusLight">
-                <div className="row">
-                    <Segments
-                        label="Timeframe"
-                        name="timeframe"
-                        value={side}
-                        options={[
-                            ['1', '1m'],
-                            ['5', '5m'],
-                            ['60', '1h'],
-                        ]}
-                        onChoose={setSide}
-                    />
-                    <Check label="Extended hours" defaultChecked />
-                    <NumberField label="Quantity" placeholder="Optional" />
-                    <StatusLight text="Live" kind="live" />
-                </div>
-            </Part>
-            <Part title="AccountMenu, SymbolPicker">
-                <div className="row">
-                    <AccountMenu
-                        accounts={accounts}
-                        chosen={account}
-                        onChoose={one => {
-                            book.follow(one, AAPL)
-                            ticket.trade(AAPL)
-                        }}
-                    />
-                    <SymbolPicker
-                        account={account}
-                        symbol="AAPL"
-                        find={(text, one) => symbols.find(text, one)}
-                        onPick={showSymbol}
-                    />
-                </div>
-            </Part>
-            <Part title="AccountLine, AccountNames">
-                <AccountLine account={account} />
-                <AccountNames accounts={accounts} />
-            </Part>
-            <Part title="BalanceStrip" isWide>
-                <BalanceStrip book={book} />
-                <BalanceStrip book={loading} />
-            </Part>
-            <Part title="PositionsTable" isWide>
+            <Heading>Positions and accounts</Heading>
+            <Part name="PositionsTable" isWide>
                 <PositionsTable
                     book={book}
                     onOpen={showSymbol}
@@ -214,7 +228,7 @@ function Page() {
                         <>
                             <Button
                                 size="small"
-                                aria-label="More"
+                                aria-label={`More: ${position.symbol}`}
                                 onClick={({ clientX: x, clientY: y }) =>
                                     setOpen({
                                         kind: 'menu',
@@ -230,6 +244,7 @@ function Page() {
                             </Button>
                             <Button
                                 size="small"
+                                aria-label={`Close: ${position.symbol}`}
                                 onClick={() => trader.close(position)}
                             >
                                 Close
@@ -238,43 +253,94 @@ function Page() {
                     )}
                 />
             </Part>
-            <Part title="OpenOrdersTable" isWide>
+            <Part name="OpenOrdersTable" isWide>
                 <OpenOrdersTable
                     book={book}
                     onOpen={order => setOpen({ kind: 'order', order })}
                 />
             </Part>
-            <Part title="PastOrdersTable" isWide>
-                <PastOrdersTable book={book} />
+            <Part name="PastOrdersTable" isWide>
+                <PastOrdersTable
+                    book={book}
+                    onOpen={order => setOpen({ kind: 'order', order })}
+                />
             </Part>
-            <Part title="A table on its way">
+            <Part name="Loading">
                 <PositionsTable book={loading} />
             </Part>
-            <Part title="A table that could not be read">
+            <Part name="Failed">
                 <PositionsTable book={failed} />
             </Part>
-            <Part title="OrderForm">
-                <OrderForm ticket={ticket} book={book} />
+            <Part name="Table" isWide>
+                <Table
+                    cards="named"
+                    rows={portfolio.books}
+                    keyOfRow={one => one.account.key}
+                    columns={[
+                        {
+                            name: 'Account',
+                            isHead: true,
+                            cell: one => <AccountName account={one.account} />,
+                        },
+                        {
+                            name: 'Value',
+                            isNumber: true,
+                            cell: ({ balance: { now } }) =>
+                                now === null ? (
+                                    <Pending width="8ch" />
+                                ) : (
+                                    priceOrNone(now.value)
+                                ),
+                        },
+                        {
+                            name: 'Positions',
+                            isNumber: true,
+                            cell: ({ positions }) => amountText(positions.size),
+                        },
+                    ]}
+                />
             </Part>
-            <Part title="PositionCard, TapButtons, TapSwitch">
+            <Part name="BalanceStrip" isWide>
+                <BalanceStrip book={book} />
+            </Part>
+            <Part name="Totals">
+                <Totals portfolio={portfolio} books={portfolio.of('paper')} />
+            </Part>
+            <Part name="PositionCard">
                 <PositionCard book={book} instrument={AAPL} />
-                <br />
-                <TapButtons
-                    quick={quick}
-                    account={account}
-                    instrument={AAPL}
-                    quantity="10"
-                />
-                <br />
-                <TapSwitch
-                    quick={quick}
-                    account={account}
-                    instrument={AAPL}
-                    max={max}
-                    onMax={setMax}
+            </Part>
+            <Part name="AccountMenu">
+                <AccountMenu
+                    accounts={accounts}
+                    chosen={account}
+                    onChoose={one => {
+                        book.follow(one, AAPL)
+                        ticket.trade(AAPL)
+                    }}
                 />
             </Part>
-            <Part title="ChainDialog, SymbolDialog, FlattenDialog, ReviewDialog">
+            <Part name="AccountLine, AccountName, AccountNames">
+                <AccountLine account={account} />
+                <div className="row">
+                    <AccountName account={account} />
+                    <AccountNames accounts={accounts} />
+                </div>
+            </Part>
+            <Heading>Market</Heading>
+            <Part name="ChartStage" isWide>
+                <div className="chart">
+                    <ChartStage chart={chart} />
+                </div>
+            </Part>
+            <Part name="SymbolPicker">
+                <SymbolPicker
+                    account={account}
+                    symbol="AAPL"
+                    find={(text, one) => symbols.find(text, one)}
+                    onPick={showSymbol}
+                />
+            </Part>
+            <Part name="ChainDialog, SymbolDialog">
                 <div className="row">
                     <Button
                         onClick={() =>
@@ -292,10 +358,85 @@ function Page() {
                         Options
                     </Button>
                     <Button onClick={showSymbol}>Symbol</Button>
-                    <Button onClick={() => setOpen({ kind: 'flatten' })}>
-                        Flatten
-                    </Button>
-                    <Button onClick={() => trader.closeAll()}>Close all</Button>
+                </div>
+            </Part>
+            <Heading>Buttons and fields</Heading>
+            <Part name="Button, CloseButton, InfoButton" isWide>
+                <div className="row">
+                    <Button>Plain</Button>
+                    <Button look="main">Main</Button>
+                    <Button look="danger">Danger</Button>
+                    <Button look="buy">Buy</Button>
+                    <Button look="sell">Sell</Button>
+                    <Button size="small">Small</Button>
+                    <Button disabled>Disabled</Button>
+                    <Button look="link">Link</Button>
+                    <InfoButton label="AAPL" onClick={showSymbol} />
+                    <CloseButton label="Close" />
+                </div>
+            </Part>
+            <Part name="NumberField, SelectField, Check">
+                <div className="fields">
+                    <NumberField label="Quantity" placeholder="Optional" />
+                    <SelectField
+                        label="Duration"
+                        options={[
+                            ['day', 'Day'],
+                            ['gtc', 'Until canceled'],
+                        ]}
+                    />
+                    <Check label="Extended hours" defaultChecked />
+                </div>
+            </Part>
+            <Part name="Segments, SideChoice">
+                <Segments
+                    label="Timeframe"
+                    name="timeframe"
+                    value={timeframe}
+                    options={[
+                        ['1', '1m'],
+                        ['5', '5m'],
+                        ['60', '1h'],
+                    ]}
+                    onChoose={setTimeframe}
+                />
+                <br />
+                <SideChoice
+                    value={side}
+                    options={[
+                        ['buy', 'Buy'],
+                        ['sell', 'Sell'],
+                    ]}
+                    onChoose={setSide}
+                />
+            </Part>
+            <Part name="Dialog, OrderHead, Figures, Details">
+                <Button onClick={() => setOpen({ kind: 'dialog' })}>
+                    A dialog of your own
+                </Button>
+            </Part>
+            <Heading>The page</Heading>
+            <Part name="TopBar, StatusLight" isWide>
+                <TopBar status={status} kind={kind} onSignOut={close} />
+            </Part>
+            <Part name="Logo, BrokerLogo">
+                <div className="row">
+                    <Logo className="logo" />
+                    {['Tradovate', 'TradeStation', 'Alpaca', 'Coinbase'].map(
+                        name => (
+                            <BrokerLogo key={name} name={name} />
+                        ),
+                    )}
+                </div>
+            </Part>
+            <Part name="Profit, Status, SideBadge, Pending">
+                <div className="row">
+                    <Profit amount={128.4} />
+                    <Profit amount={-32.1} />
+                    {newest !== undefined && <Status order={newest} />}
+                    <SideBadge side="buy" />
+                    <SideBadge side="sell" />
+                    <Pending width="8ch" />
                 </div>
             </Part>
             {open?.kind === 'chain' && (
@@ -346,6 +487,37 @@ function Page() {
             {open?.kind === 'menu' && (
                 <ActionMenu menu={open.menu} onClose={close} />
             )}
+            {open?.kind === 'dialog' && newest !== undefined && (
+                <Dialog
+                    isLight
+                    className="tp-dialog"
+                    aria-label="An order"
+                    onClose={close}
+                >
+                    <div className="row">
+                        <h2>
+                            <OrderHead one={newest} />
+                        </h2>
+                        <CloseButton label="Close" onClick={close} />
+                    </div>
+                    <Figures
+                        figures={[
+                            { name: 'Profit', value: '+$128.40', way: 'up' },
+                            { name: 'Fee', value: null },
+                        ]}
+                    />
+                    <Details
+                        details={[
+                            { name: 'Account', value: account.label },
+                            {
+                                name: 'Limit price',
+                                before: '$180.00',
+                                value: '$182.50',
+                            },
+                        ]}
+                    />
+                </Dialog>
+            )}
             {open?.kind === 'flatten' && (
                 <FlattenDialog
                     title="Flatten this account"
@@ -368,4 +540,22 @@ const root = document.getElementById('page')
 if (root === null) {
     throw new Error('index.html has no element with the id "page".')
 }
-createRoot(root).render(<Page />)
+/** `?page=sign-in` and `?page=waiting` have the whole page to themselves. */
+const pages: Record<string, ReactNode> = {
+    'sign-in': (
+        <SignInPage
+            title="Your words here."
+            lead="What your app does, in a sentence or two."
+            help="What it can do with the accounts, and what it cannot."
+            reason={null}
+            onSignIn={() => Promise.resolve()}
+        />
+    ),
+    waiting: (
+        <WaitingPage
+            why="The API gave no answer."
+            onSignOut={() => location.reload()}
+        />
+    ),
+}
+createRoot(root).render(pages[address.get('page') ?? ''] ?? <Page />)
