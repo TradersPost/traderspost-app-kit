@@ -1,5 +1,11 @@
 # @traderspost/mock
 
+## 0.2.2
+
+### Patch Changes
+
+- 026f15a: Canceling all orders goes by the symbols and asset classes that were asked for, and closing what is not held answers `position_not_found`.
+
 ## 0.2.1
 
 ### Patch Changes

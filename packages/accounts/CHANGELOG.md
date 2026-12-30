@@ -1,5 +1,11 @@
 # @traderspost/accounts
 
+## 0.2.1
+
+### Patch Changes
+
+- 026f15a: New: `SymbolSearch` finds what an account can trade or chart, and `optionOf` reads the symbol of an option. `CLASS_NAMES` is in `text`.
+
 ## 0.2.0
 
 ### Minor Changes
