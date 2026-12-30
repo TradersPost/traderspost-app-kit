@@ -1,5 +1,11 @@
 # @traderspost/mock
 
+## 0.2.3
+
+### Patch Changes
+
+- 4e94a46: The capabilities of the invented brokers say which of them sell coins that are not held: only the paper one of TradersPost.
+
 ## 0.2.2
 
 ### Patch Changes
