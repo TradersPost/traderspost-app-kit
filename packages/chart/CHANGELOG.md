@@ -1,5 +1,16 @@
 # @traderspost/chart
 
+## 0.5.0
+
+### Minor Changes
+
+- ebdf667: Add `SymbolDetails`, and `@traderspost/chart/text` with the words for a symbol.
+
+### Patch Changes
+
+- Updated dependencies [ebdf667]
+    - @traderspost/accounts@0.7.0
+
 ## 0.4.1
 
 ### Patch Changes

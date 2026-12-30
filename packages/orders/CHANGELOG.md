@@ -1,5 +1,16 @@
 # @traderspost/orders
 
+## 0.6.0
+
+### Minor Changes
+
+- ebdf667: `@traderspost/orders/text` has what an order form shows, the menu of a position and the one-tap buttons, without any framework.
+
+### Patch Changes
+
+- Updated dependencies [ebdf667]
+    - @traderspost/accounts@0.7.0
+
 ## 0.5.1
 
 ### Patch Changes

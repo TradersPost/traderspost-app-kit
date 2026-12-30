@@ -1,5 +1,11 @@
 # @traderspost/accounts
 
+## 0.7.0
+
+### Minor Changes
+
+- ebdf667: Add `OptionChain`, `SymbolBox` and `choiceAt`: the option chain, the symbol search and a menu without any framework. `@traderspost/accounts/text` has the columns of the tables and the facts of an order.
+
 ## 0.6.1
 
 ### Patch Changes
