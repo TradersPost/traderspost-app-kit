@@ -1,5 +1,16 @@
 # @traderspost/chart
 
+## 0.3.0
+
+### Minor Changes
+
+- 435e22c: `readLink` and `writeLink` keep what is charted in the address of the page.
+
+### Patch Changes
+
+- Updated dependencies [435e22c]
+    - @traderspost/accounts@0.4.0
+
 ## 0.2.1
 
 ### Patch Changes

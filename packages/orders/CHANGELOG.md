@@ -1,5 +1,16 @@
 # @traderspost/orders
 
+## 0.4.0
+
+### Minor Changes
+
+- 435e22c: The person can choose whether open exits are canceled before a position, or all of them, is closed: `reviewOf` has a `choice`, and `chooseCancel` of the confirmation takes the answer. It is on, as before, each time something is asked.
+
+### Patch Changes
+
+- Updated dependencies [435e22c]
+    - @traderspost/accounts@0.4.0
+
 ## 0.3.1
 
 ### Patch Changes
