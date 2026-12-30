@@ -12,7 +12,7 @@
         "node": ">=24"
     },
     "scripts": {
-        "build": "tsc -b packages/accounts packages/chart packages/orders packages/react packages/sign-in packages/vite packages/mock",
+        "build": "tsc -b packages/accounts packages/chart packages/orders packages/react packages/sign-in packages/vite packages/mock && npm run build:css -w packages/react",
         "clean": "tsc -b --clean packages/accounts packages/chart packages/orders packages/react packages/sign-in packages/vite packages/mock",
         "lint": "biome check .",
         "format": "biome check --write .",
@@ -24,6 +24,7 @@
         "example:chart": "npm run build && npm start -w examples/chart",
         "example:portfolio": "npm run build && npm start -w examples/portfolio",
         "example:order": "npm run build && npm start -w examples/order",
+        "example:components": "npm run build && npm start -w examples/components",
         "example:sign-in": "npm run build && npm start -w examples/sign-in",
         "changeset": "changeset"
     },

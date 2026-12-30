@@ -1,7 +1,13 @@
 // Installs the packages in an empty project as npm would give them to a customer, and uses them there. This finds what the workspace hides:
 // a file that is not in the package, a dependency that is not declared, or types that do not resolve.
 import { execFileSync } from 'node:child_process'
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import {
+    cpSync,
+    mkdtempSync,
+    readFileSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -52,12 +58,13 @@ try {
         `import { Store } from '@traderspost/accounts'
 import { orderText } from '@traderspost/accounts/text'
 import { TIMEFRAMES, TradingChart } from '@traderspost/chart'
+import { marketText } from '@traderspost/chart/text'
 import { startMock } from '@traderspost/mock'
 import { QuickTrader, Trader } from '@traderspost/orders'
 import { reviewOf } from '@traderspost/orders/text'
 import { useStore } from '@traderspost/react'
 import { ChartStage } from '@traderspost/react/chart'
-import { ReviewDialog } from '@traderspost/react/orders'
+import { OrderForm, ReviewDialog } from '@traderspost/react/orders'
 import { SignIn } from '@traderspost/sign-in'
 import { traderspost } from '@traderspost/vite'
 
@@ -80,6 +87,10 @@ export const hook: number = useStore
 export const stage: number = ChartStage
 // @ts-expect-error
 export const dialog: number = ReviewDialog
+// @ts-expect-error
+export const form: number = OrderForm
+// @ts-expect-error
+export const market: number = marketText
 // @ts-expect-error
 export const plugin: number = traderspost
 // @ts-expect-error
@@ -114,6 +125,13 @@ console.log(Object.keys(TIMEFRAMES).length)
     const order = run('node', ['b.ts', '--yes'])
     if (!order.includes('Order sent: Buy')) {
         throw new Error(`The order was not sent:\n${order}`)
+    }
+    const styles = join(
+        project,
+        'node_modules/@traderspost/react/dist/styles.css',
+    )
+    if (!readFileSync(styles, 'utf8').includes('.tp\\:bg-buy')) {
+        throw new Error('The styles have no color for the buy button.')
     }
     run('npx', ['--no-install', 'traderspost-mock', '--help'])
     console.log(`Installed and used: ${files.join(', ')}`)

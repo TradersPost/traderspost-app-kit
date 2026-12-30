@@ -1,0 +1,95 @@
+import type { Menu } from '@traderspost/orders/text'
+import { type KeyboardEvent, useLayoutEffect, useRef } from 'react'
+import { Button } from './Button.tsx'
+import { SideBadge } from './OrderHead.tsx'
+
+/** How far it stays from the edge of the page. */
+const EDGE = 8
+
+/** A list of actions at a place of the page, as `positionMenu` of `@traderspost/orders/text` gives them. */
+export function ActionMenu({
+    menu: { title, actions, placed },
+    onClose,
+}: {
+    menu: Menu
+    onClose: () => void
+}) {
+    const ref = useRef<HTMLDivElement>(null)
+    useLayoutEffect(() => {
+        const node = ref.current
+        if (node === null) {
+            return
+        }
+        node.showPopover()
+        const { width, height } = node.getBoundingClientRect()
+        const [left, top] = placed(width, height)
+        const within = (at: number, room: number) =>
+            `${Math.max(EDGE, Math.min(at, room - EDGE))}px`
+        node.style.left = within(left, innerWidth - width)
+        node.style.top = within(top, innerHeight - height)
+        node.querySelector<HTMLElement>('button:enabled')?.focus()
+
+        return () => node.hidePopover()
+    }, [placed])
+    const move = (event: KeyboardEvent<HTMLDivElement>) => {
+        const ways: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 }
+        const way = ways[event.key]
+        if (way !== undefined) {
+            event.preventDefault()
+            const buttons = [
+                ...event.currentTarget.querySelectorAll<HTMLElement>(
+                    'button:enabled',
+                ),
+            ]
+            const next =
+                buttons.indexOf(document.activeElement as HTMLElement) + way
+            buttons.at(next % buttons.length)?.focus()
+        }
+    }
+
+    return (
+        <div
+            ref={ref}
+            className="tp:fixed tp:inset-auto tp:m-0 tp:min-w-42.5 tp:rounded-[10px] tp:border tp:border-solid tp:border-line tp:bg-raised tp:p-1.5 tp:text-text tp:shadow-[0_8px_24px_#0008]"
+            popover="auto"
+            role="menu"
+            tabIndex={-1}
+            aria-label="Actions"
+            onKeyDown={move}
+            onToggle={() => {
+                // A click elsewhere or Escape hid it.
+                if (ref.current?.matches(':popover-open') === false) {
+                    onClose()
+                }
+            }}
+        >
+            <p className="tp:mx-2 tp:mt-1 tp:mb-1.5 tp:text-muted tp:tabular-nums">
+                {title}
+            </p>
+            {actions.map(({ label, side, why = '', run }) => (
+                <Button
+                    key={`${side} ${label}`}
+                    look="bare"
+                    size="none"
+                    role="menuitem"
+                    className="tp:block tp:w-full tp:rounded-lg tp:text-[length:inherit]"
+                    disabled={why !== ''}
+                    onClick={() => {
+                        onClose()
+                        run()
+                    }}
+                >
+                    <span className="tp:block tp:p-2 tp:text-left tp:pointer-coarse:py-3">
+                        {side !== undefined && <SideBadge side={side} />}
+                        {label}
+                        {why !== '' && (
+                            <span className="tp:block tp:max-w-60 tp:text-[12px]">
+                                {why}
+                            </span>
+                        )}
+                    </span>
+                </Button>
+            ))}
+        </div>
+    )
+}

@@ -4,6 +4,9 @@ import type { Order, TickerAssetClass } from '@traderspost/sdk'
 import type { HeldPosition } from './book.ts'
 import type { EditableField } from './capabilities.ts'
 
+export * from './columns.ts'
+export * from './facts.ts'
+
 export const amountText = (value: string | number): string =>
     Number(value).toLocaleString(undefined, { maximumFractionDigits: 8 })
 /** A price, with more decimals when it is small. `like` is the price whose decimals it has, for the change of one. */

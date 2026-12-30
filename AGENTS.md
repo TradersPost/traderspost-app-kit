@@ -20,14 +20,14 @@ An npm workspace of TypeScript packages for trading apps on TradersPost. Each is
 
 ## Commands
 
-|                         |                                                                                                                          |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `npm run check`         | Lint, types, unit tests, and an install of the packed packages. Has to pass before a change is done                      |
-| `npm run test:e2e`      | The chart and the sign-in in a browser                                                                                   |
-| `npm run test:packed`   | Installs the packages in an empty project as a customer gets them                                                        |
-| `npm run example:chart` | Runs the chart on the mock. `example:sign-in` is a page too, `example:portfolio` and `example:order` run in the terminal |
-| `npm run format`        | Formats the code                                                                                                         |
-| `npm run changeset`     | Writes down what a change means for users. Every change of a package needs one                                           |
+|                         |                                                                                                                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run check`         | Lint, types, unit tests, and an install of the packed packages. Has to pass before a change is done                                                                       |
+| `npm run test:e2e`      | The chart and the sign-in in a browser                                                                                                                                    |
+| `npm run test:packed`   | Installs the packages in an empty project as a customer gets them                                                                                                         |
+| `npm run example:chart` | Runs the chart on the mock. `example:components` (every React component) and `example:sign-in` are pages too, `example:portfolio` and `example:order` run in the terminal |
+| `npm run format`        | Formats the code                                                                                                                                                          |
+| `npm run changeset`     | Writes down what a change means for users. Every change of a package needs one                                                                                            |
 
 A package uses the built files of another one: `npm run build` first when you run a tool by itself.
 
@@ -55,11 +55,15 @@ A package uses the built files of another one: `npm run build` first when you ru
 - A package uses only what the `index.ts` of another one exports. What is not exported there can change at any time.
 - `accounts` knows nothing of a chart, `chart` and `orders` nothing of each other or of `react`, and `sign-in`, `vite` and `mock` nothing of the others.
   What `react` has for `orders` and `chart` is only in `@traderspost/react/orders` and `@traderspost/react/chart`, so that an app without them does not need them.
-- The rules give facts, such as `{ reason: 'small', loses: 3 }`. English is only in the `text.ts` of `accounts` and `orders`, which an app can leave out.
+- The rules give facts, such as `{ reason: 'small', loses: 3 }`. English is only in the `text.ts` of `accounts`, `orders` and `chart` and what those export, which an app can leave out.
   The messages of errors are English too.
 - The SDK, Vela and `accounts` are peer dependencies: two copies of them in one app would not recognize each other's errors and plugins.
 - No React and no CSS outside of `react`. What changes is a `Store`, and the app draws it as it likes. Colors and formats are options.
-- `react` has what most apps need around their own page: the sign-in, the waiting, dialogs. The page itself is the app's. Its classes start with `tp-`, and its colors are variables.
+- `react` has the components of a trading app. Where they are on the page is the app's. A component only draws: what it shows and what a key does is in
+  `accounts`, `orders` or `chart`, without React, so that another framework can use it.
+- The styles of `react` are Tailwind with the prefix `tp:`, built into `dist/styles.css`, and `src/parts.css` with classes that start with `tp-`. All of it
+  is in the layer `components`, so that an app wins. Never put two classes for the same thing on one element: which one wins is not their order in the
+  markup. Colors are variables with a fallback. A new component goes into `examples/components` too.
 
 ## How the code is written
 

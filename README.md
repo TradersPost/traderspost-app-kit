@@ -38,6 +38,7 @@ npm ci
 npm run example:portfolio   # all accounts live in the terminal
 npm run example:order       # an order sized by its risk, previewed and confirmed
 npm run example:chart       # a live chart in the browser
+npm run example:components  # the React components on one page
 npm run example:sign-in     # a page that people sign in to
 ```
 

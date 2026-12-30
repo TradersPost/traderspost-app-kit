@@ -1,4 +1,4 @@
-import type { Account } from '@traderspost/accounts'
+import { type Account, choiceAt } from '@traderspost/accounts'
 import {
     type FocusEvent,
     Fragment,
@@ -56,38 +56,23 @@ export function AccountMenu({
             onChoose(account)
         }
     }
-    /** The next account that starts with a letter. */
-    const find = (letter: string) => {
-        const from = (active ?? at) + 1
-        const next = [...rows.keys()]
-            .map(step => (from + step) % rows.length)
-            .find(index =>
-                rows[index]?.label
-                    .toLowerCase()
-                    .startsWith(letter.toLowerCase()),
-            )
-        if (next !== undefined) {
-            setActive(next)
-        }
-    }
     const press = (event: KeyboardEvent) => {
-        const { key } = event
-        const last = rows.length - 1
-        const moves: Record<string, number> = {
-            ArrowDown: Math.min((active ?? 0) + 1, last),
-            ArrowUp: Math.max((active ?? 0) - 1, 0),
-            Home: 0,
-            End: last,
+        const choice = event.metaKey
+            ? null
+            : choiceAt(
+                  event.key,
+                  rows.map(({ label }) => label),
+                  active,
+                  at,
+              )
+        if (choice === null) {
+            return
         }
-        const move = moves[key]
-        if (move !== undefined) {
-            event.preventDefault()
-            isOpen ? setActive(move) : open()
-        } else if (key === 'Enter' || key === ' ') {
-            event.preventDefault()
-            isOpen ? choose(rows[active]) : open()
-        } else if (/^[\p{L}\p{N}]$/u.test(key) && !event.metaKey) {
-            find(key)
+        event.preventDefault()
+        if ('chosen' in choice) {
+            choose(rows[choice.chosen])
+        } else {
+            setActive(choice.at)
         }
     }
 

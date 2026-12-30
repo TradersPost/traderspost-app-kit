@@ -35,6 +35,10 @@ import type { NotQuick, QuickEnd } from './quick.ts'
 import type { Ticket } from './ticket.ts'
 import type { Found, Named, Sent, ShownOrder, What } from './what.ts'
 
+export * from './form.ts'
+export * from './menu.ts'
+export * from './tap.ts'
+
 /** Why nothing can be ordered, or empty. */
 export function whyText(
     { why, error, instrument: { symbol } }: Ticket,

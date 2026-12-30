@@ -8,6 +8,8 @@ export {
     type EditableField,
     type OrderChange,
 } from './capabilities.ts'
+export { type ContractPrices, OptionChain, type StrikeRow } from './chain.ts'
+export { type Choice, choiceAt } from './choosing.ts'
 export * from './errors.ts'
 export { type Link, LiveStream } from './live.ts'
 export { Notice } from './notice.ts'
@@ -15,6 +17,7 @@ export {
     exitKind,
     isWorking,
     keyOfPosition,
+    linkedTo,
     orderTime,
     withLegs,
     workingIn,
@@ -25,4 +28,5 @@ export { type Measured, profitAt } from './profit.ts'
 export { priceIn, type Quoting, SharedQuotes } from './quotes.ts'
 export { optionOf, SymbolSearch } from './search.ts'
 export { Store } from './store.ts'
+export { SymbolBox } from './symbol-box.ts'
 export { listedAs } from './ticker.ts'

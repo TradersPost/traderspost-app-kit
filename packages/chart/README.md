@@ -63,11 +63,14 @@ be linked, bookmarked and reloaded.
 | `chart.status`               | Whether it is live, or the `problem` to show in its place. `statusText()` says it in words           |
 | `chart.choose()`, `retry()`  | Charts something else, or starts over after a problem                                                |
 | `chart.overlay.toggle(isOn)` | Shows or hides the trades                                                                            |
+| `SymbolDetails`              | A symbol for a dialog: its price now, and the range of its day and year                              |
 | `look`                       | The colors of the trades, and how prices and sizes are written: `{ ...DEFAULT_LOOK, colors: { … } }` |
 | `theme`                      | The theme of the chart itself, as Vela's `createTheme` makes it                                      |
 
 `chart.status`, `chart.quote`, `chart.market` and the book each have `onChange(listener)`. Two charts can be on one page. When they show different
 accounts, give each a book of its own.
+
+`@traderspost/chart/text` says it in English: `symbolFacts`, `spreadFacts` and `marketText`.
 
 ## Keep the Vela mark
 

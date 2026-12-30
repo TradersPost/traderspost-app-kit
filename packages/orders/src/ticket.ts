@@ -80,6 +80,8 @@ export class Ticket extends Store {
     /** Why nothing can be ordered, or null. */
     why: Why | null = 'nothing'
     error: unknown = null
+    /** The field the person is to type in next, for the form to go there. The form sets it back to null once it has. */
+    focus: keyof OrderFields | null = null
     #on: TicketOptions
     #sizedFor: Account | undefined
 
@@ -166,6 +168,12 @@ export class Ticket extends Store {
             ...(risk?.trim() === '' ? { quantity: this.summary.quantity } : {}),
             ...change,
         }
+        this.changed()
+    }
+
+    /** Sends the person to a field, also when it is the one it was before. */
+    ask(field: keyof OrderFields): void {
+        this.focus = field
         this.changed()
     }
 
