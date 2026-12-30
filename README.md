@@ -1,28 +1,60 @@
 # TradersPost App Kit
 
-**The logic for your trading app. You bring the design.**
+**Building blocks for your own trading app, made for you and your AI coding agent.**
 
-Open source building blocks for apps on [TradersPost](https://traderspost.io), for any broker it supports. They do the parts that are hard to get
-right, such as live positions, profit, balances and a chart with your trades on it. You decide how it goes together and how it looks.
+Tell an agent such as [Claude Code](https://claude.com/claude-code), [Codex](https://openai.com/codex) or [Cursor](https://cursor.com) what your app
+should do, and it puts these open source packages together. They do the parts that are hard to get right, such as live positions, profit, balances,
+order forms and a chart with your trades on it, for any broker [TradersPost](https://traderspost.io) supports. You decide what it does and how it looks.
 
 [![CI](https://github.com/TradersPost/traderspost-app-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/TradersPost/traderspost-app-kit/actions/workflows/ci.yml)
 
-| Package                                      | What it does                                                                    |
-| -------------------------------------------- | ------------------------------------------------------------------------------- |
-| [`@traderspost/accounts`](packages/accounts) | Keeps the positions, orders, profit and balances of one or all accounts, live   |
-| [`@traderspost/chart`](packages/chart)       | A live chart that shows them, with orders that can be dragged                   |
-| [`@traderspost/orders`](packages/orders)     | An order form without its screen, orders that are sent once, and a copier       |
-| [`@traderspost/react`](packages/react)       | The sign-in page, the account menu, the order review, totals and more for React |
-| [`@traderspost/sign-in`](packages/sign-in)   | "Sign in to TradersPost" for a page in the browser, without a server or secret  |
-| [`@traderspost/vite`](packages/vite)         | The build of a page that has tokens in it: a content security policy and more   |
-| [`@traderspost/mock`](packages/mock)         | A pretend TradersPost API with invented accounts, to build against and to test  |
+## Start your own app
+
+Do not begin with an empty folder. Take the demo that is closest to what you want. Each is a whole app that works, made with these packages:
+
+| Start from                                                                  | When you want                                                   |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| [Chart demo](https://github.com/TradersPost/traderspost-chart-demo)         | A chart with your trades on it, an order form and option chains |
+| [Portfolio demo](https://github.com/TradersPost/traderspost-portfolio-demo) | All accounts on one page. It only looks, and cannot trade       |
+| [Scalping demo](https://github.com/TradersPost/traderspost-scalping-demo)   | Large buttons that trade at one tap                             |
+| [Copier demo](https://github.com/TradersPost/traderspost-copier-demo)       | The same trades in several accounts of your own                 |
+
+Get its code, open the folder in your agent, and say what you want:
+
+```text
+Read README.md and AGENTS.md first. I want to turn this demo into my own app:
+<what it should do, and for whom>.
+
+Ask me what you need to know, and show me a short plan before you change anything.
+Try it out with the invented accounts of `npm run demo`, never with a live account.
+When it works, run `npm run check` and `npm run test:e2e`, and show me how it looks.
+```
+
+Each demo has an `AGENTS.md`, which tells the agent where things are, how to test a change, and what must never break, such as sending an order twice.
+
+**You have an app already?** Then let your agent add what you need:
+
+```text
+Add live positions and an order form for my TradersPost accounts to this app, with the
+TradersPost App Kit: https://github.com/TradersPost/traderspost-app-kit
+Read its README and those of the packages you use. How to install them is in its latest release.
+Build and test against `@traderspost/mock`, never against a live account.
+```
+
+## The packages
+
+| Package                                      | What it does                                                                      |
+| -------------------------------------------- | --------------------------------------------------------------------------------- |
+| [`@traderspost/accounts`](packages/accounts) | Keeps the positions, orders, profit and balances of one or all accounts, live     |
+| [`@traderspost/chart`](packages/chart)       | A live chart that shows them, with orders that can be dragged                     |
+| [`@traderspost/orders`](packages/orders)     | The rules of an order form, orders that are sent once, one-tap trading, a copier  |
+| [`@traderspost/react`](packages/react)       | The components for React: order form, option chain, tables, dialogs, sign-in page |
+| [`@traderspost/sign-in`](packages/sign-in)   | "Sign in to TradersPost" for a page in the browser, without a server or secret    |
+| [`@traderspost/vite`](packages/vite)         | The build of a page that has tokens in it: a content security policy and more     |
+| [`@traderspost/mock`](packages/mock)         | A pretend TradersPost API with invented accounts, to build against and to test    |
 
 They build on the [TradersPost TypeScript SDK](https://github.com/TradersPost/traderspost-typescript-sdk), which calls the API. Only `react`
-needs React, and only `vite` needs Vite. For a whole app to start from, fork the
-[chart demo](https://github.com/TradersPost/traderspost-chart-demo), the
-[portfolio demo](https://github.com/TradersPost/traderspost-portfolio-demo), the
-[scalping demo](https://github.com/TradersPost/traderspost-scalping-demo) or the
-[copier demo](https://github.com/TradersPost/traderspost-copier-demo), which are made with them.
+needs React, and only `vite` needs Vite.
 
 > **Not trading advice.** The kit shows accounts and tells your app what a person wants to do. An order is only sent after your
 > app showed it and the person said yes, or by a tap or a copy when the person turned that on. What your app does with that is up to you: test it with the mock and a paper account first.
