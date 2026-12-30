@@ -61,7 +61,7 @@ export type NoQuick =
  * - `max`: the position would be larger than the person allowed
  * - `exits`: the stop loss or take profit would be for more than is left, and could open a new position. The other two buttons cancel them
  * - `locked`: new entries are locked for the account
- * - `netting`: the broker does not turn a position around with one order
+ * - `no-short`: the broker does not sell short, so a long position cannot be turned around
  * - `flat`: there is nothing to reverse or to get out of
  */
 export type NotQuick =
@@ -74,7 +74,7 @@ export type NotQuick =
     | 'max'
     | 'exits'
     | 'locked'
-    | 'netting'
+    | 'no-short'
     | 'flat'
 
 /** What became of a tap. */
@@ -94,6 +94,8 @@ export interface QuickEnd {
     error: unknown
     /** Whether the working orders in the symbol were canceled on the way, and with them a stop loss. */
     hasCanceled: boolean
+    /** Whether a position to reverse was closed with an order of its own. When the result is `refused`, nothing is held anymore. */
+    isClosed: boolean
 }
 
 /** What the person said yes to. */
@@ -127,6 +129,11 @@ const signed = (position: HeldPosition | undefined): number =>
         : Number(position.quantity) * (position.side === 'short' ? -1 : 1)
 const isSame = (one: number, other: number) => Math.abs(one - other) < 1e-9
 
+const hasFilled = ({ filledQuantity, status }: Order) =>
+    Number(filledQuantity) > 0 || ['filled', 'executed'].includes(status)
+const refusalOf = ({ rejectReason }: Order) =>
+    new RejectedError(rejectReason ?? 'The broker did not fill the order.')
+
 /** Whether something was done in time. */
 const within = (work: Promise<void>, ms: number): Promise<boolean> =>
     new Promise(resolve => {
@@ -136,6 +143,8 @@ const within = (work: Promise<void>, ms: number): Promise<boolean> =>
             resolve(true)
         })
     })
+
+type Now = NonNullable<QuickTrader['now']>
 
 export class QuickTrader extends Store {
     /** Null while it is off. */
@@ -300,8 +309,14 @@ export class QuickTrader extends Store {
         if (this.#on.book.account.isLocked) {
             return 'locked'
         }
-        if (!this.#isNetted(instrument)) {
-            return 'netting'
+        if (
+            position.side === 'long' &&
+            !this.#isNetted(instrument) &&
+            this.#can(instrument)?.supportedShortOrderTypes.includes(
+                'market',
+            ) !== true
+        ) {
+            return 'no-short'
         }
 
         return Number(position.quantity) > max ? 'max' : null
@@ -386,7 +401,10 @@ export class QuickTrader extends Store {
         this.#running = this.#run(armed, side, async () => body)
     }
 
-    /** Closes the position and opens the same the other way, with one market order. The working orders in the symbol are canceled first. */
+    /**
+     * Closes the position and opens the same the other way. The working orders in the symbol are canceled first. It is one market order where the
+     * broker takes that, and otherwise two: the second one is only sent when the position is seen to be closed.
+     */
     reverse(): void {
         const { armed, position } = this
         if (
@@ -397,7 +415,7 @@ export class QuickTrader extends Store {
             return
         }
         const held = signed(position)
-        this.#running = this.#run(armed, 'reverse', async end => {
+        this.#running = this.#run(armed, 'reverse', async (end, now) => {
             if (this.#workingIn(armed).length > 0) {
                 await this.#cancelAll(armed)
                 end.hasCanceled = true
@@ -418,12 +436,55 @@ export class QuickTrader extends Store {
                 )
             }
 
+            const isInOne = this.#isNetted(armed.instrument)
+            if (!isInOne && !(await this.#closeFirst(armed, end, now))) {
+                return null
+            }
+
             return this.#marketOrder(
                 armed,
                 held > 0 ? 'sell' : 'buy',
-                floorText(2 * Math.abs(held), 9),
+                floorText((isInOne ? 2 : 1) * Math.abs(held), 9),
             )
         })
+    }
+
+    /** Closes the position before the same is opened the other way. False when it is still there after a while: nothing is opened later by itself. */
+    async #closeFirst(armed: Armed, end: QuickEnd, now: Now): Promise<boolean> {
+        const { book } = this.#on
+        const sent = await this.#close(armed)
+        if (sent === null) {
+            throw new NotSentError(
+                'The broker has no position to close, so nothing was opened.',
+            )
+        }
+        end.order = sent
+        now.step = 'filling'
+        this.changed()
+        const latest = () => book.orders.get(sent.id ?? '') ?? sent
+        // Another account in the book has positions of its own.
+        const isStopped = () => this.armed !== armed || this.isFlattening
+        const isFlat = () => !isStopped() && this.#heldIn(armed) === 0
+        const isRefused = () =>
+            !isWorking(latest()) && !hasFilled(latest()) && !isFlat()
+        const isOver = () => isStopped() || isFlat() || isRefused()
+        if (!(await this.#until(isOver, TOLD_MS))) {
+            await book.load()
+        }
+        end.order = latest()
+        if (isStopped()) {
+            throw new NotSentError(
+                'It was stopped after the order to close was sent. Nothing was opened.',
+            )
+        }
+        if (isRefused()) {
+            throw refusalOf(latest())
+        }
+        end.isClosed = isFlat()
+        now.step = 'sending'
+        this.changed()
+
+        return end.isClosed
     }
 
     #marketOrder(
@@ -459,36 +520,27 @@ export class QuickTrader extends Store {
             order: null,
             error: null,
             hasCanceled: false,
+            isClosed: false,
             ...parts,
         }
     }
 
-    /** Sends one order, once, and waits until the position shows it. */
+    /** Sends one order, once, and waits until the position shows it. Without one from `prepare` the position is still there. */
     async #run(
         armed: Armed,
         action: QuickAction,
-        prepare: (end: QuickEnd) => Promise<CreateOrderInput>,
+        prepare: (end: QuickEnd, now: Now) => Promise<CreateOrderInput | null>,
     ): Promise<void> {
-        const { client, book } = this.#on
         const end = this.#ended(armed, action)
-        const now: NonNullable<QuickTrader['now']> = { action, step: 'sending' }
+        const now: Now = { action, step: 'sending' }
         this.now = now
         this.changed()
         try {
-            const body = await prepare(end)
-            if (this.armed !== armed || this.isFlattening) {
-                throw new NotSentError('Nothing was sent.')
-            }
-            const before = this.#heldIn(armed)
-            const { order } = accepted(
-                await client.orders.create({ id: idOf(armed.account), body }),
-            )
-            end.order = order
-            if (book.account === armed.account) {
-                book.sent(order)
-                now.step = 'filling'
-                this.changed()
-                end.order = await this.#filled(armed, order, before, now)
+            const body = await prepare(end, now)
+            if (body === null) {
+                end.result = 'open'
+            } else {
+                await this.#send(armed, body, end, now)
             }
         } catch (error) {
             this.#failed(end, error)
@@ -497,6 +549,29 @@ export class QuickTrader extends Store {
             this.now = null
         }
         this.#tell(end)
+    }
+
+    async #send(
+        armed: Armed,
+        body: CreateOrderInput,
+        end: QuickEnd,
+        now: Now,
+    ): Promise<void> {
+        const { client, book } = this.#on
+        if (this.armed !== armed || this.isFlattening) {
+            throw new NotSentError('Nothing was sent.')
+        }
+        const before = this.#heldIn(armed)
+        const { order } = accepted(
+            await client.orders.create({ id: idOf(armed.account), body }),
+        )
+        end.order = order
+        if (book.account === armed.account) {
+            book.sent(order)
+            now.step = 'filling'
+            this.changed()
+            end.order = await this.#filled(armed, order, before, now)
+        }
     }
 
     #failed(end: QuickEnd, error: unknown): void {
@@ -518,7 +593,7 @@ export class QuickTrader extends Store {
         armed: Armed,
         sent: Order,
         before: number,
-        now: QuickTrader['now'],
+        now: Now,
     ): Promise<Order> {
         const { book } = this.#on
         const latest = () => book.orders.get(sent.id ?? '') ?? sent
@@ -533,12 +608,10 @@ export class QuickTrader extends Store {
         if (isLeft()) {
             return order
         }
-        const filled = Number(order.filledQuantity)
-        if (filled === 0 && !['filled', 'executed'].includes(order.status)) {
-            throw new RejectedError(
-                order.rejectReason ?? 'The broker did not fill the order.',
-            )
+        if (!hasFilled(order)) {
+            throw refusalOf(order)
         }
+        const filled = Number(order.filledQuantity)
         const after =
             before +
             (filled || Number(order.quantity)) * (order.side === 'buy' ? 1 : -1)
@@ -672,7 +745,7 @@ export class QuickTrader extends Store {
         }
     }
 
-    /** Whether something is so, as soon as the book shows it, or false when it took too long. */
+    /** Whether something is so, as soon as the book or this shows it, or false when it took too long. */
     #until(isSo: () => boolean, ms?: number): Promise<boolean> {
         return new Promise(resolve => {
             if (isSo()) {
@@ -680,16 +753,19 @@ export class QuickTrader extends Store {
 
                 return
             }
-            const stop = this.#on.book.onChange(() => {
+            const look = () => {
                 if (isSo()) {
                     done(true)
                 }
-            })
+            }
+            const stops = [this.#on.book.onChange(look), this.onChange(look)]
             const timer =
                 ms === undefined ? undefined : setTimeout(() => done(false), ms)
             const done = (is: boolean) => {
                 clearTimeout(timer)
-                stop()
+                for (const stop of stops) {
+                    stop()
+                }
                 resolve(is)
             }
         })
