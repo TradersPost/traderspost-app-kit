@@ -6,12 +6,12 @@ import type {
     LiveStream,
 } from '@traderspost/accounts'
 import type { TradersPostClient } from '@traderspost/sdk'
-import type { Look } from './look.ts'
+import { DEFAULT_LOOK, LIGHT_LOOK, type Look } from './look.ts'
 import { type Chosen, Market } from './market.ts'
 import { TradeOverlay } from './overlay.ts'
 import { Quote } from './quote.ts'
 import { ChartStatus } from './status.ts'
-import { type ChartTheme, ChartView } from './view.ts'
+import { type ChartTheme, ChartView, DARK_THEME, LIGHT_THEME } from './view.ts'
 
 export interface TradingChartOptions {
     client: TradersPostClient
@@ -88,6 +88,20 @@ export class TradingChart {
         this.market.choose(change)
         this.book.follow(this.market.account, this.market.ticker)
         this.#view.show()
+    }
+
+    /** Changes the colors of the chart and of the trades on it, as when the page gets light. */
+    setColors(theme: NonNullable<ChartTheme>, look: Look): void {
+        this.#view.setTheme(theme)
+        this.overlay.setLook(look)
+    }
+
+    /** The colors of the kit, for a light page or a dark one. */
+    setLight(isLight: boolean): void {
+        this.setColors(
+            isLight ? LIGHT_THEME : DARK_THEME,
+            isLight ? LIGHT_LOOK : DEFAULT_LOOK,
+        )
     }
 
     /** Starts over, after a problem. */
