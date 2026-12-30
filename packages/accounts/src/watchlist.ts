@@ -14,6 +14,7 @@ import { onStored, readStored, store } from './stored.ts'
 
 type Named = Pick<Instrument, 'symbol' | 'assetClass'>
 
+const DAY = 86_400_000
 /** How many symbols are asked for their days at once. */
 const AT_ONCE = 4
 /** Those have no bars. */
@@ -38,6 +39,8 @@ export class Watchlist extends Store {
     #last = new Map<string, Quote>()
     /** The last two days of each symbol: undefined until they are asked for, and null while they are on their way. */
     #days = new Map<string, ChartBar[] | null>()
+    /** The day they were read on. The next one begins after the markets here close. */
+    #readOn = 0
     #followed = ''
     #stop = () => {}
     #stopStored: () => void
@@ -157,6 +160,9 @@ export class Watchlist extends Store {
                 const stop = this.#stop
                 this.#stop = this.#quotes.quotes(account.id, symbols, quote => {
                     this.#last.set(quote.symbol, quote)
+                    if (Math.floor(Date.now() / DAY) !== this.#readOn) {
+                        this.#readDays(account)
+                    }
                     this.changed()
                 })
                 stop()
@@ -166,15 +172,19 @@ export class Watchlist extends Store {
         this.changed()
     }
 
-    /** The days of a symbol are read once: its last close is the same at every broker. */
+    /** The days of a symbol are read once a day: its last close is the same at every broker. */
     async #readDays(account: Account): Promise<void> {
+        const today = Math.floor(Date.now() / DAY)
+        const isNewDay = today !== this.#readOn
+        this.#readOn = today
         const wanted = this.symbols.filter(
             one =>
-                !this.#days.has(keyOf(one)) &&
+                (isNewDay || !this.#days.has(keyOf(one))) &&
                 !WITHOUT_DAYS.includes(one.assetClass),
         )
         for (const one of wanted) {
-            this.#days.set(keyOf(one), null)
+            // What was read yesterday is shown until the new ones come.
+            this.#days.set(keyOf(one), this.#days.get(keyOf(one)) ?? null)
         }
         const readNext = async (): Promise<void> => {
             for (let one = wanted.shift(); one; one = wanted.shift()) {

@@ -180,11 +180,14 @@ export class PriceAlerts extends Store {
             return
         }
         const reached = this.all.filter(isReached)
-        // Another tab may have told of it a moment ago.
-        const kept = new Set(this.#kept().map(({ id }) => id))
+        // Another tab may have told of it a moment ago. Null is a browser that keeps nothing.
+        const kept =
+            readStored(this.#key) === null
+                ? null
+                : new Set(this.#kept().map(({ id }) => id))
         this.#set(this.all.filter(one => !isReached(one)))
         for (const alert of reached) {
-            if (kept.has(alert.id)) {
+            if (kept === null || kept.has(alert.id)) {
                 this.#onReached({
                     alert,
                     price,

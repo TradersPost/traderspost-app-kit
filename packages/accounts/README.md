@@ -61,6 +61,12 @@ The token needs the scopes `read:account`, `read:trading`, `stream:market` and `
 | `messageOf`, `mayHaveBeenSent`, … | What went wrong, in words for a person                                                                                                                 |
 | `patientFetch`                    | A `fetch` for the SDK that reads again when the API asks to wait or does not answer, and keeps what hardly ever changes. It never sends anything twice |
 | `Notice`                          | A short message for the person: `say(text)`, gone after ten seconds                                                                                    |
+| `Watchlist`                       | Symbols to keep an eye on, kept in the browser: `add`, `remove`, `priceOf`, and `changeOf` for the change today, which is null when it is not known    |
+| `PriceAlerts`                     | Tells once when a price is reached, with `add(instrument, price, now)`. It looks at live prices in the browser, so only while the app is open          |
+| `FillWatch`                       | Tells when an order of an `AccountBook` fills, also one sent elsewhere                                                                                 |
+| `Signals`                         | Shows and sounds such news: `tell(alertSignal(reached))` or `tell(fillSignal(order, quantity, account))`. The words are in `/text`                     |
+| `changeOf(price, at, days)`       | The change since the close before, from two daily bars. `before` is null when it is not known                                                          |
+| `marketNow(assetClass, lastDay)`  | Whether its market is `open`, `pre`, `post` or `closed`                                                                                                |
 | `Store`                           | What all of the above that changes is made of: `onChange(listener)` gives how to stop                                                                  |
 
 ## In words

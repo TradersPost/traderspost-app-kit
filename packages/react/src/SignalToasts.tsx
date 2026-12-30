@@ -16,7 +16,7 @@ export function SignalToasts({
     useStore(signals)
     const place = useRef<HTMLDivElement>(null)
     const newest = signals.all[0]?.id
-    // Opened again for each, or a dialog that opened meanwhile would cover it.
+    // Opened again for each, or a dialog that opened meanwhile would cover it. While that is open, nothing beside it can be clicked.
     useLayoutEffect(() => {
         const node = place.current
         if (node !== null && newest !== undefined) {

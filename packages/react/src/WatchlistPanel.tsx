@@ -93,8 +93,9 @@ function Row({
         <li data-chosen={isChosen || undefined}>
             <span className="tp-watchlist-what">
                 <Button
-                    look="link"
-                    className="tp-watchlist-symbol tp:font-bold tp:text-text"
+                    look="bare"
+                    size="none"
+                    className="tp-watchlist-symbol tp:font-bold"
                     aria-current={isChosen || undefined}
                     onClick={() => onSymbol(one)}
                 >

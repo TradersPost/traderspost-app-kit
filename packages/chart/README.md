@@ -56,16 +56,18 @@ be linked, bookmarked and reloaded.
 
 ## What is in it
 
-| Name                         | What it is                                                                                           |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `chart.market`               | What is charted, and whose market data it is: `feed`, and `reason` when it is not that of the broker |
-| `chart.quote`                | The price now and its change today, as `text` for a header                                           |
-| `chart.status`               | Whether it is live, or the `problem` to show in its place. `statusText()` says it in words           |
-| `chart.choose()`, `retry()`  | Charts something else, or starts over after a problem                                                |
-| `chart.overlay.toggle(isOn)` | Shows or hides the trades                                                                            |
-| `SymbolDetails`              | A symbol for a dialog: its price now, and the range of its day and year                              |
-| `look`                       | The colors of the trades, and how prices and sizes are written: `{ ...DEFAULT_LOOK, colors: { … } }` |
-| `theme`                      | The theme of the chart itself, as Vela's `createTheme` makes it                                      |
+| Name                                             | What it is                                                                                                      |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `chart.market`                                   | What is charted, and whose market data it is: `feed`, and `reason` when it is not that of the broker            |
+| `chart.quote`                                    | The price now and its change today, as `text` for a header                                                      |
+| `chart.status`                                   | Whether it is live, or the `problem` to show in its place. `statusText()` says it in words                      |
+| `chart.choose()`, `retry()`                      | Charts something else, or starts over after a problem                                                           |
+| `chart.overlay.toggle(isOn)`                     | Shows or hides the trades                                                                                       |
+| `SymbolDetails`                                  | A symbol for a dialog: its price now, and the range of its day and year                                         |
+| `look`                                           | The colors of the trades, and how prices and sizes are written: `{ ...DEFAULT_LOOK, colors: { … } }`            |
+| `theme`                                          | The theme of the chart itself, as Vela's `createTheme` makes it                                                 |
+| `chart.setLight(isLight)`                        | The colors of the kit for a light page or a dark one. `setColors(theme, look)` takes your own                   |
+| `chart.overlay.connect({ alerts, onAlertExit })` | Draws the price alerts of `accounts`, each with an × to remove it. Call `chart.overlay.draw()` when they change |
 
 `chart.status`, `chart.quote`, `chart.market` and the book each have `onChange(listener)`. Two charts can be on one page. When they show different
 accounts, give each a book of its own.

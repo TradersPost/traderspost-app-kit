@@ -12,8 +12,9 @@ npm run example:components
 
 - **[Orders](#orders):** [`OrderForm`](#orderform), [`ReviewDialog`](#reviewdialog), [`TapButtons`](#tapbuttons), [`TapSwitch`](#tapswitch), [`FlattenDialog`](#flattendialog), [`OrderDialog`](#orderdialog), [`OrderEditor`](#ordereditor), [`ActionMenu`](#actionmenu)
 - **[Positions and accounts](#positions-and-accounts):** [`PositionsTable`](#positionstable), [`OpenOrdersTable`](#openorderstable), [`PastOrdersTable`](#pastorderstable), [`Table`](#table), [`BalanceStrip`](#balancestrip), [`Totals`](#totals), [`PositionCard`](#positioncard), [`AccountMenu`](#accountmenu), [`AccountLine`](#accountline-accountname-accountnames), [`AccountName`](#accountline-accountname-accountnames), [`AccountNames`](#accountline-accountname-accountnames)
-- **[Market](#market):** [`ChartStage`](#chartstage), [`SymbolDialog`](#symboldialog), [`SymbolPicker`](#symbolpicker), [`ChainDialog`](#chaindialog)
-- **[The page](#the-page):** [`SignInPage`](#signinpage), [`WaitingPage`](#waitingpage), [`TopBar`](#topbar-statuslight), [`StatusLight`](#topbar-statuslight), [`Logo`](#logo-brokerlogo), [`BrokerLogo`](#logo-brokerlogo)
+- **[Market](#market):** [`ChartStage`](#chartstage), [`SymbolDialog`](#symboldialog), [`SymbolPicker`](#symbolpicker), [`ChainDialog`](#chaindialog), [`WatchlistPanel`](#watchlistpanel)
+- **[Alerts and sounds](#alerts-and-sounds):** [`AlertDialog`](#alertdialog), [`SignalToasts`](#signaltoasts), [`SignalSettings`](#signalsettings)
+- **[The page](#the-page):** [`SignInPage`](#signinpage), [`WaitingPage`](#waitingpage), [`TopBar`](#topbar-statuslight), [`StatusLight`](#topbar-statuslight), [`Logo`](#logo-brokerlogo), [`BrokerLogo`](#logo-brokerlogo), [`Theme`](#theme-themeswitch), [`ThemeSwitch`](#theme-themeswitch)
 - **[Buttons, fields and dialogs](#buttons-fields-and-dialogs):** [`Button`](#button-closebutton-infobutton), [`CloseButton`](#button-closebutton-infobutton), [`InfoButton`](#button-closebutton-infobutton), [`NumberField`](#numberfield-selectfield-check), [`SelectField`](#numberfield-selectfield-check), [`Check`](#numberfield-selectfield-check), [`Segments`](#segments-sidechoice), [`SideChoice`](#segments-sidechoice), [`Dialog`](#dialog-orderhead-figures-details), [`OrderHead`](#dialog-orderhead-figures-details), [`Figures`](#dialog-orderhead-figures-details), [`Details`](#dialog-orderhead-figures-details), [`Profit`](#profit-status-sidebadge-pending), [`Status`](#profit-status-sidebadge-pending), [`SideBadge`](#profit-status-sidebadge-pending), [`Pending`](#profit-status-sidebadge-pending)
 
 What `book`, `ticket`, `trader` and the others are is in the READMEs of [`accounts`](../packages/accounts), [`orders`](../packages/orders) and
@@ -310,6 +311,71 @@ The option chain, live. A press on a bid or an ask gives the contract, the side 
 />
 ```
 
+### WatchlistPanel
+
+The symbols somebody keeps an eye on, with the price of each and its change today. A click shows one, and the box adds one. The list is kept in the browser. From `@traderspost/react`.
+
+<img src="components/watchlist.png" width="480" alt="WatchlistPanel">
+
+```tsx
+const watchlist = new Watchlist(client, stream)
+watchlist.follow(account)
+;<WatchlistPanel
+    watchlist={watchlist}
+    account={account}
+    find={(text, one) => symbols.find(text, one)}
+    chosen={ticker}
+    onSymbol={showSymbol}
+/>
+```
+
+## Alerts and sounds
+
+From `@traderspost/react`. They work while the app is open in the browser, also in a tab behind others. No order is ever sent by them.
+
+### AlertDialog
+
+Sets a price alert, and lists those that wait. It tells once, when a trade is at the price or beyond it.
+
+<img src="components/alert.png" width="480" alt="AlertDialog">
+
+```tsx
+const signals = new Signals()
+const alerts = new PriceAlerts(stream, {
+    onReached: reached => signals.tell(alertSignal(reached)),
+})
+alerts.follow(account)
+;<AlertDialog
+    alerts={alerts}
+    instrument={ticker}
+    price={chart.quote.price}
+    onClose={close}
+/>
+```
+
+### SignalToasts
+
+What fills and which alert was reached, in the corner and with a sound. A fill goes away by itself, and an alert stays until somebody saw it.
+
+<img src="components/signals.png" width="480" alt="SignalToasts">
+
+```tsx
+new FillWatch(book, (order, quantity, account) =>
+    signals.tell(fillSignal(order, quantity, account)),
+)
+;<SignalToasts signals={signals} onSymbol={showSymbol} />
+```
+
+### SignalSettings
+
+Turns the sound on or off, and notifications of the system for when the page is not in front. The browser asks the person before it allows those.
+
+<img src="components/signal-settings.png" width="480" alt="SignalSettings">
+
+```tsx
+;<SignalSettings signals={signals} />
+```
+
 ## The page
 
 From `@traderspost/react`. `startApp` puts these together: it asks to sign in, waits for the accounts, and says what went wrong.
@@ -362,6 +428,22 @@ The logo of TradersPost, and that of a broker by its name. They are trademarks: 
 <Logo />
 <BrokerLogo name="Tradovate" />
 ```
+
+### Theme, ThemeSwitch
+
+Dark, light, or as the device is. `Theme` sets `data-theme` on the page, and `theme.css` has the colors of both. A chart is told by `setLight`.
+
+<img src="components/theme.png" width="480" alt="Theme, ThemeSwitch">
+
+```tsx
+const theme = new Theme({ start: 'system' })
+const colorChart = () => chart.setLight(theme.isLight)
+theme.onChange(colorChart)
+colorChart()
+;<ThemeSwitch theme={theme} />
+```
+
+<img src="components/light.png" width="820" alt="Components in the light theme">
 
 ## Buttons, fields and dialogs
 

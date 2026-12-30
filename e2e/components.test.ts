@@ -46,3 +46,46 @@ test('an option is picked from its chain into the form', async ({ page }) => {
     await expect(chain).toBeHidden()
     await expect(page.getByLabel('Limit price')).not.toHaveValue('')
 })
+
+test('an order that fills and a price that is reached are told', async ({
+    page,
+}) => {
+    await page.goto(PAGE)
+    const news = page.locator('.tp-signal')
+    await page
+        .getByRole('form', { name: 'Order form' })
+        .getByRole('button', { name: /^Review/ })
+        .click()
+    await page
+        .getByRole('dialog')
+        .getByRole('button', { name: /^(Buy|Send)/ })
+        .click()
+    await expect(news).toContainText('Bought 10 AAPL')
+
+    await page.getByRole('button', { name: 'Set an alert' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Price alert: AAPL' })
+    await dialog.getByRole('textbox').fill('400')
+    await dialog.getByRole('button', { name: 'Set alert' }).click()
+    await expect(dialog).toContainText('AAPL rises to 400.00')
+
+    // The price passed another one while the page was closed.
+    await page.evaluate(() => {
+        const kept = JSON.parse(localStorage['traderspost-alerts'])
+        kept[0].price = 1
+        localStorage['traderspost-alerts'] = JSON.stringify(kept)
+    })
+    await page.reload()
+    await expect(news).toContainText('AAPL rose to 1.00')
+    await page.getByRole('button', { name: /^Dismiss/ }).click()
+    await expect(news).toHaveCount(0)
+})
+
+test('the light theme colors the page and stays', async ({ page }) => {
+    await page.goto(PAGE)
+    const body = page.locator('body')
+    await page.getByRole('radio', { name: 'Light' }).check({ force: true })
+    await expect(body).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+    await page.reload()
+    await expect(body).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+    await expect(body).toHaveCSS('color', 'rgb(22, 33, 43)')
+})
