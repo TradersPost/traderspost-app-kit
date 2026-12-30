@@ -120,6 +120,12 @@ request. The rest is done for you: changes close together are one request, one t
 
 What stays in the browser on purpose are the tokens of the sign-in, and answers of the API that are kept to ask less.
 
+## The voices
+
+When an order fills, one of eight voices can say "Order filled" in place of the sound. `SignalSettings` of `@traderspost/react` lets the person choose,
+or do it yourself with `VOICES` and `signals.setVoice('heart')`. The clips are part of this package, about 20 KB for each voice, and only the chosen one
+is loaded. They were made with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), an open speech model.
+
 ## How it keeps up
 
 - **Positions and orders** are read once and then follow the stream. They are read again when the stream was away or skipped a change.

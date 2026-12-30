@@ -440,8 +440,8 @@ new FillWatch(book, (order, quantity, account) =>
 
 ### SignalSettings
 
-Turns the sound on or off, a voice that says "Order filled" in place of it, and notifications of the system for when the page is not in front. The
-browser asks the person before it allows those.
+Turns the sound on or off, and notifications of the system for when the page is not in front. The browser asks the person before it allows those.
+One of eight voices can say "Order filled" in place of the sound: the person hears each when they choose it.
 
 <img src="components/signal-settings.png" width="480" alt="SignalSettings">
 

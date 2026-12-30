@@ -48,4 +48,5 @@ export {
 } from './stored.ts'
 export { SymbolBox } from './symbol-box.ts'
 export { listedAs } from './ticker.ts'
+export { type Phrase, VOICES, type Voice } from './voice.ts'
 export { Watchlist } from './watchlist.ts'

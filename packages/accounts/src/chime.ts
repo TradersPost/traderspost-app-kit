@@ -12,7 +12,8 @@ const LOUD = 0.16
 
 let audio: AudioContext | null = null
 
-const audioNow = (): AudioContext | null => {
+/** Where all sounds go. Null when there is none, as on a server. */
+export const audioNow = (): AudioContext | null => {
     if (audio === null && globalThis.AudioContext !== undefined) {
         audio = new AudioContext()
     }

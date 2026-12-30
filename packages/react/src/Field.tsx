@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react'
+import { type ComponentProps, type ReactNode, useId } from 'react'
 import { cx, FIELD, HINT } from './looks.ts'
 
 type Options = readonly (readonly [value: string, text: ReactNode])[]
@@ -79,7 +79,7 @@ const PLAIN_OPTION =
     'tp:rounded-md tp:px-2.25 tp:py-1.25 tp:has-checked:bg-line tp:has-checked:text-text'
 
 /** A few values beside each other, one of them on: the timeframe of a chart, live or paper, buy or sell. */
-export const Segments = ({
+export function Segments({
     label,
     name,
     value,
@@ -91,7 +91,7 @@ export const Segments = ({
 }: {
     /** What is chosen, for a screen reader. */
     label: string
-    /** Its own on the page. */
+    /** Of the form field. The same one can be on a page twice. */
     name: string
     value: string
     options: Options
@@ -102,34 +102,39 @@ export const Segments = ({
     className?: string
     /** Instead of how one looks. */
     optionClass?: string
-}) => (
-    <fieldset
-        className={cx('tp:m-0 tp:flex tp:min-w-0 tp:border-0', className)}
-    >
-        <legend className={HINT}>{label}</legend>
-        {options.map(([one, text]) => (
-            <label
-                key={one}
-                data-value={one}
-                className={cx(
-                    'tp:relative tp:cursor-pointer tp:text-center tp:whitespace-nowrap tp:not-has-checked:text-muted tp:hover:not-has-checked:text-text tp:has-checked:font-bold tp:has-focus-visible:outline-2 tp:has-focus-visible:outline-accent tp:has-disabled:cursor-default tp:has-disabled:opacity-50',
-                    optionClass,
-                )}
-            >
-                <input
-                    type="radio"
-                    name={name}
-                    value={one}
-                    checked={one === value}
-                    disabled={disabled.includes(one)}
-                    onChange={() => onChoose(one)}
-                    className="tp:absolute tp:inset-0 tp:m-0 tp:cursor-[inherit] tp:opacity-0"
-                />
-                {text}
-            </label>
-        ))}
-    </fieldset>
-)
+}) {
+    // The browser lets only one of a name be on.
+    const id = useId()
+
+    return (
+        <fieldset
+            className={cx('tp:m-0 tp:flex tp:min-w-0 tp:border-0', className)}
+        >
+            <legend className={HINT}>{label}</legend>
+            {options.map(([one, text]) => (
+                <label
+                    key={one}
+                    data-value={one}
+                    className={cx(
+                        'tp:relative tp:cursor-pointer tp:text-center tp:whitespace-nowrap tp:not-has-checked:text-muted tp:hover:not-has-checked:text-text tp:has-checked:font-bold tp:has-focus-visible:outline-2 tp:has-focus-visible:outline-accent tp:has-disabled:cursor-default tp:has-disabled:opacity-50',
+                        optionClass,
+                    )}
+                >
+                    <input
+                        type="radio"
+                        name={`${name}${id}`}
+                        value={one}
+                        checked={one === value}
+                        disabled={disabled.includes(one)}
+                        onChange={() => onChoose(one)}
+                        className="tp:absolute tp:inset-0 tp:m-0 tp:cursor-[inherit] tp:opacity-0"
+                    />
+                    {text}
+                </label>
+            ))}
+        </fieldset>
+    )
+}
 
 /** Buy or sell, each in its color once it is chosen. */
 export const SideChoice = ({

@@ -80,6 +80,17 @@ test('an order that fills and a price that is reached are told', async ({
     await expect(news).toHaveCount(0)
 })
 
+test('both switches of the theme on a page show what is chosen', async ({
+    page,
+}) => {
+    await page.goto(PAGE)
+    await page.getByRole('button', { name: 'Settings' }).click()
+    const dark = page.getByLabel('Dark')
+    await expect(dark).toHaveCount(2)
+    await expect(dark.first()).toBeChecked()
+    await expect(dark.last()).toBeChecked()
+})
+
 test('the light theme colors the page and stays', async ({ page }) => {
     await page.goto(PAGE)
     const body = page.locator('body')
@@ -88,4 +99,32 @@ test('the light theme colors the page and stays', async ({ page }) => {
     await page.reload()
     await expect(body).toHaveCSS('background-color', 'rgb(255, 255, 255)')
     await expect(body).toHaveCSS('color', 'rgb(22, 33, 43)')
+})
+
+test('a voice is heard when it is chosen, and stays', async ({ page }) => {
+    const loaded: string[] = []
+    page.on('request', request => {
+        if (/\/(heart|bella|emma|george)[-.]/.test(request.url())) {
+            loaded.push(request.url())
+        }
+    })
+    await page.addInitScript(() => {
+        const { start } = AudioBufferSourceNode.prototype
+        AudioBufferSourceNode.prototype.start = function (...when) {
+            document.documentElement.dataset.heard = `${this.buffer?.duration}`
+            start.apply(this, when)
+        }
+    })
+    await page.goto(PAGE)
+    const voice = page.getByLabel(/^Voice that says/)
+    await voice.click()
+    await voice.selectOption({ label: 'Emma (British, clear)' })
+    await expect(page.locator('html')).toHaveAttribute(
+        'data-heard',
+        /^[01]\.\d/,
+    )
+    expect(loaded).toHaveLength(1)
+    expect(loaded[0]).toContain('emma')
+    await page.reload()
+    await expect(voice).toHaveValue('emma')
 })
