@@ -1,0 +1,45 @@
+{
+    "name": "@traderspost/accounts",
+    "version": "0.1.0",
+    "description": "Live positions, orders, profit and balances of TradersPost accounts",
+    "keywords": [
+        "traderspost",
+        "trading",
+        "positions",
+        "orders",
+        "portfolio"
+    ],
+    "license": "Apache-2.0",
+    "type": "module",
+    "sideEffects": false,
+    "homepage": "https://github.com/TradersPost/traderspost-app-kit/tree/main/packages/accounts#readme",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/TradersPost/traderspost-app-kit.git",
+        "directory": "packages/accounts"
+    },
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "default": "./dist/index.js"
+        },
+        "./package.json": "./package.json"
+    },
+    "files": [
+        "dist",
+        "src",
+        "CHANGELOG.md"
+    ],
+    "engines": {
+        "node": ">=24"
+    },
+    "publishConfig": {
+        "access": "public"
+    },
+    "peerDependencies": {
+        "@traderspost/sdk": "^0.6.0"
+    },
+    "devDependencies": {
+        "@traderspost/sdk": "0.6.0"
+    }
+}

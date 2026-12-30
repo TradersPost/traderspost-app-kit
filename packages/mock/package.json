@@ -1,0 +1,48 @@
+{
+    "name": "@traderspost/mock",
+    "version": "0.1.0",
+    "description": "A pretend TradersPost API with invented accounts, for building and testing trading apps",
+    "keywords": [
+        "traderspost",
+        "trading",
+        "mock",
+        "testing"
+    ],
+    "license": "Apache-2.0",
+    "type": "module",
+    "sideEffects": false,
+    "homepage": "https://github.com/TradersPost/traderspost-app-kit/tree/main/packages/mock#readme",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/TradersPost/traderspost-app-kit.git",
+        "directory": "packages/mock"
+    },
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "default": "./dist/index.js"
+        },
+        "./package.json": "./package.json"
+    },
+    "files": [
+        "dist",
+        "src",
+        "CHANGELOG.md"
+    ],
+    "engines": {
+        "node": ">=24"
+    },
+    "publishConfig": {
+        "access": "public"
+    },
+    "bin": {
+        "traderspost-mock": "./dist/cli.js"
+    },
+    "dependencies": {
+        "ws": "^8.23.4"
+    },
+    "devDependencies": {
+        "@traderspost/sdk": "0.6.0",
+        "@types/ws": "8.18.2"
+    }
+}

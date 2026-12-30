@@ -1,0 +1,57 @@
+# @traderspost/mock
+
+A pretend TradersPost API that runs on your computer, with invented accounts, prices and orders. Build your app without an account, and test it
+without a broker. It works with an app in any language. Part of the [TradersPost App Kit](https://github.com/TradersPost/traderspost-app-kit).
+
+```bash
+npx @traderspost/mock
+```
+
+Then point the SDK at it:
+
+```ts
+import { createClient } from '@traderspost/sdk'
+
+const client = createClient({
+    baseUrl: 'http://127.0.0.1:8898',
+    token: 'mock-token',
+})
+```
+
+It fills orders at prices that move, streams every change, and has the sign-in of TradersPost too, with a page that only asks "Allow" or
+"Refuse". It listens on `127.0.0.1` only. Everything in it is gone when it stops.
+
+## In a test
+
+```ts
+import { startMock } from '@traderspost/mock'
+
+const mock = await startMock({
+    accounts: [
+        {
+            broker: 'alpaca',
+            mode: 'paper',
+            cash: 5_000,
+            positions: [
+                { symbol: 'AAPL', quantity: 10, averageEntryPrice: 200 },
+            ],
+        },
+    ],
+})
+const client = createClient({ baseUrl: mock.url, token: mock.token })
+
+// What your app did, as the broker has it.
+mock.at('alpaca').broker.orders()
+
+await mock.close()
+```
+
+Without `accounts` there is one at each of its brokers: `traderspost`, `coinbase`, `alpaca`, `ts` (TradeStation) and `tradovate`. They differ as
+the real ones do: in the types of order they take, and Tradovate shares no market data.
+
+## What it is not
+
+It answers what apps usually ask, and not every endpoint. Its brokers fill at once at the invented price, without slippage, partial fills or
+market hours. That an app works here does not mean a real broker takes its orders: try it with a paper account next.
+
+The names of brokers belong to their owners. They only say whose rules an invented account goes by.

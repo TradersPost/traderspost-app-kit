@@ -1,0 +1,206 @@
+// The mock behind the real SDK: what it answers is read by the SDK as an answer of TradersPost is.
+import {
+    createClient,
+    OAuth,
+    parseCallback,
+    Scope,
+    type TradersPostClient,
+    withMetadata,
+} from '@traderspost/sdk'
+import { afterEach, beforeEach, expect, test } from 'vitest'
+import { type Mock, startMock } from '../src/server.ts'
+
+let mock: Mock
+let client: TradersPostClient
+let id: string
+
+beforeEach(async () => {
+    mock = await startMock()
+    client = createClient({
+        baseUrl: mock.url,
+        token: mock.token,
+    })
+    id = mock.at('traderspost').id
+})
+afterEach(() => mock.close())
+
+const buy = { symbol: 'BTC-USD', assetClass: 'crypto', side: 'buy' } as const
+
+test('a preview sends nothing', async () => {
+    const { order, estimated } = await client.orders.previewCreate({
+        id,
+        body: { ...buy, orderType: 'market', quantity: '0.5' },
+    })
+
+    expect(order?.id).toBeNull()
+    expect(Number(estimated?.notional)).toBeGreaterThan(0)
+    expect((await client.orders.list({ id })).data).toEqual([])
+})
+
+test('an entry that fills opens a position and starts its exits', async () => {
+    await client.orders.create({
+        id,
+        body: {
+            ...buy,
+            orderType: 'market',
+            quantity: '0.5',
+            takeProfit: { limitPrice: '900000' },
+            stopLoss: { stopPrice: '1' },
+        },
+    })
+    const [position] = (await client.positions.list({ id })).data
+    const [order] = (await client.orders.list({ id, status: 'open' })).data
+
+    expect(position).toMatchObject({ side: 'long', quantity: '0.5' })
+    expect(order?.status).toBe('filled')
+    expect(order?.legs.map(({ status }) => status)).toEqual(['new', 'new'])
+})
+
+test('an order can be changed and canceled', async () => {
+    const { order } = await client.orders.create({
+        id,
+        body: { ...buy, orderType: 'limit', quantity: '1', limitPrice: '10' },
+    })
+    const orderId = order.id ?? ''
+    const changed = await client.orders.modify({
+        id,
+        orderId,
+        body: { limitPrice: '20' },
+    })
+    await client.orders.cancel({ id, orderId })
+
+    expect(changed.order.limitPrice).toBe('20')
+    expect(mock.at('traderspost').broker.order(orderId)?.status).toBe(
+        'canceled',
+    )
+})
+
+test('closing a position gets the account back to cash', async () => {
+    await client.orders.create({
+        id,
+        body: { ...buy, orderType: 'market', quantity: '1' },
+    })
+    await client.positions.close({ id, symbol: 'BTC-USD' })
+    const account = await client.connectionAccounts.getBrokerAccount({ id })
+
+    expect((await client.positions.list({ id })).data).toEqual([])
+    expect(account.equity).toBe(account.cash)
+})
+
+/** Goes through the sign-in as an app does: the page that asks, "Allow", and the code for a token. */
+async function signIn(scopes: Scope[]): Promise<TradersPostClient> {
+    const redirectUri = 'http://127.0.0.1:8899/'
+    const metadata = await new OAuth({ baseUrl: mock.url }).discover()
+    const oauth = new OAuth(
+        withMetadata({ baseUrl: mock.url, clientId: 'mock-client' }, metadata),
+    )
+    const { url, state, codeVerifier } = await oauth.newAuthorizationRequest({
+        redirectUri,
+        scopes,
+    })
+    const page = await (await fetch(url)).text()
+    const [, allow = ''] = /href="([^"]+)">Allow/.exec(page) ?? []
+    const code = parseCallback(
+        allow.replaceAll('&amp;', '&'),
+        state,
+        metadata.issuer,
+    )
+    const { accessToken } = await oauth.exchange({
+        code,
+        redirectUri,
+        codeVerifier,
+    })
+
+    return createClient({ baseUrl: mock.url, token: accessToken })
+}
+
+test('live trading needs a permission of its own', async () => {
+    const paper = await signIn([Scope.ReadTrading, Scope.WriteTradingPaper])
+    const order = {
+        id: mock.at('coinbase').id,
+        body: { ...buy, orderType: 'market', quantity: '1' },
+    } as const
+
+    await expect(paper.orders.create(order)).rejects.toMatchObject({
+        status: 403,
+    })
+    expect((await client.orders.create(order)).order.id).not.toBeNull()
+})
+
+test('a test brings accounts of its own', async () => {
+    const own = await startMock({
+        accounts: [
+            {
+                broker: 'alpaca',
+                mode: 'paper',
+                cash: 5_000,
+                positions: [
+                    { symbol: 'AAPL', quantity: -10, averageEntryPrice: 200 },
+                ],
+            },
+        ],
+    })
+    const at = createClient({ baseUrl: own.url, token: own.token })
+    const { data } = await at.connectionAccounts.list()
+    const positions = await at.positions.list({ id: own.at('alpaca').id })
+    const account = await at.connectionAccounts.getBrokerAccount({
+        id: own.at('alpaca').id,
+    })
+    await own.close()
+
+    expect(data.map(({ brokerSlug }) => brokerSlug)).toEqual(['alpaca'])
+    expect(positions.data).toMatchObject([
+        { symbol: 'AAPL', side: 'short', averageEntryPrice: '200' },
+    ])
+    expect(Number(account.cash)).toBe(5_000)
+})
+
+test('says what is wrong with an account that cannot be', async () => {
+    await expect(
+        startMock({ accounts: [{ broker: 'none', mode: 'paper' }] }),
+    ).rejects.toThrow('no broker "none"')
+})
+
+test('pages of bars join without a gap', async () => {
+    const asked = { id, symbol: 'AAPL', timeframe: '5m' } as const
+    const newest = await client.bars.list({ ...asked, limit: 100 })
+    const older = await client.bars.list({
+        ...asked,
+        limit: 100,
+        end: newest.olderEnd?.toISOString() ?? '',
+    })
+    const both = await client.bars.list({ ...asked, limit: 200 })
+    const times = [...older.data, ...newest.data].map(({ time }) => +time)
+
+    expect(times).toEqual(both.data.map(({ time }) => +time))
+})
+
+test('changes come over the stream, in order', async () => {
+    const seen: string[] = []
+    const stream = client.stream({
+        subscriptions: [{ channels: ['orders', 'positions'], accounts: [id] }],
+    })
+    const isDone = new Promise<void>(resolve =>
+        stream.on('*', event => {
+            if (event.type === 'subscribed') {
+                mock.at('traderspost').broker.send({
+                    symbol: 'BTC-USD',
+                    side: 'buy',
+                    order_type: 'market',
+                    quantity: '1',
+                })
+            } else if (event.type === 'order') {
+                seen.push(`${event.type} ${event.seq} ${event.order.status}`)
+            } else if (event.type === 'position') {
+                seen.push(`${event.type} ${event.seq}`)
+                resolve()
+            }
+        }),
+    )
+    const running = stream.start()
+    await isDone
+    stream.close()
+    await running
+
+    expect(seen).toEqual(['order 1 new', 'order 2 filled', 'position 1'])
+})

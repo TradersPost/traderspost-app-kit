@@ -1,0 +1,42 @@
+TradersPost App Kit
+Copyright 2026 TradersPost, Inc.
+
+The TradersPost name is a trademark of TradersPost, Inc. The license of this
+software does not cover it (Apache License, Version 2.0, Section 6).
+
+The names of brokers are trademarks of their owners. They only identify what
+TradersPost connects to, and mean no affiliation, sponsorship or endorsement.
+
+@traderspost/chart draws with Vela, @luxalgo/vela, under the Apache License,
+Version 2.0. An app that shows such a chart has to keep to this notice:
+
+--------------------------------------------------------------------------------
+
+Vela
+Copyright (c) 2026 LuxAlgo
+https://velacharts.dev
+
+This product includes the Vela charting library, developed by LuxAlgo.
+
+ATTRIBUTION REQUIREMENT
+
+Any product, website, or application that displays charts rendered by this
+software must show a visible attribution to the Vela project on every page or
+screen where such a chart is displayed.
+
+The library satisfies this requirement automatically: it renders an attribution
+mark (the project logomark linking to the Vela project page) on the chart
+itself, enabled by default. You may restyle or reposition this mark to fit your
+design.
+
+You may disable the built-in mark (renderer feature `attribution`) ONLY if you
+display an equivalent visible attribution — the name "Vela" together with a
+link to the project page above — elsewhere on the same page or screen, in a
+place available to your users.
+
+Removing, hiding, or obscuring the attribution without providing the
+equivalent notice described above is not permitted.
+
+This file constitutes the NOTICE file described in Section 4(d) of the Apache
+License, Version 2.0: redistributions of this software, in source or binary
+form, must include a readable copy of these attribution notices.
