@@ -1,0 +1,5 @@
+---
+'@traderspost/orders': patch
+---
+
+`QuickTrader` sells what is held where a broker does not turn a position around with one order, in place of refusing: `sizeOf` says how much a tap sends. `Copier` says when a broker does not trade a kind of symbol at all, and sends an entry with its exits also where the broker of the source tells of them as separate orders.

@@ -320,12 +320,30 @@ export class QuickTrader extends Store {
         return Math.max(sums.loss, sums.profit)
     }
 
+    /**
+     * What a tap sends: the quantity, or all that is held where one order cannot turn a position around. A broker can take its fee out of the
+     * coins, and what was bought is then a little less than what was asked for.
+     */
+    sizeOf(side: OrderSide, quantity: string): string {
+        const { armed, position } = this
+        const isAgainst =
+            position !== undefined &&
+            (position.side === 'long') === (side === 'sell')
+
+        return armed !== null &&
+            isAgainst &&
+            !this.#isNetted(armed.instrument) &&
+            Number(quantity) > Math.abs(Number(position.quantity))
+            ? position.quantity.replace('-', '')
+            : quantity
+    }
+
     #whyNotEnter(
-        { instrument, max }: Armed,
+        { max }: Armed,
         side: OrderSide,
         text: string,
     ): NotQuick | null {
-        const quantity = Number(text)
+        const quantity = Number(this.sizeOf(side, text))
         if (!(quantity > 0)) {
             return 'quantity'
         }
@@ -339,9 +357,6 @@ export class QuickTrader extends Store {
         }
         if (isSmaller) {
             return null
-        }
-        if (held * next < 0 && !this.#isNetted(instrument)) {
-            return 'netting'
         }
 
         return this.#on.book.account.isLocked
@@ -361,7 +376,10 @@ export class QuickTrader extends Store {
         if (armed === null || this.whyNot(side, quantity) !== null) {
             return
         }
-        const body = { ...this.#marketOrder(armed, side, quantity), ...exits }
+        const body = {
+            ...this.#marketOrder(armed, side, this.sizeOf(side, quantity)),
+            ...exits,
+        }
         this.#running = this.#run(armed, side, async () => body)
     }
 

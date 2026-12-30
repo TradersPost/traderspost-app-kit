@@ -1,5 +1,6 @@
 // What an order in one account comes to in another account of the same person. Only functions of what they are given.
 
+import { type AccountBook, isWorking } from '@traderspost/accounts'
 import type {
     AssetClass,
     BrokerCapabilities,
@@ -107,6 +108,24 @@ export function copyOf(
             : {}),
     }
 }
+
+/** The exits that wait for an entry. Some brokers tell of them as orders of their own, a moment before or after it. */
+export const exitsOf = (order: Order, book: AccountBook): Order[] =>
+    order.legs.length > 0
+        ? order.legs
+        : [...book.orders.values()].filter(
+              one =>
+                  order.id !== null &&
+                  one.parentOrderId === order.id &&
+                  isWorking(one),
+          )
+
+const EXITS: Partial<Record<string, number>> = { bracket: 2, oto: 1 }
+
+/** Whether it is one of several orders that belong together, and the others were not told yet: it can be the entry or an exit. */
+export const isAlone = (order: Order, book: AccountBook): boolean =>
+    order.parentOrderId === null &&
+    exitsOf(order, book).length < (EXITS[order.orderClass ?? ''] ?? 0)
 
 /** The take profit and the stop loss that came with an order, when the broker takes them with one too. Null when it does not. */
 export function exitsWith(

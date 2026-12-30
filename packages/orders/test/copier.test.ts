@@ -604,3 +604,66 @@ test('an account that may not trade gets nothing, and an account is not copied t
     ).toThrow('itself')
     expect(KEY).toBe('futures MNQH2027')
 })
+
+test('says that a broker does not trade the kind of symbol', async open => {
+    const { copier, events, first, rest } = await open(
+        [{}],
+        [PAPER, { broker: 'tradovate', mode: 'paper' }],
+    )
+    copier.start()
+    const coins = { symbol: 'BTC-USD', asset_class: 'crypto', side: 'buy' }
+    first.send({ ...coins, order_type: 'market', quantity: '0.5' })
+    await soon(() => expect(events.at(-1)?.why).toBe('elsewhere'))
+    first.send({
+        ...coins,
+        order_type: 'limit',
+        limit_price: '100',
+        quantity: '5',
+    })
+    await soon(() => expect(events).toHaveLength(2))
+    expect(events[1]?.why).toBe('elsewhere')
+    expect(all(rest[0])).toHaveLength(0)
+})
+
+/** As a broker tells it that has the exits as orders of their own, and says what they belong to a moment later. */
+function tellApart(book: AccountBook) {
+    const keep = book.orders.set.bind(book.orders)
+    book.orders.set = (id, order) => {
+        const alone = { ...order, legs: [] }
+        if (order.parentOrderId !== null && !book.orders.has(id)) {
+            setTimeout(() => {
+                keep(id, alone)
+                book.changed()
+            }, 200)
+
+            return keep(id, { ...alone, parentOrderId: null })
+        }
+
+        return keep(id, alone)
+    }
+}
+
+for (const type of ['market', 'limit'] as const) {
+    test(`a ${type} entry waits for exits that are told apart from it`, async open => {
+        const { copier, first, rest, books } = await open([{}])
+        const price = priceOf(first)
+        await quiet()
+        for (const book of books.slice(0, 1)) {
+            tellApart(book)
+        }
+        copier.start()
+        first.send({
+            ...(type === 'market'
+                ? market('buy', 1)
+                : resting('buy', 'limit', price - 2_000, 1)),
+            take_profit: { limit_price: String(price + 2_000) },
+            stop_loss: { stop_price: String(price - 3_000) },
+        })
+        await soon(() => expect(all(rest[0])).toHaveLength(1))
+        await quiet(2_000)
+        // One order with both exits, and none of them by itself.
+        expect(all(rest[0])).toHaveLength(1)
+        expect(all(rest[0])[0]?.legs).toHaveLength(2)
+        expect(held(rest[0])).toBe(type === 'market' ? 1 : 0)
+    })
+}

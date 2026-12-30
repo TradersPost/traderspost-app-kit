@@ -746,6 +746,8 @@ function notCopiedText(why: NotCopied | null, broker: string): string {
             return 'New entries are locked for this account.'
         case 'untraded':
             return `${broker} does not take this kind of order. It is copied when it fills.`
+        case 'elsewhere':
+            return `${broker} does not trade this kind of symbol.`
         case 'late':
             return 'Too much time had passed.'
         case 'link':

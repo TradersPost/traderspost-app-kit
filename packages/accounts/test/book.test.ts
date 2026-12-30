@@ -77,6 +77,46 @@ test('an answer to a change does not undo what the stream told since', () => {
     expect(book.orders.get('order')).toBe(told)
 })
 
+test('the exits of an entry that never filled are gone with it', () => {
+    const entry = orderWith({ id: 'entry', limitPrice: '90' })
+    const exit = orderWith({
+        id: 'exit',
+        status: 'held',
+        stopPrice: '85',
+        parentOrderId: 'entry',
+    })
+    book.keepOrders([entry, exit])
+    book.keepOrders([{ ...entry, status: 'replaced', replacedBy: 'next' }])
+    expect(book.orders.has('exit')).toBe(true)
+    book.keepOrders([{ ...entry, status: 'canceled', filledQuantity: '1' }])
+    expect(book.orders.has('exit')).toBe(true)
+
+    book.keepOrders([{ ...entry, status: 'canceled' }])
+    expect(book.orders.has('exit')).toBe(false)
+})
+
+test('an exit that is changed still belongs to its entry', () => {
+    const before = orderWith({
+        id: 'exit',
+        stopPrice: '85',
+        parentOrderId: 'entry',
+        orderClass: 'bracket',
+    })
+    book.keepOrders([before])
+    book.modified(before, {
+        previousOrderId: 'exit',
+        orderId: 'next',
+        order: orderWith({ id: 'next', stopPrice: '86' }),
+    } as Parameters<AccountBook['modified']>[1])
+
+    expect(book.orders.has('exit')).toBe(false)
+    expect(book.orders.get('next')).toMatchObject({
+        stopPrice: '86',
+        parentOrderId: 'entry',
+        orderClass: 'bracket',
+    })
+})
+
 test('a position is worth its last trade, wherever the bid and ask went', () => {
     const quote = { last: '100', bid: '102', ask: '103', mark: '102.5' }
 

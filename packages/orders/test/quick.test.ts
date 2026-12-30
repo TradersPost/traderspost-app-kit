@@ -324,8 +324,22 @@ test('does not reverse where one order does not go through flat', () => {
     book.hold(2)
     quick.arm(AAPL, 5)
     expect(quick.whyNot('reverse')).toBe('netting')
-    // Selling more than is held is a reversal too.
-    expect(quick.whyNot('sell', '5')).toBe('netting')
+})
+
+test('sells what is held where one order does not go through flat', async () => {
+    known.mockReturnValue({
+        supportedOrderTypes: ['market'],
+        nettingAssetClasses: [],
+    })
+    book.hold(2)
+    quick.arm(AAPL, 5)
+    expect(quick.sizeOf('sell', '5')).toBe('2')
+    expect(quick.sizeOf('sell', '1')).toBe('1')
+    expect(quick.sizeOf('buy', '5')).toBe('5')
+    quick.enter('sell', '5')
+    await wait()
+
+    expect(create.mock.lastCall?.[0].body.quantity).toBe('2')
 })
 
 test('gets out: the orders are canceled before the position is closed', async () => {

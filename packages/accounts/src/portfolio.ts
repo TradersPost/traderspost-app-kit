@@ -46,7 +46,8 @@ const wholeOf = (parts: (number | null)[]): number | null =>
 /** Several accounts at once, each with a book of its own. It only reads. */
 export class Portfolio extends Store {
     /** In the order of the accounts. */
-    readonly books: AccountBook[]
+    readonly books: AccountBook[] = []
+    #open: (account: Account) => AccountBook
 
     constructor(
         client: TradersPostClient,
@@ -55,15 +56,28 @@ export class Portfolio extends Store {
     ) {
         super()
         const quotes = new SharedQuotes(stream)
-        this.books = accounts
-            .filter(({ id }) => id !== undefined)
-            .map(account => {
-                const book = new AccountBook(client, stream, quotes)
-                book.onChange(() => this.changed())
-                book.follow(account)
+        this.#open = account => {
+            const book = new AccountBook(client, stream, quotes)
+            book.onChange(() => this.changed())
+            book.follow(account)
 
-                return book
-            })
+            return book
+        }
+        for (const account of accounts.filter(({ id }) => id !== undefined)) {
+            this.add(account)
+        }
+    }
+
+    /** The book of one more account, or the one it has already. Each is read at the broker, so an app need not start with accounts it does not show. */
+    add(account: Account): AccountBook {
+        const known = this.books.find(book => book.account.id === account.id)
+        if (known !== undefined) {
+            return known
+        }
+        const book = this.#open(account)
+        this.books.push(book)
+
+        return book
     }
 
     /** The books with money of one kind. Paper is no money, so the two are never one sum. */

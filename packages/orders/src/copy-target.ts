@@ -26,7 +26,9 @@ import {
     type CopySize,
     copyOf,
     decimalsFor,
+    exitsOf,
     exitsWith,
+    isAlone,
     isSameKind,
     marketOrder,
     partOf,
@@ -61,6 +63,7 @@ export type NoCopy =
  * - `max`: the position is as large as it may be
  * - `locked`: new entries are locked for the account
  * - `untraded`: the broker does not take such an order for this
+ * - `elsewhere`: the broker does not trade this kind of symbol at all
  * - `late`: it was told too late to be copied at the price of now
  * - `link`: the account was not live
  * - `unclear`: an order before got no answer, so nothing new is opened
@@ -72,6 +75,7 @@ export type NotCopied =
     | 'max'
     | 'locked'
     | 'untraded'
+    | 'elsewhere'
     | 'late'
     | 'link'
     | 'unclear'
@@ -154,6 +158,9 @@ interface Options {
     onEvent: (event: CopyEvent) => void
     onChange: () => void
 }
+
+const isTraded = (can: BrokerCapabilities, { assetClass }: Order): boolean =>
+    can.assetClasses.some(one => one === assetClass)
 
 export class CopyTarget {
     readonly book: AccountBook
@@ -737,6 +744,22 @@ export class CopyTarget {
                 }
             }
         }
+        if (!isTraded(can, order)) {
+            link.state = 'left'
+            this.#left(order, 'elsewhere')
+
+            return null
+        }
+        if (copy === null) {
+            const isEarly = isAlone(order, source.book)
+            // One that is held waits for an entry that is not known.
+            if (
+                this.#lasts(`alone ${id}`, isEarly) !== isEarly ||
+                order.status === 'held'
+            ) {
+                return null
+            }
+        }
         link.isExit ||= this.#isExit(order)
         if (entry !== undefined && copy === null) {
             return null
@@ -850,7 +873,9 @@ export class CopyTarget {
 
             return
         }
-        const exits = link.isExit ? null : exitsWith(order.legs, can)
+        const exits = link.isExit
+            ? null
+            : exitsWith(exitsOf(order, this.#on.source.book), can)
         link.state = 'sent'
         const copy = await this.#send(
             { ...copyOf(order, quantity, can), ...exits },
@@ -987,6 +1012,11 @@ export class CopyTarget {
     async #fire({ order, before, after, isWhole, at }: Shot): Promise<void> {
         const key = keyOfPosition(order)
         const can = await this.#can(order.assetClass)
+        if (!isTraded(can, order)) {
+            this.#left(order, 'elsewhere')
+
+            return
+        }
         // What was sent before counts first.
         const isFilled = () => this.#marketAt(key).length === 0
         await until(this.book, isFilled, FILLED_MS)
@@ -1045,7 +1075,14 @@ export class CopyTarget {
 
             return
         }
-        const exits = isWhole ? exitsWith(order.legs, can) : null
+        const { book } = this.#on.source
+        if (isWhole) {
+            await until(book, () => !isAlone(order, book), SETTLE_MS)
+            if (!this.isCopying) {
+                return
+            }
+        }
+        const exits = isWhole ? exitsWith(exitsOf(order, book), can) : null
         const copy = await this.#send(
             { ...marketOrder(order, way * quantity), ...exits },
             order,

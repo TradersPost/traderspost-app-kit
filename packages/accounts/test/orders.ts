@@ -28,6 +28,7 @@ export const orderWith = (parts: Partial<Order>): Order =>
         expiredAt: null,
         failedAt: null,
         replacedAt: null,
+        replacedBy: null,
         parentOrderId: null,
         legs: [],
         ...parts,

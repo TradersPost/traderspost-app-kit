@@ -76,3 +76,24 @@ test('closes without a choice', async () => {
     expect(screen.queryByRole('listbox')).toBeNull()
     expect(onChoose).not.toHaveBeenCalled()
 })
+
+test('adds an account when none is chosen', async () => {
+    render(
+        <AccountMenu
+            name="Add account"
+            accounts={[PAPER, LIVE]}
+            chosen={null}
+            onChoose={onChoose}
+        />,
+    )
+    const add = screen.getByRole('combobox', { name: 'Add account' })
+    expect(add.textContent).toBe('Add account')
+    await userEvent.click(add)
+    // It is not mixed up with the other menu of the page.
+    expect(add.getAttribute('aria-controls')).toBe(
+        screen.getByRole('listbox').id,
+    )
+    await userEvent.keyboard('{ArrowDown}{Enter}')
+    expect(onChoose).toHaveBeenCalledExactlyOnceWith(PAPER)
+    expect(add.textContent).toBe('Add account')
+})

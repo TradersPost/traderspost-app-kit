@@ -37,6 +37,13 @@ const known = (position: HeldPosition): Partial<Position> =>
         Object.entries(position).filter(([, value]) => value !== null),
     )
 
+/** Over with nothing filled, and no other order in its place. */
+const isGone = (order: Order): boolean =>
+    !isWorking(order) &&
+    order.status !== 'replaced' &&
+    order.replacedBy === null &&
+    !(Number(order.filledQuantity) > 0)
+
 export class AccountBook extends Store {
     account!: Account
     /** What is charted, or null: its older orders are read too, for their fills. */
@@ -336,9 +343,21 @@ export class AccountBook extends Store {
             if (order.id !== null) {
                 this.orders.set(order.id, order)
                 this.#touched.add(order.id)
+                if (isGone(order)) {
+                    this.#dropExits(order.id)
+                }
             }
         }
         this.changed()
+    }
+
+    /** The exits of an entry that never filled are gone with it. Not every broker tells of each. */
+    #dropExits(entry: string): void {
+        for (const [id, order] of this.orders) {
+            if (order.parentOrderId === entry && isWorking(order)) {
+                this.orders.delete(id)
+            }
+        }
     }
 
     /** An order as it was sent, unless the stream already told more of it. */
@@ -362,7 +381,15 @@ export class AccountBook extends Store {
             if (now === before) {
                 this.orders.delete(previous)
             }
-            this.sent({ ...before, ...order, id, legs: [] })
+            this.sent({
+                ...before,
+                ...order,
+                id,
+                legs: [],
+                // The answer can leave out what it belongs to, which stays the same.
+                parentOrderId: before.parentOrderId,
+                orderClass: before.orderClass,
+            })
         } else if (now === before) {
             // Not when the stream already told more of it.
             this.orders.set(id, {
