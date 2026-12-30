@@ -1,5 +1,11 @@
 # @traderspost/accounts
 
+## 0.8.0
+
+### Minor Changes
+
+- 90a1011: A watchlist (`Watchlist`, `WatchlistPanel`), price alerts (`PriceAlerts`, `AlertDialog`, and lines on the chart), news of fills with a sound (`FillWatch`, `Signals`, `SignalToasts`), and a light theme (`Theme`, `ThemeSwitch`, `chart.setLight`). `SymbolPicker` can be on a page more than once.
+
 ## 0.7.0
 
 ### Minor Changes

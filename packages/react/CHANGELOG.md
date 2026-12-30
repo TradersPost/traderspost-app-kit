@@ -1,5 +1,19 @@
 # @traderspost/react
 
+## 0.5.0
+
+### Minor Changes
+
+- 90a1011: A watchlist (`Watchlist`, `WatchlistPanel`), price alerts (`PriceAlerts`, `AlertDialog`, and lines on the chart), news of fills with a sound (`FillWatch`, `Signals`, `SignalToasts`), and a light theme (`Theme`, `ThemeSwitch`, `chart.setLight`). `SymbolPicker` can be on a page more than once.
+
+### Patch Changes
+
+- a14d6e0: The README links to a list of all components, with pictures and code.
+- Updated dependencies [90a1011]
+    - @traderspost/accounts@0.8.0
+    - @traderspost/chart@0.6.0
+    - @traderspost/orders@0.6.1
+
 ## 0.4.0
 
 ### Minor Changes
