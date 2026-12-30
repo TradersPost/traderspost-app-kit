@@ -82,6 +82,44 @@ const symbols = new SymbolSearch(client)
 await symbols.find('es', account) // The best first, only of what the account trades. Without text, popular ones.
 ```
 
+## Keep it on your server
+
+A watchlist, price alerts, the theme, and the indicators and drawings of a chart are remembered in the browser. To have them on every device of a
+person, keep them on your server. One call before the page is drawn does it for all parts:
+
+```ts
+import { openServerStorage, setStorage } from '@traderspost/accounts'
+
+setStorage(
+    await openServerStorage({
+        // Everything of the person who is signed in: { 'traderspost-watchlist': [...], ... }
+        load: () => fetch('/api/kept').then(answer => answer.json()),
+        // One value. `keepalive` lets the last one arrive when the page is closed.
+        save: async (key, value) => {
+            const answer = await fetch(`/api/kept/${encodeURIComponent(key)}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(value),
+                keepalive: true,
+            })
+            if (!answer.ok) {
+                throw new Error(`Not saved: ${answer.status}`)
+            }
+        },
+    }),
+)
+```
+
+Your server needs one table: the person, the key, and the value as JSON. It has to know by its own session who asks, and never take that from the
+request. The rest is done for you: changes close together are one request, one that fails is tried again, and what is left is sent when the page is closed.
+
+- **Other devices:** when your server can tell the page of a change, call `storage.receive(key, value)`, and the page shows it.
+- **When the person signs out:** `await storage.close()`, then `setStorage(browserStorage)`, so that the next one does not see it.
+- **What your app remembers itself** goes there too, with `readStored(key)`, `writeStored(key, value)` and `onStored(key, listener)`.
+- **Another place,** as a database in the browser: write an `AppStorage`, which has `read`, `write` and `onChange`.
+
+What stays in the browser on purpose are the tokens of the sign-in, and answers of the API that are kept to ask less.
+
 ## How it keeps up
 
 - **Positions and orders** are read once and then follow the stream. They are read again when the stream was away or skipped a change.

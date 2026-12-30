@@ -143,6 +143,18 @@ function registerLayer(id: string): void {
     })
 }
 
+/** Where the names of the indicators end, which are above the canvas. It grows with each of them. */
+function belowLegend(canvas: HTMLCanvasElement): number {
+    const legend = canvas.parentElement?.querySelector(
+        '[data-vela-pane="price"]',
+    )
+
+    return legend == null
+        ? 0
+        : legend.getBoundingClientRect().bottom -
+              canvas.getBoundingClientRect().top
+}
+
 function render(
     canvas: HTMLCanvasElement,
     ctx: CanvasRenderingContext2D,
@@ -169,7 +181,7 @@ function render(
         canvas,
         candles: () => placeCandles(args, canvas.getBoundingClientRect()),
         handles: [
-            ...drawLines(ctx, look, lines, args),
+            ...drawLines(ctx, look, lines, args, belowLegend(canvas)),
             ...(add === null ? [] : [drawAdd(ctx, look, add, args)]),
         ],
         priceAt: y => coords.yToPrice(y, args.scale, bounds),
@@ -208,6 +220,8 @@ export class TradeOverlay {
     book: AccountBook
     shown: Shown
     isOn = true
+    /** The chart shows the past, where the trades of today do not belong. */
+    isPast = false
     pushes = new Set<() => void>()
     /** The order price that is being moved, until the change is sent or given up. */
     moved: {
@@ -250,6 +264,7 @@ export class TradeOverlay {
             paneHint: 'price',
             overlay: true,
             legend: false,
+            catalog: false,
             inputsSchema: () => [],
             defaultInputs: () => ({}),
             create: () => {
@@ -283,7 +298,7 @@ export class TradeOverlay {
         return {
             lines,
             fills,
-            canAdd: this.#on.canAdd?.() ?? false,
+            canAdd: !this.isPast && (this.#on.canAdd?.() ?? false),
             tapped: this.tapped,
             look: this.#look,
             drawn: now => {
@@ -552,7 +567,8 @@ export class TradeOverlay {
             clientX < right &&
             clientY > top &&
             clientY < bottom
-        const price = isIn ? this.#drawn.priceAt(clientY - top) : null
+        const price =
+            isIn && !this.isPast ? this.#drawn.priceAt(clientY - top) : null
         this.tapped =
             this.tapped === null && price !== null ? this.stepped(price) : null
         this.draw()
@@ -619,6 +635,13 @@ export class TradeOverlay {
         this.draw()
     }
 
+    showPast(isPast: boolean): void {
+        if (isPast !== this.isPast) {
+            this.isPast = isPast
+            this.untap()
+        }
+    }
+
     toggle(isOn: boolean): void {
         this.isOn = isOn
         this.draw()
@@ -631,11 +654,12 @@ export class TradeOverlay {
         const canExit =
             book.account?.canTrade === true && this.#on.onExit !== undefined
         const isCharted = ({ symbol, assetClass }: Priced) =>
+            !this.isPast &&
             this.isOn &&
             symbol === ticker.symbol &&
             assetClass === ticker.assetClass
         const orders = [...book.orders.values()].filter(isCharted)
-        const draft = this.#on.draft?.() ?? null
+        const draft = this.isPast ? null : (this.#on.draft?.() ?? null)
         const worth = (position: Measured) => (price: number) =>
             profitAt(
                 {
@@ -689,7 +713,10 @@ export class TradeOverlay {
                                 exited === null ? () => null : worth(exited),
                         })
                     }),
-                ...(this.isOn ? (this.#on.alerts?.() ?? []) : []).map(alert =>
+                ...(this.isOn && !this.isPast
+                    ? (this.#on.alerts?.() ?? [])
+                    : []
+                ).map(alert =>
                     alertLine(alert, this.#on.onAlertExit !== undefined, look),
                 ),
                 ...(draft === null

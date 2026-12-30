@@ -1,7 +1,7 @@
 import type { Instrument } from './accounts.ts'
 import { chime, unlockSound } from './chime.ts'
 import { Store } from './store.ts'
-import { readStored, store } from './stored.ts'
+import { onStored, readStored, writeStored } from './stored.ts'
 
 /** How long a fill is shown. An alert stays until somebody saw it. */
 const SHOWN_MS = 8_000
@@ -24,23 +24,32 @@ export interface Signal {
 export class Signals extends Store {
     /** The newest first. */
     all: Signal[] = []
-    hasSound: boolean
-    hasNotifications: boolean
+    hasSound = true
+    hasNotifications = false
     #key: string
     #count = 0
 
     constructor({ key = 'traderspost-signals' }: { key?: string } = {}) {
         super()
         this.#key = key
-        const kept = readStored(key)
+        this.#read()
+        onStored(key, () => {
+            this.#read()
+            this.changed()
+        })
+        // A browser is silent until the first click or key.
+        unlockSound()
+    }
+
+    #read(): void {
+        const kept = readStored(this.#key)
         const said = (typeof kept === 'object' && kept) || {}
         this.hasSound = !('hasSound' in said && said.hasSound === false)
+        // The person allows them for each browser.
         this.hasNotifications =
             'hasNotifications' in said &&
             said.hasNotifications === true &&
             globalThis.Notification?.permission === 'granted'
-        // A browser is silent until the first click or key.
-        unlockSound()
     }
 
     /** Whether the browser has notifications at all, and the person did not refuse them. */
@@ -93,7 +102,7 @@ export class Signals extends Store {
 
     #keep(): void {
         const { hasSound, hasNotifications } = this
-        store(this.#key, { hasSound, hasNotifications })
+        writeStored(this.#key, { hasSound, hasNotifications })
         this.changed()
     }
 

@@ -1,4 +1,4 @@
-import { Store } from '@traderspost/accounts'
+import { onStored, readStored, Store, writeStored } from '@traderspost/accounts'
 
 export type ThemeChoice = 'dark' | 'light' | 'system'
 
@@ -6,7 +6,7 @@ const isChoice = (one: unknown): one is ThemeChoice =>
     one === 'dark' || one === 'light' || one === 'system'
 
 /**
- * Whether the page is dark or light, which this browser remembers. It sets `data-theme` on `<html>`, and `theme.css` has the colors of both.
+ * Whether the page is dark or light, which is remembered. It sets `data-theme` on `<html>`, and `theme.css` has the colors of both.
  * `system` follows the device. Make it before anything is drawn.
  */
 export class Theme extends Store {
@@ -21,14 +21,15 @@ export class Theme extends Store {
         super()
         this.#key = key
         this.choice = start
-        try {
-            const kept = localStorage.getItem(key)
-            if (isChoice(kept)) {
-                this.choice = kept
-            }
-        } catch {
-            // The browser does not allow it.
+        const read = () => {
+            const kept = readStored(key)
+            this.choice = isChoice(kept) ? kept : start
         }
+        read()
+        onStored(key, () => {
+            read()
+            this.#show()
+        })
         this.#device.addEventListener('change', () => this.#show())
         this.#show()
     }
@@ -42,11 +43,7 @@ export class Theme extends Store {
 
     choose(choice: ThemeChoice): void {
         this.choice = choice
-        try {
-            localStorage.setItem(this.#key, choice)
-        } catch {
-            // It holds until the page is closed.
-        }
+        writeStored(this.#key, choice)
         this.#show()
     }
 

@@ -18,6 +18,7 @@ const chartOf = (symbol: string, assetClass: 'us_equity' | 'crypto') => {
         book,
         account,
         ticker: { symbol, assetClass, about: '' },
+        key: `chart-${symbol}`,
     })
     chart.overlay.connect({
         canEdit: () => true,

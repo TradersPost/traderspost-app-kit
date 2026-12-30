@@ -15,6 +15,9 @@ const FRAME =
 /** A field that is typed in or chosen from. Safari zooms in on one with smaller text than 16 pixels. */
 export const FIELD = `${CONTROL} ${FRAME} tp:w-full tp:rounded-lg tp:py-1.75 tp:pl-2.5 tp:tabular-nums tp:placeholder:text-muted/80 tp:text-[length:inherit] tp:max-phone:text-[16px]`
 
+/** A choice in a bar, as wide as its words. */
+export const BAR_SELECT = `${CONTROL} ${FRAME} tp-select tp:w-auto tp:flex-none tp:rounded-md tp:py-0.75 tp:pl-2 tp:text-[length:inherit] tp:max-phone:max-w-29 tp:max-phone:py-1.5 tp:max-phone:text-[16px]`
+
 const FILLED =
     'tp:border tp:border-solid tp:border-transparent tp:font-bold tp:text-white tp:hover:enabled:brightness-112'
 
