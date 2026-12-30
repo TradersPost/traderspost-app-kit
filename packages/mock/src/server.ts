@@ -187,7 +187,9 @@ export async function startMock({
             response.writeHead(page === null ? 400 : 200, {
                 'Content-Type': 'text/html; charset=utf-8',
             })
-            response.end(page ?? 'The mock only signs in to 127.0.0.1.')
+            response.end(
+                page ?? 'The mock only signs in to apps on this computer.',
+            )
         } else if (pathname === '/oauth/token') {
             const { status, body } = oauth.token(new URLSearchParams(text))
             json(status, body)

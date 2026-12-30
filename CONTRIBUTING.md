@@ -6,7 +6,7 @@ Fixes and clearer code are welcome. For something new, open an issue first: a bl
 npm ci
 npm run check       # lint, types, unit tests, and an install of the packed packages
 npx playwright install chromium
-npm run test:e2e    # the chart in a browser
+npm run test:e2e    # the chart and the sign-in in a browser
 ```
 
 - [AGENTS.md](AGENTS.md) has the rules the code keeps to. They are for people too.

@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
 const root = resolve(import.meta.dirname, '..')
-const PACKAGES = ['accounts', 'chart', 'orders', 'mock'].map(
+const PACKAGES = ['accounts', 'chart', 'orders', 'sign-in', 'mock'].map(
     name => `./packages/${name}`,
 )
 const project = mkdtempSync(join(tmpdir(), 'app-kit-'))
@@ -49,6 +49,7 @@ import { TIMEFRAMES, TradingChart } from '@traderspost/chart'
 import { startMock } from '@traderspost/mock'
 import { Trader } from '@traderspost/orders'
 import { reviewOf } from '@traderspost/orders/text'
+import { SignIn } from '@traderspost/sign-in'
 
 // Types that did not resolve would allow anything.
 // @ts-expect-error
@@ -61,6 +62,8 @@ export const chart: number = TradingChart
 export const trader: number = Trader
 // @ts-expect-error
 export const review: number = reviewOf
+// @ts-expect-error
+export const signIn: number = SignIn
 // @ts-expect-error
 export const mock: number = startMock
 console.log(Object.keys(TIMEFRAMES).length)

@@ -12,11 +12,13 @@ right, such as live positions, profit, balances and a chart with your trades on 
 | [`@traderspost/accounts`](packages/accounts) | Keeps the positions, orders, profit and balances of one or all accounts, live  |
 | [`@traderspost/chart`](packages/chart)       | A live chart that shows them, with orders that can be dragged                  |
 | [`@traderspost/orders`](packages/orders)     | An order form without its screen, and orders that are confirmed and sent once  |
+| [`@traderspost/sign-in`](packages/sign-in)   | "Sign in to TradersPost" for a page in the browser, without a server or secret |
 | [`@traderspost/mock`](packages/mock)         | A pretend TradersPost API with invented accounts, to build against and to test |
 
 They build on the [TradersPost TypeScript SDK](https://github.com/TradersPost/traderspost-typescript-sdk), which calls the API. None of them needs
 React or any other framework, and none has screens of its own: for a whole app to start from, fork the
-[chart demo](https://github.com/TradersPost/traderspost-chart-demo), which is made with them.
+[chart demo](https://github.com/TradersPost/traderspost-chart-demo) or the
+[portfolio demo](https://github.com/TradersPost/traderspost-portfolio-demo), which are made with them.
 
 > **Not trading advice.** The kit shows accounts and tells your app what a person wants to do. An order is only sent after your
 > app showed it and the person said yes. What your app does with that is up to you: test it with the mock and a paper account first.
@@ -32,6 +34,7 @@ npm ci
 npm run example:portfolio   # all accounts live in the terminal
 npm run example:order       # an order sized by its risk, previewed and confirmed
 npm run example:chart       # a live chart in the browser
+npm run example:sign-in     # a page that people sign in to
 ```
 
 ## The idea in a few lines
@@ -39,10 +42,18 @@ npm run example:chart       # a live chart in the browser
 ```ts
 import { AccountBook, openAccounts } from '@traderspost/accounts'
 import { TradingChart } from '@traderspost/chart'
-import { createClient } from '@traderspost/sdk'
+import { createClient, Scope } from '@traderspost/sdk'
+import { SignIn } from '@traderspost/sign-in'
 
-const client = createClient({ tokenProvider: () => yourSignIn.token() })
-const { stream, accounts } = await openAccounts(client, scopes)
+const signIn = new SignIn({ appName: 'My trading app' })
+await signIn.resume()
+if (!signIn.isSignedIn) {
+    // In your app: when the person presses your button.
+    await signIn.start([Scope.ReadAccount, Scope.ReadTrading])
+}
+
+const client = createClient(signIn.clientOptions)
+const { stream, accounts } = await openAccounts(client, signIn.scopes)
 
 // The account, live: positions, orders, profit and balance.
 const book = new AccountBook(client, stream)

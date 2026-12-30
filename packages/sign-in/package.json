@@ -1,0 +1,44 @@
+{
+    "name": "@traderspost/sign-in",
+    "version": "0.0.0",
+    "description": "Sign in to TradersPost from a page in the browser, without a server or a secret",
+    "keywords": [
+        "traderspost",
+        "trading",
+        "sign-in",
+        "oauth"
+    ],
+    "license": "Apache-2.0",
+    "type": "module",
+    "sideEffects": false,
+    "homepage": "https://github.com/TradersPost/traderspost-app-kit/tree/main/packages/sign-in#readme",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/TradersPost/traderspost-app-kit.git",
+        "directory": "packages/sign-in"
+    },
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "default": "./dist/index.js"
+        },
+        "./package.json": "./package.json"
+    },
+    "files": [
+        "dist",
+        "src",
+        "CHANGELOG.md"
+    ],
+    "engines": {
+        "node": ">=24"
+    },
+    "publishConfig": {
+        "access": "public"
+    },
+    "peerDependencies": {
+        "@traderspost/sdk": "^0.6.0"
+    },
+    "devDependencies": {
+        "@traderspost/sdk": "0.6.0"
+    }
+}

@@ -1,0 +1,13 @@
+{
+    "name": "example-sign-in",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "start": "node start.ts"
+    },
+    "dependencies": {
+        "@traderspost/mock": "^0.2.0",
+        "@traderspost/sdk": "0.6.0",
+        "@traderspost/sign-in": "^0.0.0"
+    }
+}
