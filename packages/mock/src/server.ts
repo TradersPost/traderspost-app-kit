@@ -28,6 +28,7 @@ import {
     strikesOf,
 } from './market.ts'
 import { MockOAuth, TOKEN } from './oauth.ts'
+import { strategiesOf } from './strategies.ts'
 import { MockStreams, type StreamedAccount } from './stream.ts'
 
 const HOST = '127.0.0.1'
@@ -208,20 +209,15 @@ export async function startMock({
                     )
                 }
                 const key = request.headers['idempotency-key']
-                json(
-                    200,
-                    api.call({
-                        method: request.method ?? 'GET',
-                        path: pathname
-                            .split('/')
-                            .slice(2)
-                            .map(decodeURIComponent),
-                        query: searchParams,
-                        body: text === '' ? {} : JSON.parse(text),
-                        scopes,
-                        key: typeof key === 'string' ? key : undefined,
-                    }),
-                )
+                const call = {
+                    method: request.method ?? 'GET',
+                    path: pathname.split('/').slice(2).map(decodeURIComponent),
+                    query: searchParams,
+                    body: text === '' ? {} : JSON.parse(text),
+                    scopes,
+                    key: typeof key === 'string' ? key : undefined,
+                }
+                json(statusOf(call), api.call(call))
             } catch (error) {
                 const problem = problemOf(error)
                 json(problem.status, {
@@ -295,11 +291,58 @@ const submitted = (what: Record<string, unknown>) => ({
     result: { status: 'submitted', ...what },
 })
 const missing = () => new Problem(404, 'not_found', 'There is no such thing.')
+const isDryRun = ({ query }: Call) => query.get('dry_run') === 'true'
+/** Something new, an order or a streaming session, is a 201. A preview makes nothing. */
+const statusOf = (call: Call) =>
+    call.method === 'POST' && !isDryRun(call) ? 201 : 200
+/** What the real API may well have. */
+const notInMock = ({ method, path }: Call) =>
+    new Problem(
+        501,
+        'not_in_mock',
+        `The mock does not have ${method} /v1/${path.join('/')}.`,
+    )
+
+function only<Item>(item: Item | undefined): Item {
+    if (item === undefined) {
+        throw missing()
+    }
+
+    return item
+}
+
+/** The filters that have another name than the field they look at. */
+const FILTERS: Record<string, string> = {
+    broker: '',
+    broker_slug: 'broker',
+    active: 'enabled',
+}
+
+/** One of them when an id is asked for, or else those that fit the filters. A filter by what the items do not have is left out. */
+function read(items: { id: string }[], id: string, query: URLSearchParams) {
+    if (id !== '') {
+        return only(items.find(one => one.id === id))
+    }
+    const fits = (item: object) =>
+        Object.entries(item).every(([field, value]) => {
+            const wanted = query.get(FILTERS[field] ?? field)
+            if (wanted === null) {
+                return true
+            }
+
+            return field === 'name'
+                ? String(value).toLowerCase().includes(wanted.toLowerCase())
+                : String(value) === wanted
+        })
+
+    return page(items.filter(fits))
+}
 
 class Api {
     #accounts: StreamedAccount[]
     #streams: MockStreams
     #url: string
+    #automation: ReturnType<typeof strategiesOf>
     /** What was answered to a call that may only be done once. */
     #done = new Map<string, unknown>()
 
@@ -311,37 +354,64 @@ class Api {
         this.#accounts = accounts
         this.#streams = streams
         this.#url = url
+        this.#automation = strategiesOf(accounts, BROKERS, url)
     }
 
     call(call: Call): unknown {
         const [group, id = '', ...rest] = call.path
-        switch (group) {
+        const { query } = call
+        if (group === 'connection-accounts' && rest.length > 0) {
+            return this.#inAccount(this.#account(id), rest, call)
+        }
+        if (call.method === 'POST' && group === 'streaming') {
+            return this.#session()
+        }
+        if (call.method !== 'GET') {
+            throw notInMock(call)
+        }
+        const { strategies, webhook, subscriptions, signals, trades } =
+            this.#automation
+        const [detail] = rest
+        switch (detail === undefined ? group : `${group}/${detail}`) {
+            case 'account':
+                return ACCOUNT
             case 'brokers':
-                return id === ''
-                    ? page(BROKERS.map(brokerOf))
-                    : capabilitiesOf(id, call.query.get('asset_class') ?? '')
+                return read(BROKERS.map(brokerOf), id, query)
+            case 'brokers/capabilities':
+                return capabilitiesOf(id, query.get('asset_class') ?? '')
+            case 'connections':
+                return read(this.#accounts.map(loginOf), id, query)
             case 'connection-accounts':
-                return id === ''
-                    ? page(this.#accounts.map(connectionOf))
-                    : this.#inAccount(this.#account(id), rest, call)
-            case 'market-data':
-                return barsOf(call.query)
-            case 'streaming':
-                return this.#session()
+                return read(this.#accounts.map(connectionOf), id, query)
+            case 'market-data/bars':
+                return barsOf(query)
             case 'tickers':
-                return page(tickersOf(call.query))
+                return id === ''
+                    ? page(tickersOf(query))
+                    : read(tickersOf(new URLSearchParams()), id, query)
+            case 'strategies':
+                return read(strategies, id, query)
+            case 'strategies/webhook':
+                read(strategies, id, query)
+
+                return webhook
+            case 'strategies/access':
+                read(strategies, id, query)
+
+                return page([])
+            case 'subscriptions':
+                return read(subscriptions, id, query)
+            case 'signals':
+                return read(signals, id, query)
+            case 'trades':
+                return read(trades, id, query)
             default:
-                throw missing()
+                throw notInMock(call)
         }
     }
 
     #account(id: string): StreamedAccount {
-        const account = this.#accounts.find(one => one.id === id)
-        if (account === undefined) {
-            throw missing()
-        }
-
-        return account
+        return only(this.#accounts.find(one => one.id === id))
     }
 
     #session() {
@@ -378,6 +448,14 @@ class Api {
         const [group, id = ''] = path
         const { query } = call
         if (call.method !== 'GET') {
+            const known = {
+                orders: id === '' ? ['POST', 'DELETE'] : ['PATCH', 'DELETE'],
+                positions: ['DELETE'],
+            }[group ?? '']
+            if (!known?.includes(call.method)) {
+                throw notInMock(call)
+            }
+
             return this.#change(account, group, id, call)
         }
         switch (group) {
@@ -407,9 +485,17 @@ class Api {
                 return id === 'expirations'
                     ? optionDates(query.get('symbol') ?? '')
                     : optionStrikes(query)
+            case 'verification':
+                return verificationOf(account)
             case 'positions':
-                return page(account.broker.positions())
+                return id === ''
+                    ? page(account.broker.positions())
+                    : openPosition(account.broker, id)
             case 'orders':
+                if (id !== '') {
+                    return only(account.broker.order(id))
+                }
+
                 return page(
                     account.broker.orders({
                         isOnlyOpen: query.get('status') === 'open',
@@ -419,7 +505,7 @@ class Api {
                     }),
                 )
             default:
-                throw missing()
+                throw notInMock(call)
         }
     }
 
@@ -428,9 +514,10 @@ class Api {
         { mode, broker }: StreamedAccount,
         group: string | undefined,
         id: string,
-        { method, query, body, scopes, key }: Call,
+        call: Call,
     ): unknown {
-        const isDry = query.get('dry_run') === 'true'
+        const { method, query, body, scopes, key } = call
+        const isDry = isDryRun(call)
         if (!scopes.includes(`write:trading:${mode}`)) {
             throw new Problem(
                 403,
@@ -563,16 +650,22 @@ function canceling(
     })
 }
 
+function openPosition(broker: MockBroker, symbol: string) {
+    const position = broker.position(symbol)
+    if (position === undefined) {
+        throw new Problem(
+            404,
+            'position_not_found',
+            'There is no open position in it.',
+        )
+    }
+
+    return position
+}
+
 function closing(broker: MockBroker, symbol: string, isDry: boolean) {
     if (symbol !== '') {
-        const position = broker.position(symbol)
-        if (position === undefined) {
-            throw new Problem(
-                404,
-                'position_not_found',
-                'There is no open position in it.',
-            )
-        }
+        const position = openPosition(broker, symbol)
 
         return isDry
             ? preview({ would_close: position })
@@ -712,6 +805,92 @@ const brokerOf = ({ id, slug, name, orderTypes }: MockBrokerInfo) => ({
     powered_by: [],
     asset_classes: Object.keys(orderTypes),
 })
+
+/** The customer. */
+const ACCOUNT = {
+    id: '00000000-0000-4000-b000-000000000001',
+    name: 'Mock account',
+    status: 'paid',
+    timezone: 'America/New_York',
+    is_active: true,
+}
+
+const CONNECTED = '2026-01-02T15:00:00+00:00'
+
+/** The login at the broker. Each has one account here, which has the same id. */
+const loginOf = (account: StreamedAccount) => {
+    const {
+        connection_id: _,
+        broker_account_id,
+        display_account_id,
+        enabled,
+        ...one
+    } = connectionOf(account)
+
+    return {
+        ...one,
+        active: true,
+        expired: false,
+        expiring_soon: false,
+        trouble_connecting: false,
+        reconnect_required: false,
+        next_steps: [],
+        accounts: [
+            {
+                id: one.id,
+                name: one.name,
+                mode: one.mode,
+                enabled,
+                broker_account_id,
+                display_account_id,
+                entry_locked: false,
+                entry_lock_until: null,
+            },
+        ],
+        expires_at: null,
+        refreshed_at: CONNECTED,
+        created_at: CONNECTED,
+        updated_at: CONNECTED,
+    }
+}
+
+function verificationOf(account: StreamedAccount) {
+    const { buying_power: power, type } = account.broker.account()
+    const { broker_account_id, display_account_id } = connectionOf(account)
+    const classes = Object.keys(infoOf(account.slug).orderTypes)
+
+    return {
+        connection: loginOf(account),
+        mode: account.mode,
+        probe: {
+            attempted: true,
+            reachable: true,
+            error: null,
+            failure: null,
+        },
+        permissions: {
+            connection_asset_classes: classes,
+            account: {
+                type,
+                broker_account_id,
+                display_account_id,
+                asset_classes: classes,
+                has_buying_power: Number(power.stock) > 0,
+                stock_buying_power: power.stock,
+                options_buying_power: power.options,
+                day_trading_buying_power: power.day_trading,
+                trading_blocked: false,
+                account_blocked: false,
+                transfers_blocked: null,
+                trade_suspended_by_user: null,
+                shorting_enabled: null,
+                pattern_day_trader: null,
+                options_approved_level: null,
+            },
+        },
+        next_steps: [],
+    }
+}
 
 const connectionOf = ({ id, mode, slug, name }: StreamedAccount) => ({
     id,
