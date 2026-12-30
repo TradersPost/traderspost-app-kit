@@ -1,5 +1,11 @@
 # @traderspost/accounts
 
+## 0.3.0
+
+### Minor Changes
+
+- 4b9c520: `Portfolio` has `add` for one more account, so an app reads only the accounts it shows. An exit that is changed keeps its entry where the broker gives it a new ID. `AccountBook` reads again when an exit seems to outlive its position, as not every broker tells of each.
+
 ## 0.2.1
 
 ### Patch Changes
