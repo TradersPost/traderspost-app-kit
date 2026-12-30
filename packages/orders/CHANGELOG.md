@@ -1,5 +1,12 @@
 # @traderspost/orders
 
+## 0.4.1
+
+### Patch Changes
+
+- Updated dependencies [a961efa]
+    - @traderspost/accounts@0.5.0
+
 ## 0.4.0
 
 ### Minor Changes
