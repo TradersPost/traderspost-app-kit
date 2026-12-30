@@ -6,7 +6,9 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
 const root = resolve(import.meta.dirname, '..')
-const PACKAGES = ['accounts', 'chart', 'mock'].map(name => `./packages/${name}`)
+const PACKAGES = ['accounts', 'chart', 'orders', 'mock'].map(
+    name => `./packages/${name}`,
+)
 const project = mkdtempSync(join(tmpdir(), 'app-kit-'))
 const run = (command: string, args: string[], cwd = project) =>
     execFileSync(command, args, {
@@ -38,12 +40,15 @@ try {
         ...files.map(name => `./${name}`),
     ])
     cpSync(join(root, 'examples/portfolio/portfolio.ts'), join(project, 'a.ts'))
+    cpSync(join(root, 'examples/order/order.ts'), join(project, 'b.ts'))
     writeFileSync(
         join(project, 'types.ts'),
         `import { Store } from '@traderspost/accounts'
 import { orderText } from '@traderspost/accounts/text'
 import { TIMEFRAMES, TradingChart } from '@traderspost/chart'
 import { startMock } from '@traderspost/mock'
+import { Trader } from '@traderspost/orders'
+import { reviewOf } from '@traderspost/orders/text'
 
 // Types that did not resolve would allow anything.
 // @ts-expect-error
@@ -52,6 +57,10 @@ export const store: number = new Store()
 export const text: number = orderText
 // @ts-expect-error
 export const chart: number = TradingChart
+// @ts-expect-error
+export const trader: number = Trader
+// @ts-expect-error
+export const review: number = reviewOf
 // @ts-expect-error
 export const mock: number = startMock
 console.log(Object.keys(TIMEFRAMES).length)
@@ -73,10 +82,15 @@ console.log(Object.keys(TIMEFRAMES).length)
         join(root, 'node_modules/@types'),
         'types.ts',
         'a.ts',
+        'b.ts',
     ])
     const table = run('node', ['a.ts', '--once'])
     if (!table.includes('AAPL') || !table.includes('BTC-USD')) {
         throw new Error(`The portfolio has no positions:\n${table}`)
+    }
+    const order = run('node', ['b.ts', '--yes'])
+    if (!order.includes('Order sent: Buy')) {
+        throw new Error(`The order was not sent:\n${order}`)
     }
     run('npx', ['--no-install', 'traderspost-mock', '--help'])
     console.log(`Installed and used: ${files.join(', ')}`)

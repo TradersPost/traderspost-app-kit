@@ -6,13 +6,14 @@ For AI coding tools and for people. Apps with real money are built on these pack
 
 An npm workspace of TypeScript packages for trading apps on TradersPost. Each is published to npm by itself, with a version of its own.
 
-|                      |                                                                                        |
-| -------------------- | -------------------------------------------------------------------------------------- |
-| `packages/accounts/` | Live positions, orders, profit and balances. Needs only the SDK                        |
-| `packages/chart/`    | The chart and the trades on it. Needs `accounts` and Vela                              |
-| `packages/mock/`     | A pretend API. Needs none of the others                                                |
-| `examples/`          | The smallest use of each, on the mock                                                  |
-| `e2e/`               | Browser tests of the chart (Playwright). Unit tests are in the `test/` of each package |
+|                      |                                                                                           |
+| -------------------- | ----------------------------------------------------------------------------------------- |
+| `packages/accounts/` | Live positions, orders, profit and balances. Needs only the SDK                           |
+| `packages/chart/`    | The chart and the trades on it. Needs `accounts` and Vela                                 |
+| `packages/orders/`   | The rules of an order form, and orders that are confirmed and sent once. Needs `accounts` |
+| `packages/mock/`     | A pretend API. Needs none of the others                                                   |
+| `examples/`          | The smallest use of each, on the mock                                                     |
+| `e2e/`               | Browser tests of the chart (Playwright). Unit tests are in the `test/` of each package    |
 
 ## Commands
 
@@ -21,7 +22,7 @@ An npm workspace of TypeScript packages for trading apps on TradersPost. Each is
 | `npm run check`         | Lint, types, unit tests, and an install of the packed packages. Has to pass before a change is done |
 | `npm run test:e2e`      | The chart in a browser                                                                              |
 | `npm run test:packed`   | Installs the packages in an empty project as a customer gets them                                   |
-| `npm run example:chart` | Runs the chart on the mock                                                                          |
+| `npm run example:chart` | Runs the chart on the mock. `example:portfolio` and `example:order` run in the terminal             |
 | `npm run format`        | Formats the code                                                                                    |
 | `npm run changeset`     | Writes down what a change means for users. Every change of a package needs one                      |
 
@@ -29,7 +30,9 @@ A package uses the built files of another one: `npm run build` first when you ru
 
 ## Never break these
 
-1. **No package sends anything to a broker.** `chart` tells the app what the person did, and the app asks them and sends it. `accounts` only reads.
+1. **Only `orders` sends anything to a broker,** and only through `src/confirmation.ts`: the broker is asked what would happen, the person sees it and
+   says yes, and it is sent once. `src/trader.ts` is the only file that calls the broker. `chart` tells the app what the person did, and `accounts`
+   only reads.
 2. **Nothing copies trades from one account to another,** or acts in the account of somebody else.
 3. **What can have reached a broker is never sent again by itself.** `mayHaveBeenSent` says when that is.
 4. **No polling** of orders, positions, balances or prices. They are read once, then the stream tells of changes.
@@ -40,7 +43,9 @@ A package uses the built files of another one: `npm run build` first when you ru
 ## Between the packages
 
 - A package uses only what the `index.ts` of another one exports. What is not exported there can change at any time.
-- `accounts` knows nothing of a chart, and `mock` nothing of the others.
+- `accounts` knows nothing of a chart, `chart` and `orders` nothing of each other, and `mock` nothing of the others.
+- The rules give facts, such as `{ reason: 'small', loses: 3 }`. English is only in the `text.ts` of `accounts` and `orders`, which an app can leave out.
+  The messages of errors are English too.
 - The SDK, Vela and `accounts` are peer dependencies: two copies of them in one app would not recognize each other's errors and plugins.
 - No React, and no other framework. What changes is a `Store`, and the app draws it as it likes.
 - No CSS files. Colors and formats are options.

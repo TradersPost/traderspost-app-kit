@@ -1,0 +1,50 @@
+{
+    "name": "@traderspost/orders",
+    "version": "0.0.0",
+    "description": "The rules of an order form, and orders that are previewed, confirmed and sent once, on TradersPost",
+    "keywords": [
+        "traderspost",
+        "trading",
+        "orders",
+        "order-form"
+    ],
+    "license": "Apache-2.0",
+    "type": "module",
+    "sideEffects": false,
+    "homepage": "https://github.com/TradersPost/traderspost-app-kit/tree/main/packages/orders#readme",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/TradersPost/traderspost-app-kit.git",
+        "directory": "packages/orders"
+    },
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "default": "./dist/index.js"
+        },
+        "./text": {
+            "types": "./dist/text.d.ts",
+            "default": "./dist/text.js"
+        },
+        "./package.json": "./package.json"
+    },
+    "files": [
+        "dist",
+        "src",
+        "CHANGELOG.md"
+    ],
+    "engines": {
+        "node": ">=24"
+    },
+    "publishConfig": {
+        "access": "public"
+    },
+    "peerDependencies": {
+        "@traderspost/accounts": "^0.1.0",
+        "@traderspost/sdk": "^0.6.0"
+    },
+    "devDependencies": {
+        "@traderspost/accounts": "^0.1.0",
+        "@traderspost/sdk": "0.6.0"
+    }
+}
