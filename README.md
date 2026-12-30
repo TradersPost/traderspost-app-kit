@@ -10,7 +10,31 @@ order forms and a chart with your trades on it, for any broker [TradersPost](htt
 
 ## Start your own app
 
-Do not begin with an empty folder. Take the demo that is closest to what you want. Each is a whole app that works, made with these packages:
+One command makes a small app that works: a chart with your trades on it, an order form, and live positions and orders. You need
+[Node](https://nodejs.org) 24 or newer, and no account, as it runs on invented ones:
+
+```bash
+npx https://github.com/TradersPost/traderspost-app-kit/releases/latest/download/create-app.tgz my-app
+cd my-app
+npm install
+npm run demo
+```
+
+Then open the folder in your agent, and say what you want:
+
+```text
+Read AGENTS.md and docs/app-kit.md first. I want to turn this into my own app:
+<what it should do, and for whom>.
+
+Ask me what you need to know, and show me a short plan before you change anything.
+Try it out with the invented accounts of `npm run demo`, never with a live account.
+When it works, run `npm run check` and `npm run test:e2e`, and show me how it looks.
+```
+
+The app has a [guide for agents](packages/create-app/template/docs/app-kit.md) in it: which part to use for what, how to try a change, and what must
+never break, such as sending an order twice.
+
+**Or start from a demo,** when one is close to what you want. Each is a whole app, and the same prompt works with its `README.md` and `AGENTS.md`:
 
 | Start from                                                                  | When you want                                                   |
 | --------------------------------------------------------------------------- | --------------------------------------------------------------- |
@@ -19,39 +43,29 @@ Do not begin with an empty folder. Take the demo that is closest to what you wan
 | [Scalping demo](https://github.com/TradersPost/traderspost-scalping-demo)   | Large buttons that trade at one tap                             |
 | [Copier demo](https://github.com/TradersPost/traderspost-copier-demo)       | The same trades in several accounts of your own                 |
 
-Get its code, open the folder in your agent, and say what you want:
+**You have an app already?** Add only the guide to it, and let your agent do the rest:
 
-```text
-Read README.md and AGENTS.md first. I want to turn this demo into my own app:
-<what it should do, and for whom>.
-
-Ask me what you need to know, and show me a short plan before you change anything.
-Try it out with the invented accounts of `npm run demo`, never with a live account.
-When it works, run `npm run check` and `npm run test:e2e`, and show me how it looks.
+```bash
+npx https://github.com/TradersPost/traderspost-app-kit/releases/latest/download/create-app.tgz --guide
 ```
 
-Each demo has an `AGENTS.md`, which tells the agent where things are, how to test a change, and what must never break, such as sending an order twice.
-
-**You have an app already?** Then let your agent add what you need:
-
 ```text
-Add live positions and an order form for my TradersPost accounts to this app, with the
-TradersPost App Kit: https://github.com/TradersPost/traderspost-app-kit
-Read its README and those of the packages you use. How to install them is in its latest release.
+Read docs/app-kit.md. Add live positions and an order form for my TradersPost accounts to this app.
 Build and test against `@traderspost/mock`, never against a live account.
 ```
 
 ## The packages
 
-| Package                                      | What it does                                                                      |
-| -------------------------------------------- | --------------------------------------------------------------------------------- |
-| [`@traderspost/accounts`](packages/accounts) | Keeps the positions, orders, profit and balances of one or all accounts, live     |
-| [`@traderspost/chart`](packages/chart)       | A live chart that shows them, with orders that can be dragged                     |
-| [`@traderspost/orders`](packages/orders)     | The rules of an order form, orders that are sent once, one-tap trading, a copier  |
-| [`@traderspost/react`](packages/react)       | The components for React: order form, option chain, tables, dialogs, sign-in page |
-| [`@traderspost/sign-in`](packages/sign-in)   | "Sign in to TradersPost" for a page in the browser, without a server or secret    |
-| [`@traderspost/vite`](packages/vite)         | The build of a page that has tokens in it: a content security policy and more     |
-| [`@traderspost/mock`](packages/mock)         | A pretend TradersPost API with invented accounts, to build against and to test    |
+| Package                                          | What it does                                                                      |
+| ------------------------------------------------ | --------------------------------------------------------------------------------- |
+| [`@traderspost/accounts`](packages/accounts)     | Keeps the positions, orders, profit and balances of one or all accounts, live     |
+| [`@traderspost/chart`](packages/chart)           | A live chart that shows them, with orders that can be dragged                     |
+| [`@traderspost/orders`](packages/orders)         | The rules of an order form, orders that are sent once, one-tap trading, a copier  |
+| [`@traderspost/react`](packages/react)           | The components for React: order form, option chain, tables, dialogs, sign-in page |
+| [`@traderspost/sign-in`](packages/sign-in)       | "Sign in to TradersPost" for a page in the browser, without a server or secret    |
+| [`@traderspost/vite`](packages/vite)             | The build of a page that has tokens in it: a content security policy and more     |
+| [`@traderspost/mock`](packages/mock)             | A pretend TradersPost API with invented accounts, to build against and to test    |
+| [`@traderspost/create-app`](packages/create-app) | The command that makes an app to start from, with the guide for agents            |
 
 They build on the [TradersPost TypeScript SDK](https://github.com/TradersPost/traderspost-typescript-sdk), which calls the API. Only `react`
 needs React, and only `vite` needs Vite.
