@@ -16,6 +16,7 @@ const MARKET = {
 /** What the broker says to a dry run, and to what is sent. */
 const preview = vi.fn()
 const answer = vi.fn()
+const cancelOne = vi.fn()
 const client = {
     orders: {
         previewCreate: preview,
@@ -24,6 +25,7 @@ const client = {
         modify: answer,
         previewCancelAll: preview,
         cancelAll: answer,
+        cancel: cancelOne,
     },
     positions: {
         previewClose: preview,
@@ -228,6 +230,53 @@ test('says which exits are too large for what is left', async () => {
         ],
         notes: [{ kind: 'warn', texts: [expect.stringContaining('Sell 10')] }],
     })
+})
+
+test.each([
+    ['one position', () => trader.close(LONG)],
+    ['every position', () => trader.closeAll()],
+])('cancels the exits of %s before it closes', async (_, start) => {
+    const exit = orderWith({ side: 'sell', type: 'stop', stopPrice: '95' })
+    let exits = [exit]
+    book.exitsOf = () => exits
+    cancelOne.mockImplementation(async () => {
+        expect(answer).not.toHaveBeenCalled()
+        exits = []
+    })
+    preview.mockResolvedValue({
+        wouldClose: _ === 'one position' ? LONG : [LONG],
+    })
+    answer.mockResolvedValue({
+        order: orderWith({}),
+        closed: [LONG],
+        failed: [],
+        unknownSymbols: [],
+        notAttemptedSymbols: [],
+        stopped: false,
+    })
+    start()
+    await isAt('ready')
+    expect(review().notes).toMatchObject([
+        { kind: 'warn', texts: ['Canceled first: Sell 10 AAPL, stop 95.00.'] },
+    ])
+    await trader.confirmation.send()
+
+    expect(cancelOne).toHaveBeenCalledOnce()
+    expect(answer).toHaveBeenCalledOnce()
+    expect(asked()).toBeNull()
+})
+
+test('closes nothing while an exit still works', async () => {
+    book.link = 'lost'
+    book.exitsOf = () => [orderWith({ side: 'sell', type: 'stop' })]
+    cancelOne.mockRejectedValue(new Error('Too late to cancel.'))
+    trader.close(LONG)
+    await isAt('ready')
+    await trader.confirmation.send()
+
+    expect(answer).not.toHaveBeenCalled()
+    expect(asked()?.end?.kind).toBe('refused')
+    expect(review().notes[0]?.texts[0]).toContain('Too late to cancel.')
 })
 
 test('says what of several did not go through', async () => {

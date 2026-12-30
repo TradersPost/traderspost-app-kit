@@ -548,7 +548,10 @@ const cautionsOf = (what: What): string[] =>
                 order =>
                     `This order stays open and would add to the new position: ${orderText(order)}. Cancel it first.`,
             )
-          : []
+          : (what.kind === 'close' || what.kind === 'closeAll') &&
+              what.exits.length > 0
+            ? [`Canceled first: ${what.exits.map(orderText).join(', ')}.`]
+            : []
 
 /** What was done, in a line. */
 export function sentText(what: What, { order, count, warnings }: Sent): string {
