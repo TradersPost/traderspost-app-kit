@@ -1,0 +1,38 @@
+{
+    "name": "@traderspost/create-app",
+    "version": "0.0.0",
+    "description": "Creates a trading app on TradersPost to build on, with a guide for AI coding agents",
+    "keywords": [
+        "traderspost",
+        "trading",
+        "starter",
+        "template",
+        "ai"
+    ],
+    "license": "Apache-2.0",
+    "type": "module",
+    "homepage": "https://github.com/TradersPost/traderspost-app-kit/tree/main/packages/create-app#readme",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/TradersPost/traderspost-app-kit.git",
+        "directory": "packages/create-app"
+    },
+    "exports": {
+        "./package.json": "./package.json"
+    },
+    "files": [
+        "dist",
+        "src",
+        "template",
+        "CHANGELOG.md"
+    ],
+    "engines": {
+        "node": ">=24"
+    },
+    "publishConfig": {
+        "access": "public"
+    },
+    "bin": {
+        "create-app": "dist/cli.js"
+    }
+}

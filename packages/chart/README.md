@@ -56,7 +56,7 @@ be linked, bookmarked and reloaded.
 
 ## What is in it
 
-|                              |                                                                                                      |
+| Name                         | What it is                                                                                           |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------- |
 | `chart.market`               | What is charted, and whose market data it is: `feed`, and `reason` when it is not that of the broker |
 | `chart.quote`                | The price now and its change today, as `text` for a header                                           |

@@ -6,25 +6,27 @@ For AI coding tools and for people. Apps with real money are built on these pack
 
 An npm workspace of TypeScript packages for trading apps on TradersPost. Each is published to npm by itself, with a version of its own.
 
-|                      |                                                                                                                                         |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/accounts/` | Live positions, orders, profit and balances. Needs only the SDK                                                                         |
-| `packages/chart/`    | The chart and the trades on it. Needs `accounts` and Vela                                                                               |
-| `packages/orders/`   | The rules of an order form, and orders that are confirmed and sent once. Needs `accounts`                                               |
-| `packages/react/`    | The parts most apps need, for React. Needs `accounts`, and `orders` or `chart` only for the parts in `src/orders.ts` and `src/chart.ts` |
-| `packages/sign-in/`  | The sign-in of a page in the browser. Needs only the SDK                                                                                |
-| `packages/vite/`     | A Vite plugin: the content security policy and the address of an app. Needs none of the others                                          |
-| `packages/mock/`     | A pretend API. Needs none of the others                                                                                                 |
-| `examples/`          | The smallest use of each, on the mock                                                                                                   |
-| `e2e/`               | Browser tests of the chart and the sign-in (Playwright). Unit tests are in the `test/` of each package                                  |
+| Folder                 | What is in it                                                                                                                           |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/accounts/`   | Live positions, orders, profit and balances. Needs only the SDK                                                                         |
+| `packages/chart/`      | The chart and the trades on it. Needs `accounts` and Vela                                                                               |
+| `packages/orders/`     | The rules of an order form, and orders that are confirmed and sent once. Needs `accounts`                                               |
+| `packages/react/`      | The parts most apps need, for React. Needs `accounts`, and `orders` or `chart` only for the parts in `src/orders.ts` and `src/chart.ts` |
+| `packages/sign-in/`    | The sign-in of a page in the browser. Needs only the SDK                                                                                |
+| `packages/vite/`       | A Vite plugin: the content security policy and the address of an app. Needs none of the others                                          |
+| `packages/mock/`       | A pretend API. Needs none of the others                                                                                                 |
+| `packages/create-app/` | The command that makes an app, the app itself in `template/`, and in there `docs/app-kit.md`, the guide for the agents of customers     |
+| `examples/`            | The smallest use of each, on the mock                                                                                                   |
+| `e2e/`                 | Browser tests of the chart and the sign-in (Playwright). Unit tests are in the `test/` of each package                                  |
 
 ## Commands
 
-|                         |                                                                                                                                                                           |
+| Command                 | What it does                                                                                                                                                              |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm run check`         | Lint, types, unit tests, and an install of the packed packages. Has to pass before a change is done                                                                       |
 | `npm run test:e2e`      | The chart and the sign-in in a browser                                                                                                                                    |
 | `npm run test:packed`   | Installs the packages in an empty project as a customer gets them                                                                                                         |
+| `npm run test:starter`  | Makes an app with `create-app` from the packages as they are here, and runs its checks. With `-- --browser` its browser tests too                                         |
 | `npm run example:chart` | Runs the chart on the mock. `example:components` (every React component) and `example:sign-in` are pages too, `example:portfolio` and `example:order` run in the terminal |
 | `npm run format`        | Formats the code                                                                                                                                                          |
 | `npm run changeset`     | Writes down what a change means for users. Every change of a package needs one                                                                                            |
@@ -74,6 +76,7 @@ A package uses the built files of another one: `npm run build` first when you ru
 - Nothing runs when a package is imported, so that an app only gets what it uses.
 - A change of behavior comes with a test. When a package starts to use another endpoint, add it to the mock too.
 - What an app sees of a package is in its README. Change both together.
+- What an agent needs to know to build with the kit is in `packages/create-app/template/docs/app-kit.md`. Change it when a part is added or renamed.
 
 ## Where to look things up
 

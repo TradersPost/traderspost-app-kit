@@ -46,7 +46,7 @@ The token needs the scopes `read:account`, `read:trading`, `stream:market` and `
 
 ## What is in it
 
-|                                   |                                                                                                                                                        |
+| Name                              | What it does                                                                                                                                           |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `openAccounts(client, scopes)`    | Opens the live stream and reads the accounts. A customer without any gets one with market data only                                                    |
 | `AccountBook`                     | The positions and orders of one account. `working`, `past`, `exitsOf`, `profitOf`, `priceOf`                                                           |

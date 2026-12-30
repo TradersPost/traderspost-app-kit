@@ -70,7 +70,7 @@ flattenButton.onclick = () => quick.flatten()
 quick.whyNot('buy', '1') // Null, or why the button does nothing. `notQuickText` says it.
 ```
 
-|                                 |                                                                                                                   |
+| Call                            | What it does                                                                                                      |
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `enter(side, quantity, exits?)` | One market order. `exitsAt` works out a take profit and a stop loss so many ticks away                            |
 | `reverse()`                     | Cancels the orders in the symbol, then turns the position around, with one order or two                           |
@@ -163,7 +163,7 @@ ticket.summary.quantity // '25': it loses $100 at the stop loss.
 ticket.review() // Goes to trader.confirmation.
 ```
 
-|                           |                                                                                        |
+| Name                      | What it is                                                                             |
 | ------------------------- | -------------------------------------------------------------------------------------- |
 | `ticket.fields`           | What was typed, as text. `set` changes it                                              |
 | `ticket.why`              | Why nothing can be ordered, or null. `whyText` says it                                 |

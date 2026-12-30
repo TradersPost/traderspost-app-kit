@@ -1,0 +1,96 @@
+# Building with the TradersPost App Kit
+
+For AI coding agents. It says which part to use for what, how to try a change, and what must never break in an app that trades. The people who use
+such an app can lose real money by a mistake in it.
+
+## Start here
+
+1. **Look for a part before you write one.** The tables below have them. What the kit does is tried at real brokers: do not write it again.
+2. **Read the README of a package before you use it:** `node_modules/@traderspost/<name>/README.md`. The types are in its `src/`. Never guess an option.
+3. **See the components with pictures and code:** https://github.com/TradersPost/traderspost-app-kit/blob/main/docs/components.md
+4. **For a larger example, look at a demo:** [chart](https://github.com/TradersPost/traderspost-chart-demo),
+   [portfolio](https://github.com/TradersPost/traderspost-portfolio-demo), [one-tap buttons](https://github.com/TradersPost/traderspost-scalping-demo),
+   [copier](https://github.com/TradersPost/traderspost-copier-demo).
+
+## Which part for what
+
+| To do this                                             | Use                                                                                                                                    | From                    |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| Sign in                                                | `SignIn` with `LOOK_SCOPES`, or `tradeScopes(isLive)` to trade                                                                         | `@traderspost/sign-in`  |
+| Start the app                                          | `startApp` with a `SignInPage`                                                                                                         | `@traderspost/react`    |
+| Read the accounts and open the live stream             | `openAccounts(client, signIn.scopes)`                                                                                                  | `@traderspost/accounts` |
+| Follow one account: positions, orders, profit, balance | `AccountBook`                                                                                                                          | `@traderspost/accounts` |
+| Follow all accounts, and add them up                   | `Portfolio`, with `Totals` to draw it                                                                                                  | `@traderspost/accounts` |
+| Show positions and orders                              | `PositionsTable`, `OpenOrdersTable`, `PastOrdersTable`, `PositionCard`, `BalanceStrip`                                                 | `@traderspost/react`    |
+| Show a list of your own                                | `Table`                                                                                                                                | `@traderspost/react`    |
+| Switch between lists or views                          | `Segments`                                                                                                                             | `@traderspost/react`    |
+| Choose an account or a symbol                          | `AccountMenu`, `SymbolPicker` with a `SymbolSearch`                                                                                    | `@traderspost/react`    |
+| Show a chart with the trades on it                     | `TradingChart`, drawn by `ChartStage`                                                                                                  | `@traderspost/chart`    |
+| Let an order be dragged on the chart                   | `chart.overlay.connect({ … })`                                                                                                         | `@traderspost/chart`    |
+| Show the details of a symbol                           | `SymbolDetails` in a `SymbolDialog`                                                                                                    | `@traderspost/chart`    |
+| Pick an option                                         | `OptionChain` in a `ChainDialog`                                                                                                       | `@traderspost/accounts` |
+| Follow prices without a chart                          | `stream.quotes(account.id, symbols, quote => …)`, with `priceIn(quote)`. For several accounts, a `SharedQuotes` in front of the stream | `@traderspost/accounts` |
+| An order form                                          | `Ticket` in an `OrderForm`                                                                                                             | `@traderspost/orders`   |
+| Send, change or cancel an order, close a position      | `Trader` with a `ReviewDialog`                                                                                                         | `@traderspost/orders`   |
+| Close half, reverse, stop loss to breakeven            | `PositionActions` with `positionMenu` in an `ActionMenu`                                                                               | `@traderspost/orders`   |
+| Trade at one tap                                       | `QuickTrader` with `TapSwitch` and `TapButtons`                                                                                        | `@traderspost/orders`   |
+| Close everything in an account                         | `getOut` after a yes in a `FlattenDialog`                                                                                              | `@traderspost/orders`   |
+| The same trades in other accounts of the same person   | `Copier`                                                                                                                               | `@traderspost/orders`   |
+| Know what a broker takes                               | `Capabilities`                                                                                                                         | `@traderspost/accounts` |
+| Invented accounts to build and test on                 | `startMock`                                                                                                                            | `@traderspost/mock`     |
+| Anything else of the API                               | `client`, made with `createClient`                                                                                                     | `@traderspost/sdk`      |
+
+The components for orders are in `@traderspost/react/orders`, and `ChartStage` and `SymbolDialog` in `@traderspost/react/chart`.
+
+## How it fits together
+
+- What changes is a `Store`. `useStore(store)` draws a component again when it does, and `useStore(store, 100)` at most every 100 ms.
+- Make the client, the books and the trader once, outside of React. Components get them as props.
+- An `AccountBook` follows one account. To look at another, call `book.follow(account)`, or `chart.choose({ account })` when it has a chart.
+- Ask for the prices of all symbols in one call, as a plan allows only so many subscriptions. The last quote of each comes first. `priceIn` is null when
+  nothing was traded: keep the price you had.
+- Try the `feeds` of an account in their order for bars. TradersPost has its own only of `OWN_CLASSES`, so a future at a broker without market data has a
+  live price and no bars.
+- Words are in the `/text` of a package, as in `@traderspost/orders/text`. Use those before you write your own.
+- Colors are variables such as `--tp-accent` and `--tp-up`. Set them in your CSS. Your styles win over those of the kit.
+- Without React, use the same classes and draw what they have. Only `@traderspost/react` needs React.
+
+## Never break these
+
+1. **Never sign in to a real account, and never send an order to one, to try something.** Use the mock. Trying it on a paper account, and any use of
+   real money, is for the person.
+2. **Nothing is sent without a yes.** Send with `Trader` and its `ReviewDialog`. The exceptions are `QuickTrader`, `Copier` and `getOut`, and only after
+   the person turned them on or said yes, never at the start or after a reload.
+3. **Never send an order again by yourself.** No retry, and no second call when there was no answer: the broker may have it. Tell the person to look at
+   their orders. The kit does this already.
+4. **Do not call `client.orders.create` and the like yourself.** That goes around 2 and 3.
+5. **Ask for real money only when the person chose it:** `tradeScopes(true)` after they ticked something that says so.
+6. **Only the accounts of the person who is signed in.** Never trade for somebody else, and never copy trades between people. TradersPost does not
+   allow it.
+7. **No polling.** Positions, orders, balances and prices are read once, and then the stream tells of changes.
+8. **Never show a number that is not known as zero.** `null` means that it is on its way or unknown: use `Pending`, or say so. Never add up real money
+   and paper, or two currencies.
+9. **No secret in the page.** What is named `VITE_…` can be read by anyone. The sign-in needs no secret. Do not read, store or log the tokens.
+10. **No script from another site,** and no wider content security policy than needed: any script in the page can read the tokens.
+11. **No rules for one broker.** Ask `Capabilities` what it takes, so that the app works with all of them.
+12. **Keep the Vela mark on the chart** and the `NOTICE` file. Its license asks for both.
+
+## Try a change
+
+- **Look at it on the mock.** `startMock({ accounts: [...] })` takes the accounts, positions and cash you need. Its prices move and its orders fill, and
+  the page of its sign-in only asks "Allow". Look at the page after a change, also as narrow as a phone.
+- **Try what goes wrong too:** no positions, no orders, a broker that shares no market data (`tradovate` in the mock), and an account that can only be
+  looked at.
+- **A change of what the app does needs a test.** For anything that sends an order, test that nothing is sent before the yes.
+- **The mock is no broker.** It fills at once and at the price it shows. Before real money is used, the person should have the code that sends orders
+  reviewed, and try the app on a paper account.
+
+## When something is missing or wrong
+
+- **In the kit:** open an issue at https://github.com/TradersPost/traderspost-app-kit/issues. Do not change `node_modules`.
+- **In the API:** see https://docs.traderspost.io. When it does not have something, say so to the person. Do not invent an endpoint.
+
+## Install the packages
+
+They come from a [release on GitHub](https://github.com/TradersPost/traderspost-app-kit/releases/latest) until they are on npm. Its text has the command.
+npm 12 takes such links only with `allow-remote=root` in the `.npmrc` of the project.

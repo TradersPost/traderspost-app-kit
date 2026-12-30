@@ -75,7 +75,7 @@ It asks to sign in, waits for the accounts, and says what went wrong with a butt
 
 [All components with pictures and code](https://github.com/TradersPost/traderspost-app-kit/blob/main/docs/components.md).
 
-|                                                                 |                                                                                                                                                |
+| Component                                                       | What it is                                                                                                                                     |
 | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `startApp`                                                      | Starts an app, as above                                                                                                                        |
 | `SignInPage`, `useSignIn`                                       | The page that asks to sign in, with your words. The hook is for a page of your own                                                             |
@@ -103,7 +103,7 @@ It asks to sign in, waits for the accounts, and says what went wrong with a butt
 
 Two parts need another package of the kit, so they are apart:
 
-|                                                              |                                                                                                                                                                                                 |
+| Component                                                    | What it is                                                                                                                                                                                      |
 | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `OrderForm` of `@traderspost/react/orders`                   | The whole order form for a `Ticket`: only the fields and order types the broker takes, the size worked out from a risk, exits, and what the order costs. What you put in it is above the fields |
 | `OrderDialog`, `OrderEditor` of `@traderspost/react/orders`  | An order with its history and its exits, and a form to change it                                                                                                                                |

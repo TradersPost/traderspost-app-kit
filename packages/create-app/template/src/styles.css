@@ -1,0 +1,42 @@
+@import "@fontsource-variable/inter";
+@import "@traderspost/react/theme.css";
+@import "@traderspost/react/styles.css";
+
+/* Your colors: theme.css of @traderspost/react has all of them.
+:root {
+    --tp-accent: #33a5f2;
+} */
+
+.name {
+    font-size: 18px;
+}
+.page {
+    display: grid;
+    grid-template: auto minmax(360px, 1fr) auto / minmax(0, 1fr) 340px;
+    min-height: 100dvh;
+}
+.page > header {
+    grid-column: 1 / -1;
+}
+.trade {
+    padding: 16px;
+    border-left: 1px solid var(--tp-line);
+}
+.account {
+    grid-column: 1 / -1;
+    display: grid;
+    gap: 20px;
+    padding: 16px;
+    border-top: 1px solid var(--tp-line);
+}
+.account > output:empty {
+    display: none;
+}
+@media (max-width: 800px) {
+    .page {
+        grid-template: auto 60dvh auto auto / minmax(0, 1fr);
+    }
+    .trade {
+        border-left: 0;
+    }
+}
