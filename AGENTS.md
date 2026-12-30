@@ -6,25 +6,26 @@ For AI coding tools and for people. Apps with real money are built on these pack
 
 An npm workspace of TypeScript packages for trading apps on TradersPost. Each is published to npm by itself, with a version of its own.
 
-|                      |                                                                                           |
-| -------------------- | ----------------------------------------------------------------------------------------- |
-| `packages/accounts/` | Live positions, orders, profit and balances. Needs only the SDK                           |
-| `packages/chart/`    | The chart and the trades on it. Needs `accounts` and Vela                                 |
-| `packages/orders/`   | The rules of an order form, and orders that are confirmed and sent once. Needs `accounts` |
-| `packages/mock/`     | A pretend API. Needs none of the others                                                   |
-| `examples/`          | The smallest use of each, on the mock                                                     |
-| `e2e/`               | Browser tests of the chart (Playwright). Unit tests are in the `test/` of each package    |
+|                      |                                                                                                        |
+| -------------------- | ------------------------------------------------------------------------------------------------------ |
+| `packages/accounts/` | Live positions, orders, profit and balances. Needs only the SDK                                        |
+| `packages/chart/`    | The chart and the trades on it. Needs `accounts` and Vela                                              |
+| `packages/orders/`   | The rules of an order form, and orders that are confirmed and sent once. Needs `accounts`              |
+| `packages/sign-in/`  | The sign-in of a page in the browser. Needs only the SDK                                               |
+| `packages/mock/`     | A pretend API. Needs none of the others                                                                |
+| `examples/`          | The smallest use of each, on the mock                                                                  |
+| `e2e/`               | Browser tests of the chart and the sign-in (Playwright). Unit tests are in the `test/` of each package |
 
 ## Commands
 
-|                         |                                                                                                     |
-| ----------------------- | --------------------------------------------------------------------------------------------------- |
-| `npm run check`         | Lint, types, unit tests, and an install of the packed packages. Has to pass before a change is done |
-| `npm run test:e2e`      | The chart in a browser                                                                              |
-| `npm run test:packed`   | Installs the packages in an empty project as a customer gets them                                   |
-| `npm run example:chart` | Runs the chart on the mock. `example:portfolio` and `example:order` run in the terminal             |
-| `npm run format`        | Formats the code                                                                                    |
-| `npm run changeset`     | Writes down what a change means for users. Every change of a package needs one                      |
+|                         |                                                                                                                          |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `npm run check`         | Lint, types, unit tests, and an install of the packed packages. Has to pass before a change is done                      |
+| `npm run test:e2e`      | The chart and the sign-in in a browser                                                                                   |
+| `npm run test:packed`   | Installs the packages in an empty project as a customer gets them                                                        |
+| `npm run example:chart` | Runs the chart on the mock. `example:sign-in` is a page too, `example:portfolio` and `example:order` run in the terminal |
+| `npm run format`        | Formats the code                                                                                                         |
+| `npm run changeset`     | Writes down what a change means for users. Every change of a package needs one                                           |
 
 A package uses the built files of another one: `npm run build` first when you run a tool by itself.
 
@@ -37,13 +38,15 @@ A package uses the built files of another one: `npm run build` first when you ru
 3. **What can have reached a broker is never sent again by itself.** `mayHaveBeenSent` says when that is.
 4. **No polling** of orders, positions, balances or prices. They are read once, then the stream tells of changes.
 5. **A price is that of the last trade.** Not the middle, the bid or the ask.
-6. **The SDK client comes from the app.** No package makes one, reads the environment, or keeps a token.
-7. **Keep the Vela mark on the chart** and the `NOTICE` files. Its license asks for both.
+6. **The SDK client comes from the app.** No package makes one or reads the environment. Only `sign-in` keeps tokens, and only in the tab.
+7. **A refresh token is sent once.** `sign-in` removes it from the tab before it sends it. Sending one twice ends the whole sign-in. No token is ever
+   written to the console, not even in an error.
+8. **Keep the Vela mark on the chart** and the `NOTICE` files. Its license asks for both.
 
 ## Between the packages
 
 - A package uses only what the `index.ts` of another one exports. What is not exported there can change at any time.
-- `accounts` knows nothing of a chart, `chart` and `orders` nothing of each other, and `mock` nothing of the others.
+- `accounts` knows nothing of a chart, `chart` and `orders` nothing of each other, and `sign-in` and `mock` nothing of the others.
 - The rules give facts, such as `{ reason: 'small', loses: 3 }`. English is only in the `text.ts` of `accounts` and `orders`, which an app can leave out.
   The messages of errors are English too.
 - The SDK, Vela and `accounts` are peer dependencies: two copies of them in one app would not recognize each other's errors and plugins.

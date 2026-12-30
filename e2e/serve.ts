@@ -1,6 +1,7 @@
-// The page of the browser tests, and the mock it calls.
+// The page of the charts and the mock it calls, and beside it the example of the sign-in.
 import { startMock } from '@traderspost/mock'
 import { createServer } from 'vite'
+import '../examples/sign-in/start.ts'
 
 const mock = await startMock({
     port: 8896,

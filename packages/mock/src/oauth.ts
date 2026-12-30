@@ -15,6 +15,9 @@ export interface OAuthAnswer {
 
 const REFUSED: OAuthAnswer = { status: 400, body: { error: 'invalid_grant' } }
 
+/** This computer, as an address can name it. */
+const HERE = ['127.0.0.1', '[::1]', 'localhost']
+
 /** A token that is always there, so that a script or a test needs no sign-in. It opens nothing but the mock. */
 export const TOKEN = 'mock-token'
 const ALL_SCOPES =
@@ -52,7 +55,7 @@ export class MockOAuth {
     /** The page that asks. Only an app on this computer is sent back to. */
     page(asked: URLSearchParams): string | null {
         const back = asked.get('redirect_uri') ?? ''
-        if (!URL.canParse(back) || new URL(back).hostname !== '127.0.0.1') {
+        if (!URL.canParse(back) || !HERE.includes(new URL(back).hostname)) {
             return null
         }
         const scopes = (asked.get('scope') ?? '')
