@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Runs the mock by itself: `npx @traderspost/mock`.
+// Runs the mock by itself, as the README says.
 import { parseArgs } from 'node:util'
 import { startMock } from './server.ts'
 

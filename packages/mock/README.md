@@ -4,8 +4,10 @@ A pretend TradersPost API that runs on your computer, with invented accounts, pr
 without a broker. It works with an app in any language. Part of the [TradersPost App Kit](https://github.com/TradersPost/traderspost-app-kit).
 
 ```bash
-npx @traderspost/mock
+npx https://github.com/TradersPost/traderspost-app-kit/releases/latest/download/mock.tgz
 ```
+
+The packages are not on npm yet. Once they are, it is `npx @traderspost/mock`.
 
 Then point the SDK at it:
 
@@ -54,7 +56,11 @@ the real ones do: in the types of order they take, and Tradovate shares no marke
 
 ## What it is not
 
-It answers what apps usually ask, and not every endpoint. Its brokers fill at once at the invented price, without slippage, partial fills or
+It has everything that reads, the orders and positions, and the streams. There is one strategy, with a subscription, a signal and a trade, to
+read and not to change. What it does not have answers 501 with the code `not_in_mock`, so that you can tell it from something that is not there.
+It has one page of everything, and leaves out filters by date, and by the strategy of a signal or a trade.
+
+Its brokers fill at once at the invented price, without slippage, partial fills or
 market hours. That an app works here does not mean a real broker takes its orders: try it with a paper account next.
 
 The names of brokers belong to their owners. They only say whose rules an invented account goes by.

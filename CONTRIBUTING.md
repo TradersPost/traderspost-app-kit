@@ -23,5 +23,5 @@ can trust this repository.
    Change the links in `packages/create-app/template/package.json` to the new versions and the new release too: a test fails until they are right.
 2. Run the **Publish** workflow from the Actions tab. It publishes each package whose version is not on npm yet.
 
-Until the packages are on npm, each release on GitHub has the file of every package, and that of `create-app` a second time as `create-app.tgz`, which
+Until the packages are on npm, each release on GitHub has the file of every package, and those of `create-app` and `mock` a second time as `create-app.tgz` and `mock.tgz`, which
 the command in the README asks for.
