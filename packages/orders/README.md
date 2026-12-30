@@ -80,6 +80,56 @@ quick.whyNot('buy', '1') // Null, or why the button does nothing. `notQuickText`
   `reverse` and `flatten` cancel them.
 - **The size is that of the position the tap leads to,** by the orders of this trader. Other orders that work in the symbol are not counted.
 
+## The same trades in your other accounts
+
+For a person with several accounts, as with more than one broker. What happens in one of them, the source, is done in the others too, in a size of
+their own. **All accounts have to be of the person who is signed in.** Do not use it to trade for somebody else: TradersPost does not allow that.
+
+```ts
+import { Copier } from '@traderspost/orders'
+import { copyText, gotOutText } from '@traderspost/orders/text'
+
+// `books` are those of a Portfolio of @traderspost/accounts, one for each account.
+const [source, ...others] = portfolio.books
+const copier = new Copier({
+    client,
+    capabilities,
+    source,
+    targets: others.map(book => ({
+        book,
+        settings: { ratio: 0.5, max: 5, how: 'orders' }, // Half the size, and never more than 5.
+    })),
+    onEvent: event => log(event.account.label, copyText(event)),
+})
+
+// Only after your app said what it does, and the person said yes. Never by itself, as after a reload.
+copier.start()
+copier.stop()
+
+const [target] = copier.targets
+target.differences // What it holds and should not, or the other way around.
+target.match(difference) // Brings it in line with one order. The person asks for it.
+target.pause()
+target.flatten() // Pauses it, cancels its orders and closes its positions.
+copier.flattenAll() // Turns copying off, then the same in every account. Ask first.
+```
+
+| `how`    |                                                                                                                            |
+| -------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `orders` | An order is copied when it is placed, with its prices, exits, changes and cancel. A stop loss is then at each broker       |
+| `fills`  | A market order is sent when the order in the source is filled. Nothing waits at the other broker, and the price can differ |
+
+What a broker does not take as an order, such as a stop order for coins, is copied when it fills.
+
+- **What gets out only gets out.** A sell that closes a position in the source never opens a short in another account, however much it holds.
+- **An order without an answer is not sent again.** Nothing new is opened in that account until `resume()`. What gets out still works.
+- **Accounts can differ.** A limit order can fill in one and not in another. `isOutOfStep` says so, and nothing is corrected without the person.
+- **When the source is out, an entry that still waits elsewhere is canceled.** The exits of an account that is still in stay.
+- **A position counts as a whole.** What an account held of a symbol before is part of what `match` and an exit go by.
+- **What was there before `start()` is not copied.** An order that works in both accounts already is taken for a copy, as after a reload.
+- **It only works while your app is open** and both accounts are live. What fills while the connection is away is not entered late.
+- **A ratio is cut to what can be traded.** Half of one contract is none.
+
 ## The form
 
 ```ts
