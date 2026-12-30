@@ -1,5 +1,11 @@
 # @traderspost/create-app
 
+## 0.2.1
+
+### Patch Changes
+
+- Start with v0.14.0 of the App Kit, whose mock answers more of the API.
+
 ## 0.2.0
 
 ### Minor Changes
