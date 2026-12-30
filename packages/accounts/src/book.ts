@@ -315,7 +315,9 @@ export class AccountBook extends Store {
                 [...all.data, ...charted, ...open.data]
                     .flatMap(withLegs)
                     .flatMap(order =>
-                        order.id === null ? [] : [[order.id, order]],
+                        order.id === null
+                            ? []
+                            : [[order.id, this.#newer(order.id, order)]],
                     ),
             )
             this.read = 'ready'
@@ -332,6 +334,15 @@ export class AccountBook extends Store {
             this.balance.fail()
         }
         this.changed()
+    }
+
+    /** An order that is over stays so: a read can be older than what the stream told. */
+    #newer(id: string, read: Order): Order {
+        const known = this.orders.get(id)
+
+        return known !== undefined && !isWorking(known) && isWorking(read)
+            ? known
+            : read
     }
 
     replace<T>(kept: Map<string, T>, entries: [string, T][]): void {

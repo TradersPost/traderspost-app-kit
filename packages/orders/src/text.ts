@@ -655,6 +655,8 @@ export function notQuickText(
             return `${broker} does not send changes live, so a tap could go by an old position.`
         case 'link':
             return 'Your account is not live right now.'
+        case 'reading':
+            return 'What is in your account is not known yet.'
         case 'off':
             return 'One-tap trading is off.'
         case 'busy':
@@ -717,7 +719,7 @@ export function quickText({
                 ? `Your position in ${symbol} was closed, and no answer came to the order for the other side. The broker may have it, so it was not sent again. Check your position.${canceled}`
                 : `No answer came to your ${name} order. The broker may have it, so it was not sent again. Check your position.${canceled}`
         case 'open':
-            return `The order to close ${symbol} is at the broker, and your position is still open. The market may be closed.${
+            return `The order to close ${symbol} is at the broker, and your position does not show as closed yet. The market may be closed.${
                 action === 'reverse' ? ' Nothing was opened the other way.' : ''
             }${canceled}`
     }
