@@ -42,8 +42,9 @@ export type What =
     | ({ kind: 'change'; change: OrderChange } & ShownOrder)
     | ({ kind: 'cancel' } & ShownOrder)
     | { kind: 'cancelAll'; orders: ShownOrder[] }
-    | ({ kind: 'close' } & ShownPosition)
-    | { kind: 'closeAll'; positions: ShownPosition[] }
+    /** The `exits` are canceled first: some brokers keep the position for them, and at others they would open a new one. */
+    | ({ kind: 'close'; exits: Order[] } & ShownPosition)
+    | { kind: 'closeAll'; positions: ShownPosition[]; exits: Order[] }
 
 /** What the broker said would happen. */
 export interface Found {

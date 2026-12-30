@@ -89,6 +89,15 @@
     border-width: 0 1.8px 1.8px 0;
     rotate: 45deg;
 }
+.tp-account-button[data-empty] {
+    padding-left: 10px;
+}
+.tp-account-button[data-empty]::before {
+    content: "+" / "";
+    font-size: 1.3em;
+    line-height: 1;
+    color: var(--tp-accent, #33a5f2);
+}
 .tp-account-name {
     overflow: hidden;
     text-overflow: ellipsis;
@@ -145,6 +154,10 @@
 }
 .tp-account-connect:hover {
     text-decoration: underline;
+}
+.tp-account-button[data-empty] ~ .tp-account-menu {
+    right: auto;
+    left: 0;
 }
 @media (max-width: 640px) {
     .tp-account {

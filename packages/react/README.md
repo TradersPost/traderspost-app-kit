@@ -35,15 +35,15 @@ function Top({ accounts, market, choose }) {
 }
 ```
 
-|                         |                                                                                                       |
-| ----------------------- | ----------------------------------------------------------------------------------------------------- |
-| `useStore(store, wait)` | Draws a component again when a `Store` of the kit changes, with `wait` at most once in so many ms     |
-| `AccountMenu`           | The accounts by live and paper, each with the logo of its broker. It has the keys of a `<select>`     |
-| `SymbolPicker`          | The search of a symbol, with suggestions while typing                                                 |
-| `BrokerLogo`            | The logo of a broker or prop firm by its name, or its first letter when there is none                 |
-| `BrokerArc`             | Well-known brokers on a curve, for a page that asks to sign in. Its parent needs `position: relative` |
-| `Pending`               | Holds the place of a number that is on its way, so that nothing moves when it comes                   |
-| `BROKERS`, `logoOf`     | Names of brokers TradersPost connects to, and the address of a logo                                   |
+|                         |                                                                                                                                     |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `useStore(store, wait)` | Draws a component again when a `Store` of the kit changes, with `wait` at most once in so many ms                                   |
+| `AccountMenu`           | The accounts by live and paper, each with the logo of its broker. It has the keys of a `<select>`. With `chosen={null}` it adds one |
+| `SymbolPicker`          | The search of a symbol, with suggestions while typing                                                                               |
+| `BrokerLogo`            | The logo of a broker or prop firm by its name, or its first letter when there is none                                               |
+| `BrokerArc`             | Well-known brokers on a curve, for a page that asks to sign in. Its parent needs `position: relative`                               |
+| `Pending`               | Holds the place of a number that is on its way, so that nothing moves when it comes                                                 |
+| `BROKERS`, `logoOf`     | Names of brokers TradersPost connects to, and the address of a logo                                                                 |
 
 ## Good to know
 

@@ -17,6 +17,7 @@ import type {
 } from '@traderspost/sdk'
 import { Confirmation } from './confirmation.ts'
 import { floorText } from './rules.ts'
+import { until } from './until.ts'
 import type {
     Found,
     Named,
@@ -44,6 +45,8 @@ const sent = (parts: Partial<Sent> = {}): Sent => ({
     isStopped: false,
     ...parts,
 })
+
+const CANCELED_MS = 5_000
 
 /** The kinds that are one new order. */
 type NewOrder = Extract<What, { body: CreateOrderInput }>
@@ -324,10 +327,58 @@ export class Trader {
         }
     }
 
+    #closing(position: HeldPosition): What {
+        return {
+            kind: 'close',
+            ...this.#held(position),
+            exits: this.#book.exitsOf(position),
+        }
+    }
+
+    /** Nothing is closed while one still works. */
+    async #cancelExits(id: string, positions: HeldPosition[]): Promise<void> {
+        const book = this.#book
+        const { account } = book
+        if (account.id !== id) {
+            throw new NotSentError(
+                'Another account is shown by now. Nothing was sent.',
+            )
+        }
+        const working = () =>
+            positions.flatMap(position => book.exitsOf(position))
+        const ends = await Promise.allSettled(
+            working().map(({ id: orderId }) =>
+                this.#client.orders.cancel({ id, orderId: orderId ?? '' }),
+            ),
+        )
+        const isLost = () => book.link !== 'live'
+        await until(
+            book,
+            () =>
+                book.account !== account || isLost() || working().length === 0,
+            CANCELED_MS,
+        )
+        if (isLost() && working().length > 0) {
+            await book.load()
+        }
+        if (book.account !== account || working().length > 0) {
+            // One that went with another cannot be canceled itself, so an error only counts now.
+            const failed = ends.find(end => end.status === 'rejected')
+            throw new NotSentError(
+                [
+                    'An order of this position could not be canceled, so nothing was closed.',
+                    ...(failed?.reason instanceof Error
+                        ? [failed.reason.message]
+                        : []),
+                ].join(' '),
+            )
+        }
+    }
+
     close(position: HeldPosition): void {
         const { symbol, assetClass } = position
         this.#ask({
-            what: { kind: 'close', ...this.#held(position) },
+            what: this.#closing(position),
             preview: async id => {
                 const { wouldClose } =
                     await this.#client.positions.previewClose({
@@ -336,9 +387,10 @@ export class Trader {
                         assetClass,
                     })
 
-                return found({ kind: 'close', ...this.#held(wouldClose) })
+                return found(this.#closing(wouldClose))
             },
             send: async id => {
+                await this.#cancelExits(id, [position])
                 const { order } = accepted(
                     await this.#client.positions.close({
                         id,
@@ -357,6 +409,7 @@ export class Trader {
         const about = (positions: HeldPosition[]): What => ({
             kind: 'closeAll',
             positions: positions.map(position => this.#held(position)),
+            exits: positions.flatMap(position => this.#book.exitsOf(position)),
         })
         const named = (symbol: string): Named => ({ name: symbol, orders: [] })
         this.#ask({
@@ -368,6 +421,7 @@ export class Trader {
                 return found(about(wouldClose))
             },
             send: async id => {
+                await this.#cancelExits(id, [...this.#book.positions.values()])
                 const result = await this.#client.positions.closeAll({ id })
 
                 return sent({

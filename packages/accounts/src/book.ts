@@ -37,6 +37,16 @@ const known = (position: HeldPosition): Partial<Position> =>
         Object.entries(position).filter(([, value]) => value !== null),
     )
 
+/** How long a broker takes to tell what became of the exits of a position that closed. */
+const EXITS_MS = 3_000
+
+/** Over with nothing filled, and no other order in its place. */
+const isGone = (order: Order): boolean =>
+    !isWorking(order) &&
+    order.status !== 'replaced' &&
+    order.replacedBy === null &&
+    !(Number(order.filledQuantity) > 0)
+
 export class AccountBook extends Store {
     account!: Account
     /** What is charted, or null: its older orders are read too, for their fills. */
@@ -58,6 +68,7 @@ export class AccountBook extends Store {
     #hasGap = false
     #asked = 0
     #lookup: ReturnType<typeof setTimeout> | undefined
+    #leftover: ReturnType<typeof setTimeout> | undefined
     /** What the stream changed while a read was on its way, which is newer than what the read brings. */
     #touched = new Set<string>()
 
@@ -78,6 +89,7 @@ export class AccountBook extends Store {
     close(): void {
         this.#asked++
         clearTimeout(this.#lookup)
+        clearTimeout(this.#leftover)
         this.#stop()
         this.#stopQuotes()
         this.balance.stop()
@@ -128,6 +140,7 @@ export class AccountBook extends Store {
         if (!isSameAccount) {
             this.#asked++
             clearTimeout(this.#lookup)
+            clearTimeout(this.#leftover)
             this.orders.clear()
             this.positions.clear()
             this.prices.clear()
@@ -336,9 +349,37 @@ export class AccountBook extends Store {
             if (order.id !== null) {
                 this.orders.set(order.id, order)
                 this.#touched.add(order.id)
+                if (isGone(order)) {
+                    this.#dropExits(order.id)
+                }
             }
         }
         this.changed()
+    }
+
+    /** The exits of an entry that never filled are gone with it. Not every broker tells of each. */
+    #dropExits(entry: string): void {
+        for (const [id, order] of this.orders) {
+            if (order.parentOrderId === entry && isWorking(order)) {
+                this.orders.delete(id)
+            }
+        }
+    }
+
+    /** Not every broker tells that an exit that waited was changed or is over. Reads once when one seems to outlive its position. */
+    #lookForExits(): void {
+        clearTimeout(this.#leftover)
+        this.#leftover = setTimeout(() => {
+            const isLeft = this.working.some(
+                order =>
+                    order.parentOrderId !== null &&
+                    !this.isForAnother(order) &&
+                    !this.positions.has(keyOfPosition(order)),
+            )
+            if (isLeft) {
+                this.load()
+            }
+        }, EXITS_MS)
     }
 
     /** An order as it was sent, unless the stream already told more of it. */
@@ -362,7 +403,15 @@ export class AccountBook extends Store {
             if (now === before) {
                 this.orders.delete(previous)
             }
-            this.sent({ ...before, ...order, id, legs: [] })
+            this.sent({
+                ...before,
+                ...order,
+                id,
+                legs: [],
+                // The answer can leave out what it belongs to, which stays the same.
+                parentOrderId: before.parentOrderId,
+                orderClass: before.orderClass,
+            })
         } else if (now === before) {
             // Not when the stream already told more of it.
             this.orders.set(id, {
@@ -384,6 +433,7 @@ export class AccountBook extends Store {
             if (!read.has(key)) {
                 this.positions.delete(key)
                 this.#touched.add(key)
+                this.#lookForExits()
             }
         }
         for (const [key, position] of read) {
@@ -408,6 +458,7 @@ export class AccountBook extends Store {
         this.#touched.add(key)
         if (change.closed) {
             this.positions.delete(key)
+            this.#lookForExits()
             this.changed()
 
             return

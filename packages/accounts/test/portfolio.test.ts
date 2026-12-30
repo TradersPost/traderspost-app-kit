@@ -178,3 +178,15 @@ test('shared quotes ask for a symbol once, and tell a new one the last price', a
     await Promise.resolve()
     expect(asked.at(-1)).toEqual(['ES'])
 })
+
+test('reads an account when it is added, and only once', async () => {
+    const { portfolio } = await open({ one: {}, two: {} }, [accountOf('one')])
+    expect(portfolio.books).toHaveLength(1)
+    const book = portfolio.add(accountOf('two'))
+    expect(portfolio.add(accountOf('two'))).toBe(book)
+    expect(portfolio.books.map(({ account }) => account.id)).toEqual([
+        'one',
+        'two',
+    ])
+    await vi.waitFor(() => expect(book.read).toBe('ready'))
+})

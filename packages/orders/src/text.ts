@@ -548,7 +548,10 @@ const cautionsOf = (what: What): string[] =>
                 order =>
                     `This order stays open and would add to the new position: ${orderText(order)}. Cancel it first.`,
             )
-          : []
+          : (what.kind === 'close' || what.kind === 'closeAll') &&
+              what.exits.length > 0
+            ? [`Canceled first: ${what.exits.map(orderText).join(', ')}.`]
+            : []
 
 /** What was done, in a line. */
 export function sentText(what: What, { order, count, warnings }: Sent): string {
@@ -746,6 +749,8 @@ function notCopiedText(why: NotCopied | null, broker: string): string {
             return 'New entries are locked for this account.'
         case 'untraded':
             return `${broker} does not take this kind of order. It is copied when it fills.`
+        case 'elsewhere':
+            return `${broker} does not trade this kind of symbol.`
         case 'late':
             return 'Too much time had passed.'
         case 'link':

@@ -4,6 +4,7 @@ import {
     Fragment,
     type KeyboardEvent,
     useEffect,
+    useId,
     useRef,
     useState,
 } from 'react'
@@ -20,11 +21,16 @@ export function AccountMenu({
     accounts,
     chosen,
     onChoose,
+    name = 'Account',
 }: {
     accounts: Account[]
-    chosen: Account
+    /** Null for a menu that adds an account: it shows its name in place of one. */
+    chosen: Account | null
     onChoose: (account: Account) => void
+    /** What the menu is called. */
+    name?: string
 }) {
+    const id = useId()
     /** In the order they are shown. */
     const rows = MODES.flatMap(([mode]) =>
         accounts.filter(one => one.mode === mode),
@@ -36,12 +42,13 @@ export function AccountMenu({
     useEffect(() => {
         if (active !== null) {
             document
-                .getElementById(`account-${active}`)
+                .getElementById(`${id}-${active}`)
                 ?.scrollIntoView({ block: 'nearest' })
         }
-    }, [active])
+    }, [active, id])
 
-    const open = () => setActive(rows.indexOf(chosen))
+    const at = chosen === null ? -1 : rows.indexOf(chosen)
+    const open = () => setActive(Math.max(at, 0))
     const close = () => setActive(null)
     const choose = (account: Account | undefined) => {
         close()
@@ -51,7 +58,7 @@ export function AccountMenu({
     }
     /** The next account that starts with a letter. */
     const find = (letter: string) => {
-        const from = (active ?? rows.indexOf(chosen)) + 1
+        const from = (active ?? at) + 1
         const next = [...rows.keys()]
             .map(step => (from + step) % rows.length)
             .find(index =>
@@ -101,20 +108,20 @@ export function AccountMenu({
                 }
             }}
         >
-            <span id="account-label" className="tp-hint">
-                Account
+            <span id={`${id}-label`} className="tp-hint">
+                {name}
             </span>
             <button
                 ref={button}
-                id="account"
                 type="button"
                 role="combobox"
                 className="tp-account-button"
-                aria-labelledby="account-label"
+                aria-labelledby={`${id}-label`}
+                data-empty={chosen === null || undefined}
                 aria-haspopup="listbox"
                 aria-expanded={isOpen}
-                aria-controls="accounts"
-                aria-activedescendant={isOpen ? `account-${active}` : undefined}
+                aria-controls={`${id}-list`}
+                aria-activedescendant={isOpen ? `${id}-${active}` : undefined}
                 onClick={({ currentTarget }) => {
                     // Safari does not do that by itself.
                     currentTarget.focus()
@@ -122,8 +129,8 @@ export function AccountMenu({
                 }}
                 onKeyDown={press}
             >
-                <BrokerLogo name={chosen.broker} />
-                <span className="tp-account-name">{chosen.label}</span>
+                {chosen !== null && <BrokerLogo name={chosen.broker} />}
+                <span className="tp-account-name">{chosen?.label ?? name}</span>
             </button>
             {isOpen && (
                 // biome-ignore lint/a11y/noStaticElementInteractions: it only keeps the focus at the button, without which the menu closes.
@@ -131,7 +138,7 @@ export function AccountMenu({
                     className="tp-account-menu"
                     onMouseDown={event => event.preventDefault()}
                 >
-                    <div id="accounts" role="listbox" aria-label="Accounts">
+                    <div id={`${id}-list`} role="listbox" aria-label="Accounts">
                         {MODES.map(([mode, title]) => (
                             <Fragment key={mode}>
                                 {rows.some(one => one.mode === mode) && (
@@ -148,7 +155,7 @@ export function AccountMenu({
                                             // biome-ignore lint/a11y/useFocusableInteractive lint/a11y/useKeyWithClickEvents: the focus and the keys stay at the button.
                                             <div
                                                 key={one.key}
-                                                id={`account-${index}`}
+                                                id={`${id}-${index}`}
                                                 className="tp-account-option"
                                                 role="option"
                                                 aria-selected={one === chosen}
