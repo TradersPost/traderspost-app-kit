@@ -150,6 +150,26 @@ export function draftOf(
     }
 }
 
+/** The exits of an order at the price of now, so many steps away from it, as the API takes them. No steps are no exit. */
+export function exitsAt(
+    side: OrderSide,
+    price: number,
+    step: number,
+    { profit, loss }: { profit: number; loss: number },
+): Pick<CreateOrderInput, 'takeProfit' | 'stopLoss'> {
+    const way = side === 'buy' ? 1 : -1
+    // A step as 0.25 or 1e-5 says how many decimals its prices have.
+    const decimals = (step.toFixed(10).replace(/0+$/, '').split('.')[1] ?? '')
+        .length
+    const at = (steps: number) =>
+        ((Math.round(price / step) + steps) * step).toFixed(decimals)
+
+    return {
+        ...(profit > 0 ? { takeProfit: { limitPrice: at(way * profit) } } : {}),
+        ...(loss > 0 ? { stopLoss: { stopPrice: at(-way * loss) } } : {}),
+    }
+}
+
 /** What the rules go by besides the form. What is not known is null. */
 export interface Known {
     can: BrokerCapabilities | null

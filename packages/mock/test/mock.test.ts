@@ -75,6 +75,31 @@ test('an order can be changed and canceled', async () => {
     )
 })
 
+test('cancels only the orders in the symbols that were asked for', async () => {
+    const limit = {
+        orderType: 'limit',
+        quantity: '1',
+        limitPrice: '1',
+    } as const
+    await client.orders.create({ id, body: { ...buy, ...limit } })
+    await client.orders.create({
+        id,
+        body: {
+            symbol: 'AAPL',
+            assetClass: 'us_equity',
+            side: 'buy',
+            ...limit,
+        },
+    })
+    await client.orders.cancelAll({ id, symbols: 'AAPL' })
+    const { data } = await client.orders.list({ id, status: 'open' })
+
+    expect(data.map(({ symbol }) => symbol)).toEqual(['BTC-USD'])
+    await expect(
+        client.positions.close({ id, symbol: 'AAPL' }),
+    ).rejects.toMatchObject({ code: 'position_not_found' })
+})
+
 test('closing a position gets the account back to cash', async () => {
     await client.orders.create({
         id,

@@ -28,6 +28,7 @@ import {
 import type { CreateOrderInput, Order } from '@traderspost/sdk'
 import type { Asked } from './confirmation.ts'
 import type { PositionAction } from './position-actions.ts'
+import type { NotQuick, QuickEnd } from './quick.ts'
 import type { Ticket } from './ticket.ts'
 import type { Found, Named, Sent, ShownOrder, What } from './what.ts'
 
@@ -595,4 +596,91 @@ function problemsOf({ failed, unknown, notTried, isStopped }: Sent): string[] {
         ...(notTried.length > 0 ? [`Not tried: ${listOf(notTried)}.`] : []),
         ...(isStopped ? ['It stopped before the end.'] : []),
     ]
+}
+
+/** Why a button without a question does nothing now, or why such buttons cannot be turned on. Empty when they can. */
+export function notQuickText(
+    why: NotQuick | null,
+    { broker, mode }: Pick<Account, 'broker' | 'mode'>,
+    symbol: string,
+): string {
+    switch (why) {
+        case null:
+        case 'nothing':
+            return ''
+        case 'index':
+            return 'An index cannot be traded.'
+        case 'loading':
+            return 'Loading'
+        case 'untraded':
+            return `${broker} takes no market orders for ${symbol} through TradersPost.`
+        case 'not-allowed':
+            return mode === 'live'
+                ? 'This app may not trade with real money yet.'
+                : 'This app may not trade in this account yet.'
+        case 'disabled':
+            return 'Enable this account in TradersPost to trade.'
+        case 'untold':
+            return `${broker} does not send changes live, so a tap could go by an old position.`
+        case 'link':
+            return 'Your account is not live right now.'
+        case 'off':
+            return 'One-tap trading is off.'
+        case 'busy':
+            return 'Your last order is on its way.'
+        case 'flattening':
+            return 'Getting out of everything.'
+        case 'unclear':
+            return 'An order got no answer. Look at your position, then turn one-tap trading on again.'
+        case 'quantity':
+            return 'Enter a quantity.'
+        case 'max':
+            return 'That would be more than your largest position.'
+        case 'exits':
+            return 'Your stop loss and take profit would stay behind. Flatten or Reverse cancels them.'
+        case 'locked':
+            return 'New entries are locked for this account.'
+        case 'netting':
+            return `${broker} does not reverse a position with one order.`
+        case 'flat':
+            return `You have no position or orders in ${symbol}.`
+    }
+}
+
+const DONE = { buy: 'Bought', sell: 'Sold', reverse: 'Reversed' } as const
+
+/** What became of a tap, in a sentence or two. */
+export function quickText({
+    action,
+    result,
+    order,
+    error,
+    hasCanceled,
+    instrument: { symbol },
+}: QuickEnd): string {
+    const name = {
+        buy: 'buy',
+        sell: 'sell',
+        reverse: 'reverse',
+        flatten: 'flatten',
+    }[action]
+    const canceled = hasCanceled
+        ? ` Your other orders in ${symbol} were canceled, with any stop loss.`
+        : ''
+    switch (result) {
+        case 'done': {
+            const price = order?.averageFillPrice ?? null
+            const at = price === null ? '' : ` at ${priceText(Number(price))}`
+
+            return action === 'flatten'
+                ? `You are out of ${symbol}${at}.`
+                : `${DONE[action]} ${amountText(order?.quantity ?? '')} ${symbol}${at}.`
+        }
+        case 'refused':
+            return `Could not ${name}: ${messageOf(error)}${canceled}`
+        case 'unclear':
+            return `No answer came to your ${name} order. The broker may have it, so it was not sent again. Check your position.${canceled}`
+        case 'open':
+            return `The order to close ${symbol} is at the broker, and your position is still open. The market may be closed.${canceled}`
+    }
 }

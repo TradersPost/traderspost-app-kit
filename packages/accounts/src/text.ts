@@ -1,6 +1,6 @@
 // Positions and orders in English, and how prices and amounts are written. An app with words of its own leaves this out.
 
-import type { Order } from '@traderspost/sdk'
+import type { Order, TickerAssetClass } from '@traderspost/sdk'
 import type { HeldPosition } from './book.ts'
 import type { EditableField } from './capabilities.ts'
 
@@ -209,3 +209,14 @@ export const momentText = (at: Date): string =>
         dateStyle: 'medium',
         timeStyle: 'medium',
     }).format(at)
+
+/** What a symbol is. */
+export const CLASS_NAMES: Partial<Record<TickerAssetClass, string>> = {
+    us_equity: 'Stock',
+    crypto: 'Crypto',
+    futures: 'Future',
+    forex: 'Forex',
+    index: 'Index',
+    option: 'Option',
+    index_options: 'Index option',
+}

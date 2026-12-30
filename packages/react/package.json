@@ -1,0 +1,55 @@
+{
+    "name": "@traderspost/react",
+    "version": "0.0.0",
+    "description": "Small React parts for apps on TradersPost: a hook for live data, the account menu, the symbol search and broker logos",
+    "keywords": [
+        "traderspost",
+        "trading",
+        "react"
+    ],
+    "license": "Apache-2.0",
+    "type": "module",
+    "sideEffects": [
+        "*.css"
+    ],
+    "homepage": "https://github.com/TradersPost/traderspost-app-kit/tree/main/packages/react#readme",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/TradersPost/traderspost-app-kit.git",
+        "directory": "packages/react"
+    },
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "default": "./dist/index.js"
+        },
+        "./styles.css": "./styles.css",
+        "./package.json": "./package.json"
+    },
+    "files": [
+        "dist",
+        "src",
+        "styles.css",
+        "CHANGELOG.md"
+    ],
+    "engines": {
+        "node": ">=24"
+    },
+    "publishConfig": {
+        "access": "public"
+    },
+    "peerDependencies": {
+        "@traderspost/accounts": "^0.2.0",
+        "react": "^19.0.0"
+    },
+    "devDependencies": {
+        "@testing-library/dom": "10.4.2",
+        "@testing-library/react": "16.3.3",
+        "@testing-library/user-event": "14.6.15",
+        "@traderspost/accounts": "^0.2.0",
+        "@types/react": "19.3.4",
+        "@types/react-dom": "19.3.0",
+        "react": "19.3.1",
+        "react-dom": "19.3.1"
+    }
+}

@@ -1,0 +1,349 @@
+/* The looks of the parts. The colors are variables: set `--tp-line` and the others on `:root` to have your own. */
+
+/* Only for a screen reader. */
+.tp-hint {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+.tp-account-button,
+.tp-symbols input {
+    font: inherit;
+    color: var(--tp-text, #f3f6f8);
+    background: var(--tp-raised, #151f27);
+    border: 1px solid var(--tp-line, #233644);
+    border-radius: 8px;
+}
+.tp-account-button {
+    cursor: pointer;
+}
+.tp-symbols input {
+    padding: 7px 10px;
+}
+
+/* On white, as some of them are too dark for the page. */
+.tp-logo {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    overflow: hidden;
+    border-radius: 6px;
+    background: #fff;
+    color: #0e141a;
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1;
+}
+/* The logos reach the edges of their files. */
+.tp-logo img {
+    display: block;
+    width: 78%;
+    height: 78%;
+    object-fit: contain;
+}
+
+/* Lower than a line, which stays as high as with words in it. */
+.tp-pending {
+    display: inline-block;
+    max-width: 100%;
+    height: 0.75em;
+    border-radius: 4px;
+    vertical-align: baseline;
+    background: var(--tp-line, #233644);
+}
+@media (prefers-reduced-motion: no-preference) {
+    .tp-pending {
+        animation: tp-wait 1.2s ease-in-out infinite alternate;
+    }
+}
+@keyframes tp-wait {
+    to {
+        opacity: 0.45;
+    }
+}
+
+.tp-account {
+    position: relative;
+    min-width: 0;
+}
+.tp-account-button {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    width: 100%;
+    height: 100%;
+    padding: 5px 10px 5px 7px;
+    font-weight: 600;
+}
+.tp-account-button::after {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin: -4px 2px 0 auto;
+    border: solid var(--tp-muted, #8e9dac);
+    border-width: 0 1.8px 1.8px 0;
+    rotate: 45deg;
+}
+.tp-account-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.tp-account-menu {
+    position: absolute;
+    z-index: 1000;
+    top: 100%;
+    right: 0;
+    min-width: max(100%, 260px);
+    max-width: calc(100vw - 24px);
+    margin-top: 4px;
+    padding: 4px;
+    background: var(--tp-raised, #151f27);
+    border: 1px solid var(--tp-line, #233644);
+    border-radius: 10px;
+    box-shadow: 0 8px 24px #0008;
+}
+.tp-account-menu [role="listbox"] {
+    max-height: min(24em, 60dvh);
+    overflow-y: auto;
+}
+.tp-account-title {
+    padding: 8px 8px 4px;
+    font-size: 12px;
+    color: var(--tp-muted, #8e9dac);
+}
+.tp-account-option {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    padding: 8px;
+    border-radius: 7px;
+    cursor: pointer;
+}
+.tp-account-option[data-active] {
+    background: var(--tp-line, #233644);
+}
+.tp-account-option[aria-selected="true"]::after {
+    content: "✓" / "";
+    margin-left: auto;
+    padding-left: 12px;
+    font-weight: 700;
+    color: var(--tp-accent, #33a5f2);
+}
+.tp-account-connect {
+    display: block;
+    margin-top: 4px;
+    padding: 10px 8px 8px;
+    border-top: 1px solid var(--tp-line, #233644);
+    color: var(--tp-accent, #33a5f2);
+    text-decoration: none;
+}
+.tp-account-connect:hover {
+    text-decoration: underline;
+}
+@media (max-width: 640px) {
+    .tp-account {
+        flex: 1;
+    }
+    .tp-account-menu {
+        right: auto;
+        left: 0;
+    }
+    .tp-account-option {
+        padding: 11px 8px;
+    }
+}
+
+.tp-symbols {
+    position: relative;
+}
+.tp-symbols input {
+    width: 11em;
+    font-size: 16px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+.tp-symbols-list {
+    position: absolute;
+    z-index: 1000;
+    top: 100%;
+    left: 0;
+    width: 28em;
+    max-width: calc(100vw - 32px);
+    max-height: 24em;
+    overflow-y: auto;
+    margin: 4px 0 0;
+    padding: 4px;
+    background: var(--tp-raised, #151f27);
+    border: 1px solid var(--tp-line, #233644);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px #0008;
+}
+.tp-symbols-option {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    padding: 7px 8px;
+    border-radius: 6px;
+    color: var(--tp-muted, #8e9dac);
+    cursor: pointer;
+}
+.tp-symbols-option:hover,
+.tp-symbols-option[aria-selected="true"] {
+    background: var(--tp-line, #233644);
+}
+.tp-symbols-none {
+    padding: 7px 8px;
+    color: var(--tp-muted, #8e9dac);
+}
+.tp-symbols-symbol {
+    color: var(--tp-text, #f3f6f8);
+    font-weight: 700;
+    white-space: nowrap;
+}
+.tp-symbols-about {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.tp-symbols-class {
+    font-size: 12px;
+    white-space: nowrap;
+}
+@media (max-width: 640px) {
+    .tp-symbols input {
+        width: 9em;
+    }
+}
+
+.tp-arc {
+    --pointer-x: 0;
+    --pointer-y: 0;
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    pointer-events: none;
+    perspective: 1100px;
+}
+.tp-arc-place {
+    /* Up out of the distance, over the top, and down toward the viewer. */
+    --y: calc(17dvh - 12dvh * sin(var(--near) * 162deg));
+    position: absolute;
+    left: calc(45vw + var(--x) * 1vw);
+    top: var(--y);
+    width: calc(var(--size) * 1vw);
+    aspect-ratio: 1;
+    margin-left: calc(var(--size) * -0.5vw);
+    pointer-events: auto;
+    transform: translate(
+            calc(var(--pointer-x) * var(--near) * -34px),
+            calc(var(--pointer-y) * var(--near) * -22px)
+        )
+        rotateY(-16deg) rotateX(4deg);
+    transition:
+        transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
+        opacity 0.5s;
+}
+.tp-arc-tile {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    border-radius: 24%;
+    box-shadow:
+        0 1px 0 #fff8 inset,
+        0 18px 36px #000a;
+    filter: brightness(calc(0.7 + 0.3 * var(--near)));
+    transition:
+        filter 0.25s,
+        scale 0.25s;
+}
+.tp-arc-place:hover .tp-arc-tile {
+    filter: none;
+    scale: 1.08;
+}
+.tp-arc-more {
+    background: var(--tp-button, #0a74ca);
+    color: #fff;
+    font-size: max(11px, 1.05vw);
+    font-weight: 700;
+    text-decoration: none;
+    filter: none;
+}
+.tp-arc-phone {
+    display: none;
+}
+.tp-arc-name {
+    position: absolute;
+    top: calc(100% + 10px);
+    left: 50%;
+    padding: 3px 9px;
+    translate: -50% 0;
+    border-radius: 6px;
+    background: var(--tp-text, #f3f6f8);
+    color: var(--tp-page, #0e141a);
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+.tp-arc-place:hover .tp-arc-name {
+    opacity: 1;
+}
+/* On signing in they fly past, as the scene does. */
+.tp-arc[data-diving] .tp-arc-place {
+    opacity: 0;
+}
+@media (max-width: 800px) {
+    .tp-arc-place {
+        --near: var(--phone-near);
+        --y: calc(88px - 14px * sin(var(--near) * 180deg));
+        left: calc(6vw + var(--phone-x) * 1vw);
+        width: calc(var(--phone-size) * 1vw);
+        margin-left: calc(var(--phone-size) * -0.5vw);
+    }
+    .tp-arc-place[data-far],
+    .tp-arc-wide {
+        display: none;
+    }
+    .tp-arc-phone {
+        display: inline;
+    }
+    .tp-arc-name {
+        display: none;
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .tp-arc-place {
+        animation:
+            tp-come 0.9s calc(0.2s + var(--near) * 0.7s) backwards
+            cubic-bezier(0.2, 0.8, 0.2, 1),
+            tp-float 6s calc(var(--near) * -7s) ease-in-out infinite alternate;
+    }
+    .tp-arc[data-diving] .tp-arc-place {
+        transform: translateY(-20dvh) scale(calc(1.4 + 1.6 * var(--near)));
+    }
+}
+@keyframes tp-come {
+    from {
+        opacity: 0;
+        scale: 0.2;
+    }
+}
+@keyframes tp-float {
+    from {
+        translate: 0 -5px;
+    }
+    to {
+        translate: 0 7px;
+    }
+}

@@ -10,6 +10,8 @@ export interface MockBrokerInfo {
     /** The asset classes whose orders can have a take profit and a stop loss. */
     brackets: string[]
     durations: string[]
+    /** The asset classes in which one order can close a position and open the other side. */
+    netting?: string[]
     isWithoutMarketData?: boolean
 }
 
@@ -30,6 +32,7 @@ export const TRADERSPOST: MockBrokerInfo = {
         futures: NO_TRAILING,
     },
     brackets: ['us_equity', 'crypto', 'futures'],
+    netting: ['futures'],
     durations: ['day', 'gtc'],
 }
 
@@ -75,6 +78,7 @@ export const TRADOVATE: MockBrokerInfo = {
     name: 'Tradovate',
     orderTypes: { futures: ALL_TYPES },
     brackets: ['futures'],
+    netting: ['futures'],
     durations: ['day', 'gtc', 'ioc', 'fok'],
     isWithoutMarketData: true,
 }
