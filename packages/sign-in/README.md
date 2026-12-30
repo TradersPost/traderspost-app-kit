@@ -48,6 +48,8 @@ if (signIn.isSignedIn) {
 | `WriteTradingPaper`             | Trade without real money              |
 | `WriteTradingLive`              | Trade with real money                 |
 
+`LOOK_SCOPES` has those of an app that only looks, and `tradeScopes(isLive)` those of one that trades.
+
 The person can allow less than you ask for: `signIn.scopes` has what they allowed. To ask for more later, such as live trading, call `start` again
 with all of the scopes. When they refuse, the sign-in they had stays.
 

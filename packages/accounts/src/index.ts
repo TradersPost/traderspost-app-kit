@@ -10,6 +10,7 @@ export {
 } from './capabilities.ts'
 export * from './errors.ts'
 export { type Link, LiveStream } from './live.ts'
+export { Notice } from './notice.ts'
 export {
     exitKind,
     isWorking,
@@ -18,6 +19,7 @@ export {
     withLegs,
     workingIn,
 } from './orders.ts'
+export { patientFetch } from './patient-fetch.ts'
 export { type Holding, Portfolio, type Total } from './portfolio.ts'
 export { type Measured, profitAt } from './profit.ts'
 export { priceIn, type Quoting, SharedQuotes } from './quotes.ts'

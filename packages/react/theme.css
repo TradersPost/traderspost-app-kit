@@ -1,0 +1,83 @@
+/* A dark page: the colors of the parts, and how plain elements look. Leave it out when your app has a look of its own. */
+:root {
+    color-scheme: dark;
+    --tp-page: #0e141a;
+    --tp-raised: #151f27;
+    --tp-line: #233644;
+    --tp-text: #f3f6f8;
+    --tp-muted: #8e9dac;
+    --tp-accent: #33a5f2;
+    --tp-up: #089981;
+    --tp-down: #f23645;
+    --tp-wait: #f0b429;
+    /* Behind white words, where the colors above are too light. */
+    --tp-button: #0a74ca;
+    --tp-buy: #067a67;
+    --tp-sell: #c9283a;
+    font:
+        14px / 1.4 "Inter Variable",
+        ui-sans-serif,
+        system-ui,
+        sans-serif;
+}
+* {
+    box-sizing: border-box;
+}
+[hidden] {
+    display: none !important;
+}
+body {
+    margin: 0;
+    background: var(--tp-page);
+    color: var(--tp-text);
+}
+h2 {
+    margin: 0;
+    font-size: 18px;
+}
+fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+select,
+input[type="text"],
+button {
+    font: inherit;
+    color: var(--tp-text);
+    background: var(--tp-raised);
+    border: 1px solid var(--tp-line);
+    border-radius: 8px;
+    padding: 7px 10px;
+}
+select {
+    appearance: none;
+    padding-right: 30px;
+    text-overflow: ellipsis;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%238e9dac' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 4.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+}
+button {
+    cursor: pointer;
+}
+button:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+select:hover,
+input[type="text"]:hover,
+button:hover:enabled {
+    border-color: #3a5468;
+}
+:focus-visible {
+    outline: 2px solid var(--tp-accent);
+    outline-offset: 1px;
+}
+@media (max-width: 640px) {
+    /* Safari zooms in on a field with smaller text. */
+    select,
+    input[type="text"] {
+        font-size: 16px;
+    }
+}

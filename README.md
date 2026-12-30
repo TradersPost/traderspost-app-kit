@@ -7,17 +7,18 @@ right, such as live positions, profit, balances and a chart with your trades on 
 
 [![CI](https://github.com/TradersPost/traderspost-app-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/TradersPost/traderspost-app-kit/actions/workflows/ci.yml)
 
-| Package                                      | What it does                                                                   |
-| -------------------------------------------- | ------------------------------------------------------------------------------ |
-| [`@traderspost/accounts`](packages/accounts) | Keeps the positions, orders, profit and balances of one or all accounts, live  |
-| [`@traderspost/chart`](packages/chart)       | A live chart that shows them, with orders that can be dragged                  |
-| [`@traderspost/orders`](packages/orders)     | An order form without its screen, orders that are sent once, and a copier      |
-| [`@traderspost/react`](packages/react)       | A hook for live data, the account menu, the symbol search and broker logos     |
-| [`@traderspost/sign-in`](packages/sign-in)   | "Sign in to TradersPost" for a page in the browser, without a server or secret |
-| [`@traderspost/mock`](packages/mock)         | A pretend TradersPost API with invented accounts, to build against and to test |
+| Package                                      | What it does                                                                    |
+| -------------------------------------------- | ------------------------------------------------------------------------------- |
+| [`@traderspost/accounts`](packages/accounts) | Keeps the positions, orders, profit and balances of one or all accounts, live   |
+| [`@traderspost/chart`](packages/chart)       | A live chart that shows them, with orders that can be dragged                   |
+| [`@traderspost/orders`](packages/orders)     | An order form without its screen, orders that are sent once, and a copier       |
+| [`@traderspost/react`](packages/react)       | The sign-in page, the account menu, the order review, totals and more for React |
+| [`@traderspost/sign-in`](packages/sign-in)   | "Sign in to TradersPost" for a page in the browser, without a server or secret  |
+| [`@traderspost/vite`](packages/vite)         | The build of a page that has tokens in it: a content security policy and more   |
+| [`@traderspost/mock`](packages/mock)         | A pretend TradersPost API with invented accounts, to build against and to test  |
 
 They build on the [TradersPost TypeScript SDK](https://github.com/TradersPost/traderspost-typescript-sdk), which calls the API. Only `react`
-needs React, and none has pages of its own: for a whole app to start from, fork the
+needs React, and only `vite` needs Vite. For a whole app to start from, fork the
 [chart demo](https://github.com/TradersPost/traderspost-chart-demo), the
 [portfolio demo](https://github.com/TradersPost/traderspost-portfolio-demo), the
 [scalping demo](https://github.com/TradersPost/traderspost-scalping-demo) or the

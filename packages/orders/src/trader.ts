@@ -15,7 +15,7 @@ import type {
     Order,
     TradersPostClient,
 } from '@traderspost/sdk'
-import { Confirmation } from './confirmation.ts'
+import { type Asked, Confirmation } from './confirmation.ts'
 import { floorText } from './rules.ts'
 import { until } from './until.ts'
 import type {
@@ -78,7 +78,7 @@ export class Trader {
     }: {
         what: What
         preview: (id: string) => Promise<Found>
-        send: (id: string) => Promise<Sent>
+        send: (id: string, asked: Asked) => Promise<Sent>
         onSent?: ((sent: Sent) => void) | undefined
         onEnd?: (() => void) | undefined
     }): void {
@@ -92,7 +92,7 @@ export class Trader {
         this.confirmation.ask(account, {
             what,
             preview: () => preview(id),
-            send: () => send(id),
+            send: asked => send(id, asked),
             onSent,
             onEnd,
         })
@@ -389,8 +389,10 @@ export class Trader {
 
                 return found(this.#closing(wouldClose))
             },
-            send: async id => {
-                await this.#cancelExits(id, [position])
+            send: async (id, { cancelsExits }) => {
+                if (cancelsExits) {
+                    await this.#cancelExits(id, [position])
+                }
                 const { order } = accepted(
                     await this.#client.positions.close({
                         id,
@@ -420,8 +422,12 @@ export class Trader {
 
                 return found(about(wouldClose))
             },
-            send: async id => {
-                await this.#cancelExits(id, [...this.#book.positions.values()])
+            send: async (id, { cancelsExits }) => {
+                if (cancelsExits) {
+                    await this.#cancelExits(id, [
+                        ...this.#book.positions.values(),
+                    ])
+                }
                 const result = await this.#client.positions.closeAll({ id })
 
                 return sent({

@@ -99,6 +99,34 @@ export const profitText = (profit: number | null) =>
 /** An amount that can be below zero, as cash on margin is. */
 export const signedText = (amount: number | null) =>
     amount === null ? '–' : `${amount < 0 ? '−' : ''}${moneyText(amount)}`
+const withCurrency = (text: string, currency: string) =>
+    currency === 'USD' ? text : `${text} ${currency}`
+/** An amount of money, as $1,234.50 or 1,234.50 EUR. */
+export const amountIn = (amount: number, currency: string): string =>
+    withCurrency(
+        currency === 'USD'
+            ? `${amount < 0 ? '−' : ''}$${moneyText(amount)}`
+            : signedText(amount),
+        currency,
+    )
+/** What was made or lost, with its sign. A dash is one that is not known, which is not zero. */
+export const profitIn = (profit: number | null, currency: string): string =>
+    profit === null
+        ? '–'
+        : withCurrency(
+              currency === 'USD'
+                  ? `${profit < 0 ? '−' : '+'}$${moneyText(profit)}`
+                  : profitText(profit),
+              currency,
+          )
+/** A change in percent with its sign, or empty when it is not known. */
+export const signedPercent = (percent: number | null): string =>
+    percent === null
+        ? ''
+        : `${percent < 0 ? '−' : '+'}${Math.abs(percent).toFixed(2)}%`
+/** "A", "A and B" or "A, B and C". */
+export const listOf = (names: string[]): string =>
+    new Intl.ListFormat('en-GB').format(names)
 export const wayOf = (profit: number | null | undefined) =>
     !profit ? '' : profit < 0 ? 'down' : 'up'
 export const sizeOf = (order: Order) =>

@@ -9,6 +9,7 @@ export {
 export { TradingChart, type TradingChartOptions } from './chart.ts'
 export type { Draft, DraftPrice, Place } from './draft.ts'
 export type { PlacedCandles } from './drawing.ts'
+export { readLink, writeLink } from './link.ts'
 export { type Colors, DEFAULT_LOOK, type Look } from './look.ts'
 export { type Chosen, Market, TIMEFRAMES } from './market.ts'
 export { marketNow } from './market-hours.ts'

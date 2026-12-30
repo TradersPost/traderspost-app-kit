@@ -6,16 +6,17 @@ For AI coding tools and for people. Apps with real money are built on these pack
 
 An npm workspace of TypeScript packages for trading apps on TradersPost. Each is published to npm by itself, with a version of its own.
 
-|                      |                                                                                                        |
-| -------------------- | ------------------------------------------------------------------------------------------------------ |
-| `packages/accounts/` | Live positions, orders, profit and balances. Needs only the SDK                                        |
-| `packages/chart/`    | The chart and the trades on it. Needs `accounts` and Vela                                              |
-| `packages/orders/`   | The rules of an order form, and orders that are confirmed and sent once. Needs `accounts`              |
-| `packages/react/`    | A hook and small parts for React: the account menu, the symbol search, logos. Needs `accounts`         |
-| `packages/sign-in/`  | The sign-in of a page in the browser. Needs only the SDK                                               |
-| `packages/mock/`     | A pretend API. Needs none of the others                                                                |
-| `examples/`          | The smallest use of each, on the mock                                                                  |
-| `e2e/`               | Browser tests of the chart and the sign-in (Playwright). Unit tests are in the `test/` of each package |
+|                      |                                                                                                                                         |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/accounts/` | Live positions, orders, profit and balances. Needs only the SDK                                                                         |
+| `packages/chart/`    | The chart and the trades on it. Needs `accounts` and Vela                                                                               |
+| `packages/orders/`   | The rules of an order form, and orders that are confirmed and sent once. Needs `accounts`                                               |
+| `packages/react/`    | The parts most apps need, for React. Needs `accounts`, and `orders` or `chart` only for the parts in `src/orders.ts` and `src/chart.ts` |
+| `packages/sign-in/`  | The sign-in of a page in the browser. Needs only the SDK                                                                                |
+| `packages/vite/`     | A Vite plugin: the content security policy and the address of an app. Needs none of the others                                          |
+| `packages/mock/`     | A pretend API. Needs none of the others                                                                                                 |
+| `examples/`          | The smallest use of each, on the mock                                                                                                   |
+| `e2e/`               | Browser tests of the chart and the sign-in (Playwright). Unit tests are in the `test/` of each package                                  |
 
 ## Commands
 
@@ -52,12 +53,13 @@ A package uses the built files of another one: `npm run build` first when you ru
 ## Between the packages
 
 - A package uses only what the `index.ts` of another one exports. What is not exported there can change at any time.
-- `accounts` knows nothing of a chart, `chart`, `orders` and `react` nothing of each other, and `sign-in` and `mock` nothing of the others.
+- `accounts` knows nothing of a chart, `chart` and `orders` nothing of each other or of `react`, and `sign-in`, `vite` and `mock` nothing of the others.
+  What `react` has for `orders` and `chart` is only in `@traderspost/react/orders` and `@traderspost/react/chart`, so that an app without them does not need them.
 - The rules give facts, such as `{ reason: 'small', loses: 3 }`. English is only in the `text.ts` of `accounts` and `orders`, which an app can leave out.
   The messages of errors are English too.
 - The SDK, Vela and `accounts` are peer dependencies: two copies of them in one app would not recognize each other's errors and plugins.
 - No React and no CSS outside of `react`. What changes is a `Store`, and the app draws it as it likes. Colors and formats are options.
-- `react` has small parts that most apps need, and no pages. Its classes start with `tp-`, and its colors are variables.
+- `react` has what most apps need around their own page: the sign-in, the waiting, dialogs. The page itself is the app's. Its classes start with `tp-`, and its colors are variables.
 
 ## How the code is written
 

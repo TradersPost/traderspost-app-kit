@@ -49,6 +49,11 @@ SDK that changes something has a `preview…` one. Call `putBack()` when they do
 
 `TradeActions` has the rest: a + at the prices that starts an order, a menu for a position, and the lines of an order that is being written.
 
+## In the address of the page
+
+`readLink({ accounts, symbols })` gives what to chart from the address, or from the last visit, and `writeLink(chosen)` puts it there. A chart can then
+be linked, bookmarked and reloaded.
+
 ## What is in it
 
 |                              |                                                                                                      |
