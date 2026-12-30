@@ -27,12 +27,21 @@ export function followQuotes(stream: Quoting, book: AccountBook): () => void {
         }
         followed = wanted
         stop()
-        stop = stream.quotes(id, symbols, quoted => {
-            const price = priceIn(quoted)
-            if (price !== null && book.account.id === id) {
-                book.priced(quoted.symbol, price)
-            }
-        })
+        book.arePricesRefused = false
+        stop = stream.quotes(
+            id,
+            symbols,
+            quoted => {
+                const price = priceIn(quoted)
+                if (price !== null && book.account.id === id) {
+                    book.priced(quoted.symbol, price)
+                }
+            },
+            () => {
+                book.arePricesRefused = true
+                book.changed()
+            },
+        )
     })
 
     return () => {
@@ -47,6 +56,7 @@ const SYMBOLS_AT_ONCE = 50
 interface Asked {
     symbols: string[]
     onQuote: (quote: Quote) => void
+    onRefused: (() => void) | undefined
 }
 
 /**
@@ -69,11 +79,12 @@ export class SharedQuotes implements Quoting {
         account: string | undefined,
         symbols: string[],
         onQuote: (quote: Quote) => void,
+        onRefused?: () => void,
     ): () => void {
         if (this.#stream.quotesOf(account) !== undefined) {
-            return this.#stream.quotes(account, symbols, onQuote)
+            return this.#stream.quotes(account, symbols, onQuote, onRefused)
         }
-        const asked: Asked = { symbols, onQuote }
+        const asked: Asked = { symbols, onQuote, onRefused }
         this.#asked.add(asked)
         // The stream sends the last quote only to a new subscription.
         for (const symbol of symbols) {
@@ -115,8 +126,11 @@ export class SharedQuotes implements Quoting {
             if (!this.#open.has(key)) {
                 this.#open.set(
                     key,
-                    this.#stream.quotes(undefined, symbols, quote =>
-                        this.#received(quote),
+                    this.#stream.quotes(
+                        undefined,
+                        symbols,
+                        quote => this.#received(quote),
+                        () => this.#refused(symbols),
                     ),
                 )
             }
@@ -129,6 +143,14 @@ export class SharedQuotes implements Quoting {
         for (const symbol of this.#last.keys()) {
             if (!all.includes(symbol)) {
                 this.#last.delete(symbol)
+            }
+        }
+    }
+
+    #refused(refused: string[]): void {
+        for (const { symbols, onRefused } of this.#asked) {
+            if (symbols.some(symbol => refused.includes(symbol))) {
+                onRefused?.()
             }
         }
     }

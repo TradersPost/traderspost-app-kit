@@ -19,6 +19,8 @@ import type { ChartLink } from './status.ts'
 
 /** How often the newest bars are read of a broker without a stream of them. */
 const READ_AGAIN_MS = 5_000
+/** How many symbols and timeframes keep their bars, for the person who goes back to one. */
+const MOST_KEPT = 12
 
 /** What is read, or a failure when that takes longer than `wait`. Null waits as long as it takes. */
 async function inTime<T>(reading: Promise<T>, wait: number | null): Promise<T> {
@@ -40,7 +42,7 @@ async function inTime<T>(reading: Promise<T>, wait: number | null): Promise<T> {
 }
 
 export interface ChartProvider extends DataProvider {
-    /** What was read may have gaps since: a chart that is shown again starts over. */
+    /** Reads everything again. */
     forget: () => void
 }
 
@@ -68,6 +70,8 @@ export function providerOf(
     },
 ): ChartProvider {
     const histories = new Map<string, History>()
+    /** Those that nothing live goes to anymore, and that may have a gap since. */
+    const left = new Set<History>()
     let isFailed = false
     const timeframeOf = (name: string) => TIMEFRAMES[name] ?? '5m'
     const historyOf = (symbol: string, timeframe: string): History => {
@@ -83,7 +87,13 @@ export function providerOf(
                     ...asked,
                 }),
             )
+        // The one that is used comes last, and the first goes.
+        histories.delete(key)
         histories.set(key, history)
+        const [oldest] = histories.keys()
+        if (histories.size > MOST_KEPT && oldest !== undefined) {
+            histories.delete(oldest)
+        }
 
         return history
     }
@@ -96,17 +106,26 @@ export function providerOf(
         }),
         getBars: async (symbol, timeframe, range: BarRange) => {
             const history = historyOf(symbol, timeframe)
+            const isBack = left.delete(history) && history.bars.size > 0
+            const isFirst = isBack || history.bars.size === 0
+            const read = async () => {
+                if (isBack) {
+                    await history.newest()
+                }
+
+                return history.read(range)
+            }
             try {
-                const bars = await inTime(
-                    history.read(range),
-                    history.bars.size === 0 ? patience() : null,
-                )
+                const bars = await inTime(read(), isFirst ? patience() : null)
                 isFailed = false
 
                 return bars
             } catch (error) {
+                if (isBack) {
+                    left.add(history)
+                }
                 // An older page that fails leaves the chart that is there.
-                if (history.bars.size === 0) {
+                if (isFirst) {
                     isFailed = true
                     onFailure(error)
                 }
@@ -130,13 +149,22 @@ export function providerOf(
                 told(bar)
             }
             const catchUp = async () => (await history.newest()).forEach(take)
+            const leave = () => {
+                isStopped = true
+                left.add(history)
+            }
+            if (left.delete(history) && history.bars.size > 0) {
+                catchUp().catch(console.error)
+            }
             let timer: ReturnType<typeof setInterval> | undefined
             const readAgain = () => {
                 onLink('polled')
-                timer ??= setInterval(
-                    () => catchUp().catch(console.error),
-                    READ_AGAIN_MS,
-                )
+                timer ??= setInterval(() => {
+                    // Nobody looks. The first read after that brings what was missed.
+                    if (!globalThis.document?.hidden) {
+                        catchUp().catch(console.error)
+                    }
+                }, READ_AGAIN_MS)
             }
             if (
                 feed.account !== undefined &&
@@ -145,7 +173,7 @@ export function providerOf(
                 readAgain()
 
                 return () => {
-                    isStopped = true
+                    leave()
                     clearInterval(timer)
                 }
             }
@@ -171,7 +199,7 @@ export function providerOf(
             )
 
             return () => {
-                isStopped = true
+                leave()
                 stop()
                 clearInterval(timer)
             }

@@ -121,7 +121,7 @@ export class History {
             let end: number | undefined
             do {
                 const page = await this.#readPage({
-                    limit: end === undefined ? 3 : MAX_BARS,
+                    limit: end === undefined ? 3 : PAGE_BARS,
                     end,
                 })
                 missed.unshift(...page.data.map(barOf))

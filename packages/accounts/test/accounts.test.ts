@@ -4,7 +4,7 @@ import type {
     TradersPostClient,
 } from '@traderspost/sdk'
 import { expect, test } from 'vitest'
-import { accountsOf } from '../src/accounts.ts'
+import { accountsOf, openAccounts } from '../src/accounts.ts'
 import { LiveStream } from '../src/live.ts'
 
 type Can = Pick<
@@ -67,5 +67,33 @@ test('offers what a broker trades, and charts what it has bars of', async () => 
         ],
         // It has a stream, and not for this account.
         ['all bars', ['crypto'], ['TradersPost']],
+    ])
+})
+
+test('reads the accounts while the stream is asked for', async () => {
+    let opened = (_: unknown) => {}
+    const waiting = {
+        ...client,
+        streaming: {
+            open: () =>
+                new Promise(resolve => {
+                    opened = resolve
+                }),
+        },
+    } as unknown as TradersPostClient
+    const found: string[] = []
+    const opening = openAccounts(waiting, [], {
+        found: () => found.push('accounts'),
+        connected: slug => found.push(slug),
+    })
+    await expect.poll(() => found).toContain('all bars')
+    opened({
+        accounts: [{ connectionAccountId: 'all bars', channels: ['bars'] }],
+    })
+    const { accounts } = await opening
+
+    expect(accounts[2]?.feeds.map(({ label }) => label)).toEqual([
+        'all bars',
+        'TradersPost',
     ])
 })

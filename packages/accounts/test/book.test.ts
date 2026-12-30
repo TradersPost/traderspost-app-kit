@@ -170,3 +170,93 @@ test('a book without a chart follows the account alone', async () => {
 
     expect(portfolio.ticker).toBeNull()
 })
+
+/** A book whose broker answers when the test says so. */
+function readBook(options?: { history?: boolean }) {
+    const answers: Record<string, (value: unknown) => void> = {}
+    const wait = (name: string) =>
+        vi.fn(
+            () =>
+                new Promise(resolve => {
+                    answers[name] = resolve
+                }),
+        )
+    const balance = wait('balance')
+    const positions = wait('positions')
+    const orders = vi.fn(async (_: { status: string }) => ({ data: [] }))
+    const read = new AccountBook(
+        {
+            orders: { list: orders },
+            positions: { list: positions },
+            connectionAccounts: { getBrokerAccount: balance },
+        } as unknown as TradersPostClient,
+        stream,
+        stream,
+        options,
+    )
+    read.follow(ACCOUNT)
+
+    return { read, answers, balance, orders }
+}
+const WORTH = { equity: '1000', currency: 'USD', previousEquity: null }
+
+test('reads the balance together with the positions, and waits for both', async () => {
+    const { read, answers, balance } = readBook()
+    expect(balance).toHaveBeenCalledOnce()
+    answers.balance?.(WORTH)
+    await new Promise(resolve => setTimeout(resolve))
+    expect(read.balance.state).toBe('loading')
+    answers.positions?.({ data: [{ ...LONG, currentPrice: '101' }] })
+    await vi.waitFor(() => expect(read.balance.state).toBe('ready'))
+
+    // The equity has the price in it that the broker gave with the position.
+    read.priced('AAPL', 103)
+    expect(read.balance.now?.value).toBe(1020)
+})
+
+test('reads no orders that are over for an app that does not show them', () => {
+    const statusesOf = (options?: { history?: boolean }) =>
+        readBook(options).orders.mock.calls.map(([{ status }]) => status)
+
+    expect(statusesOf()).toEqual(['open', 'all'])
+    expect(statusesOf({ history: false })).toEqual(['open'])
+})
+
+test('reads the balance twice after a trade, and once after another change', () => {
+    vi.useFakeTimers()
+    const load = vi.spyOn(book.balance, 'load').mockResolvedValue()
+    book.balance.loadSoon(false)
+    vi.advanceTimersByTime(20_000)
+    expect(load).toHaveBeenCalledTimes(1)
+
+    book.balance.loadSoon()
+    vi.advanceTimersByTime(3_000)
+    // A change after a trade does not take its second read away.
+    book.balance.loadSoon(false)
+    vi.advanceTimersByTime(20_000)
+    expect(load).toHaveBeenCalledTimes(4)
+
+    book.balance.loadSoon(false)
+    vi.advanceTimersByTime(20_000)
+    expect(load).toHaveBeenCalledTimes(5)
+    vi.useRealTimers()
+})
+
+test('says when the plan allows no more live prices', () => {
+    let refuse = () => {}
+    const quoted = new AccountBook({} as TradersPostClient, stream, {
+        quotes: (_account, _symbols, _onQuote, onRefused) => {
+            refuse = onRefused ?? refuse
+
+            return () => {}
+        },
+    })
+    quoted.account = ACCOUNT
+    quoted.keepPositions([
+        LONG as Parameters<AccountBook['keepPositions']>[0][0],
+    ])
+    expect(quoted.arePricesRefused).toBe(false)
+    refuse()
+
+    expect(quoted.arePricesRefused).toBe(true)
+})
