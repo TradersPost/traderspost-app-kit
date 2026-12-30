@@ -1,5 +1,12 @@
 # @traderspost/orders
 
+## 0.6.2
+
+### Patch Changes
+
+- Updated dependencies [ecceccd]
+    - @traderspost/accounts@0.9.0
+
 ## 0.6.1
 
 ### Patch Changes

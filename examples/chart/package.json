@@ -8,8 +8,8 @@
     },
     "dependencies": {
         "@luxalgo/vela": "0.11.7",
-        "@traderspost/accounts": "^0.8.0",
-        "@traderspost/chart": "^0.6.0",
+        "@traderspost/accounts": "^0.9.0",
+        "@traderspost/chart": "^0.7.0",
         "@traderspost/mock": "^0.2.3",
         "@traderspost/sdk": "0.6.0"
     }
