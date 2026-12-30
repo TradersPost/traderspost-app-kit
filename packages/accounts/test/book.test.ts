@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { TradersPostClient } from '@traderspost/sdk'
-import { beforeEach, expect, test } from 'vitest'
+import { beforeEach, expect, test, vi } from 'vitest'
 import { AccountBook } from '../src/book.ts'
 import type { LiveStream } from '../src/live.ts'
 import { profitAt } from '../src/profit.ts'
@@ -93,6 +93,31 @@ test('the exits of an entry that never filled are gone with it', () => {
 
     book.keepOrders([{ ...entry, status: 'canceled' }])
     expect(book.orders.has('exit')).toBe(false)
+})
+
+test('reads again when an exit outlives its position, and only then', () => {
+    vi.useFakeTimers()
+    const load = vi.spyOn(book, 'load').mockResolvedValue()
+    const exit = orderWith({
+        id: 'exit',
+        status: 'held',
+        side: 'sell',
+        parentOrderId: 'entry',
+    })
+    const close = () => {
+        book.positions.set('us_equity AAPL', LONG)
+        book.keepPositions([])
+        vi.advanceTimersByTime(5_000)
+    }
+    close()
+    book.keepOrders([{ ...exit, parentOrderId: null }])
+    close()
+    expect(load).not.toHaveBeenCalled()
+
+    book.keepOrders([exit])
+    close()
+    expect(load).toHaveBeenCalledOnce()
+    vi.useRealTimers()
 })
 
 test('an exit that is changed still belongs to its entry', () => {

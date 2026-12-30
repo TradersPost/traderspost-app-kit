@@ -37,6 +37,9 @@ const known = (position: HeldPosition): Partial<Position> =>
         Object.entries(position).filter(([, value]) => value !== null),
     )
 
+/** How long a broker takes to tell what became of the exits of a position that closed. */
+const EXITS_MS = 3_000
+
 /** Over with nothing filled, and no other order in its place. */
 const isGone = (order: Order): boolean =>
     !isWorking(order) &&
@@ -65,6 +68,7 @@ export class AccountBook extends Store {
     #hasGap = false
     #asked = 0
     #lookup: ReturnType<typeof setTimeout> | undefined
+    #leftover: ReturnType<typeof setTimeout> | undefined
     /** What the stream changed while a read was on its way, which is newer than what the read brings. */
     #touched = new Set<string>()
 
@@ -85,6 +89,7 @@ export class AccountBook extends Store {
     close(): void {
         this.#asked++
         clearTimeout(this.#lookup)
+        clearTimeout(this.#leftover)
         this.#stop()
         this.#stopQuotes()
         this.balance.stop()
@@ -135,6 +140,7 @@ export class AccountBook extends Store {
         if (!isSameAccount) {
             this.#asked++
             clearTimeout(this.#lookup)
+            clearTimeout(this.#leftover)
             this.orders.clear()
             this.positions.clear()
             this.prices.clear()
@@ -360,6 +366,22 @@ export class AccountBook extends Store {
         }
     }
 
+    /** Not every broker tells that an exit that waited was changed or is over. Reads once when one seems to outlive its position. */
+    #lookForExits(): void {
+        clearTimeout(this.#leftover)
+        this.#leftover = setTimeout(() => {
+            const isLeft = this.working.some(
+                order =>
+                    order.parentOrderId !== null &&
+                    !this.isForAnother(order) &&
+                    !this.positions.has(keyOfPosition(order)),
+            )
+            if (isLeft) {
+                this.load()
+            }
+        }, EXITS_MS)
+    }
+
     /** An order as it was sent, unless the stream already told more of it. */
     sent(order: Order): void {
         for (const one of withLegs(order)) {
@@ -411,6 +433,7 @@ export class AccountBook extends Store {
             if (!read.has(key)) {
                 this.positions.delete(key)
                 this.#touched.add(key)
+                this.#lookForExits()
             }
         }
         for (const [key, position] of read) {
@@ -435,6 +458,7 @@ export class AccountBook extends Store {
         this.#touched.add(key)
         if (change.closed) {
             this.positions.delete(key)
+            this.#lookForExits()
             this.changed()
 
             return
