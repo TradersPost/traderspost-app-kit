@@ -56,6 +56,21 @@ Build and test against `@traderspost/mock`, never against a live account.
 They build on the [TradersPost TypeScript SDK](https://github.com/TradersPost/traderspost-typescript-sdk), which calls the API. Only `react`
 needs React, and only `vite` needs Vite.
 
+## The components
+
+`@traderspost/react` has what most trading apps need, ready to use and in your colors. **[See all of them, with pictures and code](docs/components.md).**
+
+|                                                                                                                  |                                                                                                                           |
+| ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| <img src="docs/components/order-form.png" alt="An order form with buy and sell, the order type, size and exits"> | <img src="docs/components/option-chain.png" alt="An option chain with the bid and ask of calls and puts for each strike"> |
+| <img src="docs/components/tap-buttons.png" alt="Large buttons to buy, sell, reverse and flatten">                | <img src="docs/components/review.png" alt="A dialog that asks before all positions are closed">                           |
+
+- **Orders:** `OrderForm`, `ReviewDialog`, `TapButtons`, `TapSwitch`, `FlattenDialog`, `OrderDialog`, `OrderEditor`, `ActionMenu`
+- **Positions and accounts:** `PositionsTable`, `OpenOrdersTable`, `PastOrdersTable`, `Table`, `BalanceStrip`, `Totals`, `PositionCard`, `AccountMenu`, `AccountLine`, `AccountName`, `AccountNames`
+- **Market:** `ChartStage`, `SymbolDialog`, `SymbolPicker`, `ChainDialog`
+- **The page:** `SignInPage`, `WaitingPage`, `TopBar`, `StatusLight`, `BrokerArc`, `Logo`, `BrokerLogo`
+- **Buttons, fields and dialogs:** `Button`, `CloseButton`, `InfoButton`, `NumberField`, `SelectField`, `Check`, `Segments`, `SideChoice`, `Dialog`, `OrderHead`, `SideBadge`, `Figures`, `Details`, `Profit`, `Status`, `Pending`
+
 > **Not trading advice.** The kit shows accounts and tells your app what a person wants to do. An order is only sent after your
 > app showed it and the person said yes, or by a tap or a copy when the person turned that on. What your app does with that is up to you: test it with the mock and a paper account first.
 

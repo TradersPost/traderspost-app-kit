@@ -63,7 +63,8 @@ A package uses the built files of another one: `npm run build` first when you ru
   `accounts`, `orders` or `chart`, without React, so that another framework can use it.
 - The styles of `react` are Tailwind with the prefix `tp:`, built into `dist/styles.css`, and `src/parts.css` with classes that start with `tp-`. All of it
   is in the layer `components`, so that an app wins. Never put two classes for the same thing on one element: which one wins is not their order in the
-  markup. Colors are variables with a fallback. A new component goes into `examples/components` too.
+  markup. Colors are variables with a fallback. A new component goes into `examples/components`,
+  `scripts/screenshots.ts` and `docs/components.md` too, and `npm run screenshots` takes the pictures again.
 
 ## How the code is written
 

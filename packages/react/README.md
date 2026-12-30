@@ -73,6 +73,8 @@ It asks to sign in, waits for the accounts, and says what went wrong with a butt
 
 ## What is in it
 
+[All components with pictures and code](https://github.com/TradersPost/traderspost-app-kit/blob/main/docs/components.md).
+
 |                                                                 |                                                                                                                                                |
 | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `startApp`                                                      | Starts an app, as above                                                                                                                        |
