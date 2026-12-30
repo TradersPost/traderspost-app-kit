@@ -40,11 +40,11 @@ class Book extends Store {
         this.orders.set(order.id ?? '', order)
         this.changed()
     }
-    hold(held: number) {
+    hold(held: number, key = KEY) {
         if (held === 0) {
-            this.positions.delete(KEY)
+            this.positions.delete(key)
         } else {
-            this.positions.set(KEY, {
+            this.positions.set(key, {
                 ...LONG,
                 side: held < 0 ? 'short' : 'long',
                 quantity: String(Math.abs(held)),
@@ -152,6 +152,27 @@ test('sends one order for a tap, and waits until the position shows it', async (
     expect(quick.whyNot('buy', '1')).toBeNull()
     expect(end()).toMatchObject({ action: 'buy', result: 'done' })
     expect(quickText(end() as QuickEnd)).toBe('Bought 2 AAPL at 101.50.')
+})
+
+test('does not read again when the broker kept a fee in coins', async () => {
+    const coin: Instrument = {
+        symbol: 'BTC-USD',
+        assetClass: 'crypto',
+        about: '',
+    }
+    book.ticker = coin
+    quick.arm(coin, 1)
+    quick.enter('buy', '0.001')
+    await wait()
+    book.keep(filled({ quantity: '0.001' }))
+    await wait()
+    expect(quick.now).not.toBeNull()
+    book.hold(0.0009982, 'crypto BTC-USD')
+    await wait()
+
+    expect(end()).toMatchObject({ action: 'buy', result: 'done' })
+    await wait(10_000)
+    expect(book.load).not.toHaveBeenCalled()
 })
 
 test('never leads to more than the person allowed', () => {

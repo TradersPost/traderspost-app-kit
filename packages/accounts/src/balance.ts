@@ -27,7 +27,7 @@ export class Balance {
     state: 'loading' | 'ready' | 'unreported' | 'failed' = 'loading'
     /** What the broker said last. */
     told: BrokerAccount | null = null
-    /** The price each position had when the balance was read, by its key. */
+    /** The live price of each position when the balance was read, by its key, or its first one after. */
     marks = new Map<string, number>()
     /** What positions made that changed or closed since the balance was read. */
     settled = 0
@@ -59,12 +59,12 @@ export class Balance {
         this.settled = 0
     }
 
-    /**
-     * `positions` is a read of the positions that goes on at the same time, and ends when they are in the book: the prices the broker gave with
-     * them are those of the balance then.
-     */
+    /** `positions` is a read of the positions that goes on at the same time, and ends when they are in the book. */
     async load(positions?: Promise<void>): Promise<void> {
-        this.timers.forEach(clearTimeout)
+        // The last read after a trade is still needed, as this one can be too early for a slow broker.
+        const last = this.#isTraded ? this.timers.at(-1) : undefined
+        this.timers.filter(timer => timer !== last).forEach(clearTimeout)
+        this.timers = last === undefined ? [] : [last]
         const mine = ++this.asked
         const { account } = this.book
         try {
@@ -81,12 +81,7 @@ export class Balance {
             this.settled = 0
             this.marks.clear()
             for (const [key, position] of this.book.positions) {
-                this.mark(
-                    key,
-                    positions !== undefined && position.currentPrice != null
-                        ? Number(position.currentPrice)
-                        : this.book.priceOf(position),
-                )
+                this.mark(key, this.#livePriceOf(position))
             }
             this.state = 'ready'
         } catch (error) {
@@ -117,6 +112,11 @@ export class Balance {
         this.#isTraded = false
     }
 
+    /** Never the price the broker gave with the position: it can be minutes late while the equity is not, or the live prices are. */
+    #livePriceOf({ symbol }: HeldPosition): number | null {
+        return this.book.prices.get(symbol) ?? null
+    }
+
     mark(key: string, price: number | null): void {
         if (price === null) {
             this.marks.delete(key)
@@ -137,19 +137,14 @@ export class Balance {
         this.#isTraded ||= isTraded
         const { account } = this.book
         const waits = this.#isTraded ? READ_AFTER_MS : READ_AFTER_MS.slice(0, 1)
-        const later: Timer[] = waits.map((wait, at) =>
+        this.timers = waits.map((wait, at) =>
             setTimeout(() => {
                 if (account === this.book.account) {
-                    // Only its own timer is over.
-                    const rest = this.timers.filter(timer => timer !== later[0])
-                    this.timers = []
-                    this.load()
-                    this.timers = rest
                     this.#isTraded &&= at + 1 < waits.length
+                    this.load()
                 }
             }, wait),
         )
-        this.timers = later
     }
 
     /** What a position adds to the equity the broker told. Nothing when that cannot be worked out: the next read has it. */
@@ -160,7 +155,7 @@ export class Balance {
         if (!this.book.account.equityHasProfit) {
             return this.book.profitOf(position) ?? 0
         }
-        const price = this.book.priceOf(position)
+        const price = this.#livePriceOf(position)
         if (price === null || position.pointValue == null) {
             return 0
         }
@@ -197,7 +192,7 @@ export class Balance {
             if (was?.quantity !== now?.quantity || was?.side !== now?.side) {
                 this.mark(
                     key,
-                    now === undefined ? null : this.book.priceOf(now),
+                    now === undefined ? null : this.#livePriceOf(now),
                 )
             }
         }
