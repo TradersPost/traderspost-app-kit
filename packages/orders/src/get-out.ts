@@ -62,6 +62,9 @@ export async function getOut(
         await book.load()
     }
 
+    // After a read that failed the book is empty, and that does not say that the account is.
+    isUnclear ||= book.read !== 'ready'
+
     return {
         positions: [...book.positions.values()],
         orders: book.working,

@@ -40,6 +40,7 @@ export type QuickAction = 'buy' | 'sell' | 'reverse' | 'flatten'
  * - `disabled`: the account is turned off in TradersPost
  * - `untold`: the broker does not tell of changes, so what is held could be old
  * - `link`: changes do not arrive right now
+ * - `reading`: what is held is not known, as it is still read or could not be read
  */
 export type NoQuick =
     | 'nothing'
@@ -50,6 +51,7 @@ export type NoQuick =
     | 'disabled'
     | 'untold'
     | 'link'
+    | 'reading'
 
 /**
  * Why a button does nothing now:
@@ -212,7 +214,11 @@ export class QuickTrader extends Store {
             return 'untold'
         }
 
-        return link === 'live' ? null : 'link'
+        if (link !== 'live') {
+            return 'link'
+        }
+
+        return this.#on.book.read === 'ready' ? null : 'reading'
     }
 
     /**
@@ -274,7 +280,8 @@ export class QuickTrader extends Store {
                 this.working.length === 0 &&
                 this.now === null &&
                 !this.isUnclear &&
-                this.#on.book.link === 'live'
+                this.#on.book.link === 'live' &&
+                this.#on.book.read === 'ready'
                 ? 'flat'
                 : null
         }
@@ -464,7 +471,7 @@ export class QuickTrader extends Store {
         const latest = () => book.orders.get(sent.id ?? '') ?? sent
         // Another account in the book has positions of its own.
         const isStopped = () => this.armed !== armed || this.isFlattening
-        const isFlat = () => !isStopped() && this.#heldIn(armed) === 0
+        const isFlat = () => !isStopped() && this.#isFlatIn(armed)
         const isRefused = () =>
             !isWorking(latest()) && !hasFilled(latest()) && !isFlat()
         const isOver = () => isStopped() || isFlat() || isRefused()
@@ -503,6 +510,11 @@ export class QuickTrader extends Store {
 
     #heldIn({ instrument }: Armed): number {
         return signed(this.#on.book.positions.get(keyOfPosition(instrument)))
+    }
+
+    /** Nothing held, and that is known: after a read that failed the book is empty. */
+    #isFlatIn(armed: Armed): boolean {
+        return this.#on.book.read === 'ready' && this.#heldIn(armed) === 0
     }
 
     #ended(
@@ -648,7 +660,16 @@ export class QuickTrader extends Store {
                 },
                 { timeout: TOLD_MS },
             )
-        const [first] = failed
+        // A stop loss that went with its take profit cannot be canceled itself, so an error only counts for an order that still works.
+        const { orders } = this.#on.book
+        const isGone = (id: string) => {
+            const order = orders.get(id)
+
+            return order !== undefined && !isWorking(order)
+        }
+        const left = () => failed.find(({ orderId }) => !isGone(orderId))
+        await this.#until(() => left() === undefined, STEP_MS)
+        const first = left()
         if (first !== undefined) {
             throw new RejectedError(first.message)
         }
@@ -677,6 +698,7 @@ export class QuickTrader extends Store {
             !isDone ||
             this.isUnclear ||
             book.link !== 'live' ||
+            book.read !== 'ready' ||
             book.account !== armed.account
         let left: unknown = null
         if (mayHaveMore() || this.#workingIn(armed).length > 0) {
@@ -697,7 +719,7 @@ export class QuickTrader extends Store {
                 end.order = await this.#close(armed)
             }
             const isFlat = () =>
-                book.account !== armed.account || this.#heldIn(armed) === 0
+                book.account !== armed.account || this.#isFlatIn(armed)
             if (!(await this.#until(isFlat, TOLD_MS))) {
                 await book.load()
             }

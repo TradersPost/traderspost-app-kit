@@ -24,6 +24,7 @@ class Book extends Store {
     account = ACCOUNT
     ticker: Instrument | null = AAPL
     link: Link | 'unsupported' = 'live'
+    read: AccountBook['read'] = 'ready'
     orders = new Map<string, Order>()
     positions = new Map<string, HeldPosition>()
     load = vi.fn(async () => {})
@@ -489,6 +490,68 @@ test('sells what is held where one order does not go through flat', async () => 
     await wait()
 
     expect(create.mock.lastCall?.[0].body.quantity).toBe('2')
+})
+
+test('a stop loss that went with its take profit is no order that could not be canceled', async () => {
+    book.hold(2)
+    book.keep(STOP)
+    const failed = { orderId: 'stop', message: 'Not accepted.' }
+    cancelAll.mockImplementation(async () => {
+        setTimeout(() => book.keep({ ...STOP, status: 'canceled' }), 100)
+
+        return {
+            failed: [failed],
+            unknownOrderIds: [],
+            notAttemptedOrderIds: [],
+            stopped: false,
+        }
+    })
+    quick.arm(AAPL, 5)
+    quick.reverse()
+    await wait(200)
+    expect(create).toHaveBeenCalledOnce()
+})
+
+test('an empty book after a read that failed is not a closed position', async () => {
+    known.mockReturnValue({
+        supportedOrderTypes: ['market'],
+        supportedShortOrderTypes: ['market'],
+        nettingAssetClasses: [],
+    })
+    close.mockResolvedValue({ order: market({ id: 'closing', side: 'sell' }) })
+    book.load.mockImplementation(async () => {
+        book.read = 'failed'
+        book.hold(0)
+    })
+    book.hold(2)
+    quick.arm(AAPL, 5)
+    quick.reverse()
+    await wait(10_000)
+    expect(create).not.toHaveBeenCalled()
+    expect(end()?.result).toBe('open')
+
+    expect(quick.whyNot('buy', '1')).toBe('reading')
+    expect(quick.whyNot('flatten')).toBeNull()
+    quick.flatten()
+    await wait(20_000)
+    expect(end()?.result).toBe('open')
+})
+
+test('does not reverse while an order could not be canceled', async () => {
+    book.hold(2)
+    book.keep(STOP)
+    cancelAll.mockResolvedValue({
+        failed: [{ orderId: 'stop', message: 'Not accepted.' }],
+        unknownOrderIds: [],
+        notAttemptedOrderIds: [],
+        stopped: false,
+    })
+    quick.arm(AAPL, 5)
+    quick.reverse()
+    await wait(2_100)
+
+    expect(create).not.toHaveBeenCalled()
+    expect(quickText(end() as QuickEnd)).toContain('Not accepted.')
 })
 
 test('gets out: the orders are canceled before the position is closed', async () => {

@@ -229,6 +229,20 @@ test('a read in between does not take the last one after a trade away', async ()
     vi.useRealTimers()
 })
 
+test('a read that is late does not bring back an order that is over', async () => {
+    const { read, answers, orders } = readBook()
+    const exit = orderWith({ id: 'exit', status: 'new' })
+    orders.mockResolvedValue({ data: [exit] as never[] })
+    read.keepOrders([{ ...exit, status: 'canceled' }])
+    read.load()
+    answers.balance?.(WORTH)
+    answers.positions?.({ data: [] })
+    await vi.waitFor(() => expect(read.read).toBe('ready'))
+    await new Promise(resolve => setTimeout(resolve))
+
+    expect(read.orders.get('exit')?.status).toBe('canceled')
+})
+
 test('says when a live price is delayed', () => {
     let quote = (_: Partial<Quote>) => {}
     const quoted = new AccountBook({} as TradersPostClient, stream, {

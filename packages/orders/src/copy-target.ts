@@ -1163,19 +1163,22 @@ export class CopyTarget {
     }
 
     async #cancelOrder(order: Order, source: Order | null): Promise<void> {
+        const isOver = () =>
+            !isWorking(this.book.orders.get(order.id ?? '') ?? order)
         try {
             await this.#on.client.orders.cancel({
                 id: idOf(this.account),
                 orderId: order.id ?? '',
             })
             this.#tell('canceled', { order, source })
-            await until(
-                this.book,
-                () => !isWorking(this.book.orders.get(order.id ?? '') ?? order),
-                FILLED_MS,
-            )
+            await until(this.book, isOver, FILLED_MS)
         } catch (error) {
-            this.#failed(error, { order, source })
+            // A stop loss that went with its take profit cannot be canceled itself.
+            if (await until(this.book, isOver, SETTLE_MS)) {
+                this.#tell('canceled', { order, source })
+            } else {
+                this.#failed(error, { order, source })
+            }
         }
     }
 
