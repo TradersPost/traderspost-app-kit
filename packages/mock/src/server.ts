@@ -62,6 +62,8 @@ export interface MockAccount extends Start {
     /** The slug of its broker: `traderspost`, `coinbase`, `alpaca`, `ts` for TradeStation, or `tradovate`. */
     broker: string
     mode: 'paper' | 'live'
+    /** What the customer calls it. The broker and the mode when it is left out. */
+    name?: string
 }
 
 /** One account at each broker, two of them with real money, as far as anything here is real. */
@@ -119,7 +121,7 @@ export async function startMock({
     )
 
     function accountOf(
-        { broker, mode, ...start }: MockAccount,
+        { broker, mode, name, ...start }: MockAccount,
         index: number,
     ): StreamedAccount {
         const info = BROKERS.find(({ slug }) => slug === broker)
@@ -133,6 +135,7 @@ export async function startMock({
             id: `00000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
             mode,
             slug: info.slug,
+            name: name ?? `${info.name} ${mode === 'live' ? 'Live' : 'Paper'}`,
             broker: new MockBroker(
                 change => streams.changed(account, change),
                 start,
@@ -352,12 +355,12 @@ class Api {
                 market: endpoint('market'),
                 trading: endpoint('trading'),
             },
-            accounts: this.#accounts.map(({ id, mode, slug }) => ({
+            accounts: this.#accounts.map(({ id, mode, slug, name }) => ({
                 connection_account_id: id,
                 mode,
                 broker_slug: slug,
                 platform_broker_slug: slug,
-                name: nameOf(slug, mode),
+                name,
                 channels: channelsOf(slug),
             })),
             limits: {
@@ -679,8 +682,6 @@ const infoOf = (wanted: string): MockBrokerInfo => {
 
     return info
 }
-const nameOf = (slug: string, mode: string) =>
-    `${infoOf(slug).name} ${mode === 'live' ? 'Live' : 'Paper'}`
 
 const brokerOf = ({ id, slug, name, orderTypes }: MockBrokerInfo) => ({
     id,
@@ -693,9 +694,9 @@ const brokerOf = ({ id, slug, name, orderTypes }: MockBrokerInfo) => ({
     asset_classes: Object.keys(orderTypes),
 })
 
-const connectionOf = ({ id, mode, slug }: StreamedAccount) => ({
+const connectionOf = ({ id, mode, slug, name }: StreamedAccount) => ({
     id,
-    name: nameOf(slug, mode),
+    name,
     mode,
     enabled: true,
     broker_account_id: `DEMO-${mode.toUpperCase()}`,

@@ -8,8 +8,8 @@ import {
     listedAs,
     Store,
 } from '@traderspost/accounts'
+import { priceText } from '@traderspost/accounts/text'
 import type { TradersPostClient } from '@traderspost/sdk'
-import { priceText } from './look.ts'
 
 const DAY = 86_400_000
 

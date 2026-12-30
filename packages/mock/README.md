@@ -34,8 +34,11 @@ const mock = await startMock({
             cash: 5_000,
             positions: [
                 { symbol: 'AAPL', quantity: 10, averageEntryPrice: 200 },
+                // Opened at the price of that day.
+                { symbol: 'MSFT', quantity: -5, daysAgo: 3 },
             ],
         },
+        { broker: 'alpaca', mode: 'paper', name: 'A second one' },
     ],
 })
 const client = createClient({ baseUrl: mock.url, token: mock.token })

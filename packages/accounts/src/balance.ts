@@ -10,6 +10,8 @@ type Timer = ReturnType<typeof setTimeout>
 
 /** What the account is worth now. What the broker does not report is null. */
 export interface Worth {
+    /** What the amounts are in, as USD. */
+    currency: string
     value: number
     day: number | null
     dayPercent: number | null
@@ -25,8 +27,6 @@ export class Balance {
     state: 'loading' | 'ready' | 'unreported' | 'failed' = 'loading'
     /** What the broker said last. */
     told: BrokerAccount | null = null
-    /** Whether the equity the broker tells has the open profit in it. */
-    isWhole = true
     /** The price each position had when the balance was read, by its key. */
     marks = new Map<string, number>()
     /** What positions made that changed or closed since the balance was read. */
@@ -50,8 +50,7 @@ export class Balance {
 
     /** Another account, of which nothing is known yet. */
     clear(): void {
-        this.asked++
-        this.timers.forEach(clearTimeout)
+        this.stop()
         this.state = 'loading'
         this.told = null
         this.marks.clear()
@@ -64,17 +63,13 @@ export class Balance {
         const mine = ++this.asked
         const { account } = this.book
         try {
-            const [told, can] = await Promise.all([
-                this.#client.connectionAccounts.getBrokerAccount({
-                    id: idOf(account),
-                }),
-                this.#client.brokers.getCapabilities({ id: account.brokerId }),
-            ])
+            const told = await this.#client.connectionAccounts.getBrokerAccount(
+                { id: idOf(account) },
+            )
             if (mine !== this.asked) {
                 return
             }
             this.told = told
-            this.isWhole = can.equityIncludesOpenPl
             this.settled = 0
             this.marks.clear()
             for (const [key, position] of this.book.positions) {
@@ -99,6 +94,18 @@ export class Balance {
             }
         }
         this.onChange()
+    }
+
+    /** The account itself could not be read. The last balance stays, and says that it is old. */
+    fail(): void {
+        this.stop()
+        this.state = 'failed'
+    }
+
+    /** Reads nothing more, and takes no answer that is on its way. */
+    stop(): void {
+        this.asked++
+        this.timers.forEach(clearTimeout)
     }
 
     mark(key: string, price: number | null): void {
@@ -135,7 +142,7 @@ export class Balance {
         if ((position.valueCurrency ?? 'USD') !== 'USD') {
             return 0
         }
-        if (!this.isWhole) {
+        if (!this.book.account.equityHasProfit) {
             return this.book.profitOf(position) ?? 0
         }
         const price = this.book.priceOf(position)
@@ -195,21 +202,16 @@ export class Balance {
             value == null ? null : Number(value)
         const value = Number(told.equity) + this.settled + this.moved
         const before = numberOf(told.previousEquity)
-        const profits = [...book.positions.values()].map(p => book.profitOf(p))
 
         return {
+            currency: told.currency,
             value,
             day: before === null ? null : value - before,
             dayPercent:
                 before !== null && before > 0
                     ? (100 * (value - before)) / before
                     : null,
-            open: profits.includes(null)
-                ? numberOf(told.unrealizedPl)
-                : profits.reduce<number>(
-                      (sum, profit) => sum + (profit ?? 0),
-                      0,
-                  ),
+            open: book.openProfit ?? numberOf(told.unrealizedPl),
             cash: numberOf(told.cash),
             buyingPower: numberOf(told.buyingPower?.stock),
         }
