@@ -1,6 +1,6 @@
 {
     "name": "@traderspost/chart",
-    "version": "0.5.0",
+    "version": "0.6.0",
     "description": "A live trading chart that shows your trades, on TradersPost and Vela",
     "keywords": [
         "traderspost",
@@ -42,12 +42,12 @@
     },
     "peerDependencies": {
         "@luxalgo/vela": "^0.11.7",
-        "@traderspost/accounts": "^0.7.0",
+        "@traderspost/accounts": "^0.8.0",
         "@traderspost/sdk": "^0.6.0"
     },
     "devDependencies": {
         "@luxalgo/vela": "0.11.7",
-        "@traderspost/accounts": "^0.7.0",
+        "@traderspost/accounts": "^0.8.0",
         "@traderspost/sdk": "0.6.0"
     }
 }
