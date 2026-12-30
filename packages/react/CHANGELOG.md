@@ -1,5 +1,14 @@
 # @traderspost/react
 
+## 0.3.2
+
+### Patch Changes
+
+- Updated dependencies [6696712]
+    - @traderspost/accounts@0.6.0
+    - @traderspost/orders@0.4.2
+    - @traderspost/chart@0.4.1
+
 ## 0.3.1
 
 ### Patch Changes
