@@ -1,4 +1,4 @@
-/* A dark page: the colors of the parts, and how plain elements look. Leave it out when your app has a look of its own. */
+/* A dark page, and a light one with `data-theme="light"` on `<html>`: the colors of the parts, and how plain elements look. Leave it out when your app has a look of its own. */
 @layer theme, base, components, utilities;
 @layer base {
     :root {
@@ -6,6 +6,7 @@
         --tp-page: #0e141a;
         --tp-raised: #151f27;
         --tp-line: #233644;
+        --tp-edge: #3a5468;
         --tp-text: #f3f6f8;
         --tp-muted: #8e9dac;
         --tp-accent: #33a5f2;
@@ -21,6 +22,32 @@
             ui-sans-serif,
             system-ui,
             sans-serif;
+    }
+    :root[data-theme="light"] {
+        color-scheme: light;
+        --tp-page: #ffffff;
+        --tp-raised: #f3f6f9;
+        --tp-line: #d5dee6;
+        --tp-edge: #9db0c0;
+        --tp-text: #16212b;
+        --tp-muted: #566776;
+        --tp-accent: #0a6cbd;
+        --tp-up: #067a67;
+        --tp-down: #c9283a;
+        --tp-wait: #f0b429;
+        --tp-wait-text: #8a5a00;
+        /* The sides of an option chain, and what is in the money there. */
+        --tp-bid: #c9283a;
+        --tp-ask: #067a67;
+        --tp-in-money: #e3edf6;
+        /* The sign-in page. */
+        --tp-glow: #c4e2fb;
+        --tp-glow-far: #eaf4fd;
+        --tp-soft: #35434f;
+        --tp-logo-ink: #16212b;
+        --tp-shadow: #1b2f4133;
+        /* Over the page, behind a dialog. */
+        --tp-behind: #16212b80;
     }
     * {
         box-sizing: border-box;
@@ -70,7 +97,7 @@
     select:hover,
     input[type="text"]:hover,
     button:hover:enabled {
-        border-color: #3a5468;
+        border-color: var(--tp-edge);
     }
     :focus-visible {
         outline: 2px solid var(--tp-accent);

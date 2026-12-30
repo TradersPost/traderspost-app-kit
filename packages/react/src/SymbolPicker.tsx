@@ -9,9 +9,16 @@ export function SymbolPicker({
     symbol,
     find,
     onPick,
+    label = 'Symbol',
+    id = 'symbol',
 }: {
     account: Account
+    /** What the box shows, or empty for one that adds a symbol to something. */
     symbol: string
+    /** What it is for, for a screen reader, and as its placeholder when it is empty. */
+    label?: string
+    /** Its own on the page, for a second one. */
+    id?: string
     /** `find` of a `SymbolSearch`. */
     find: (text: string, account: Account) => Promise<Instrument[]>
     onPick: (row: Instrument) => void
@@ -53,23 +60,23 @@ export function SymbolPicker({
 
     return (
         <div className="tp-symbols">
-            <label htmlFor="symbol" className="tp-hint">
-                Symbol
+            <label htmlFor={id} className="tp-hint">
+                {label}
             </label>
             <input
                 ref={input}
                 type="text"
-                id="symbol"
+                id={id}
                 role="combobox"
                 aria-expanded={rows !== null}
-                aria-controls="suggestions"
+                aria-controls={`${id}-suggestions`}
                 aria-autocomplete="list"
                 aria-activedescendant={
-                    rows === null ? undefined : `suggestion-${active}`
+                    rows === null ? undefined : `${id}-suggestion-${active}`
                 }
                 autoComplete="off"
                 spellCheck={false}
-                placeholder="Search symbols"
+                placeholder={symbol === '' ? label : 'Search symbols'}
                 value={typed ?? symbol}
                 onChange={({ target }) => box.type(target.value)}
                 onFocus={({ target }) => {
@@ -82,7 +89,7 @@ export function SymbolPicker({
             {rows !== null && (
                 <div
                     ref={list}
-                    id="suggestions"
+                    id={`${id}-suggestions`}
                     className="tp-symbols-list"
                     role="listbox"
                     aria-label="Symbols"
@@ -92,7 +99,7 @@ export function SymbolPicker({
                     {rows.map((row, index) => (
                         <Suggestion
                             key={`${row.symbol} ${row.assetClass}`}
-                            id={`suggestion-${index}`}
+                            id={`${id}-suggestion-${index}`}
                             row={row}
                             isActive={index === active}
                             onClick={() => pick(row)}

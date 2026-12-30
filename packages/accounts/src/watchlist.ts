@@ -7,6 +7,7 @@ import {
 } from './accounts.ts'
 import { barOf, barsOf, type ChartBar } from './bars.ts'
 import { changeOf } from './change.ts'
+import { marketNow } from './market-hours.ts'
 import { priceIn, type Quoting } from './quotes.ts'
 import { Store } from './store.ts'
 import { onStored, readStored, store } from './stored.ts'
@@ -114,10 +115,14 @@ export class Watchlist extends Store {
             return null
         }
         const last = this.#last.get(instrument.symbol)
-        const at =
-            last && priceIn(last) !== null
-                ? last.quotedAt?.getTime()
-                : undefined
+        const newest = days.at(-1)
+        const market = marketNow(
+            instrument.assetClass,
+            newest && new Date(newest.time).toISOString().slice(0, 10),
+        )
+        // A quote of the night is still about the day before.
+        const isLive = last && priceIn(last) !== null && market !== 'closed'
+        const at = isLive ? (last.quotedAt?.getTime() ?? Date.now()) : undefined
         const change = changeOf(price, at, days)
 
         return change.before === null ? null : change

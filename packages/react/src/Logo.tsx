@@ -1,4 +1,4 @@
-// The logo of TradersPost, for a dark page. It is a trademark: an app of your own has a logo of its own.
+// The logo of TradersPost, for a dark page and a light one. It is a trademark: an app of your own has a logo of its own.
 
 const ICON = [
     'M0,0v2.22c0,18.44,14.95,33.39,33.39,33.39h72.7v0H53.1v78.69l35.25-35.23l17.77-17.77 c0.6,15.21,13.11,27.36,28.47,27.36h7.11V35.61V23.58V0H0z',
@@ -27,7 +27,7 @@ export const Logo = ({
         <path fill="#0984e3" d={ICON[1]} />
         {!isIcon && (
             <>
-                <path fill="#fff" d={TRADERS} />
+                <path className="tp-brand-ink" d={TRADERS} />
                 <path fill="#34c3ff" d={POST} />
             </>
         )}

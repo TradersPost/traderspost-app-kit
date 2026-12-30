@@ -14,6 +14,7 @@ export { type Choice, choiceAt } from './choosing.ts'
 export * from './errors.ts'
 export { FillWatch } from './fills.ts'
 export { type Link, LiveStream } from './live.ts'
+export { marketNow, newYork, tradesWithStocks } from './market-hours.ts'
 export { Notice } from './notice.ts'
 export {
     exitKind,

@@ -86,6 +86,13 @@ export class PriceAlerts extends Store {
         this.#stopStored()
     }
 
+    /** Its last trade, or null while none came: an alert waits for the first one. */
+    priceOf({ symbol }: Named): number | null {
+        const last = this.#last.get(symbol)
+
+        return last === undefined ? null : priceIn(last)
+    }
+
     of(instrument: Named): PriceAlert[] {
         return this.all.filter(one => isSameInstrument(one, instrument))
     }
@@ -143,8 +150,12 @@ export class PriceAlerts extends Store {
                 this.#last.clear()
                 const stop = this.#stop
                 this.#stop = this.#quotes.quotes(account.id, symbols, quote => {
+                    const isFirst = !this.#last.has(quote.symbol)
                     this.#last.set(quote.symbol, quote)
                     this.#look(quote)
+                    if (isFirst) {
+                        this.changed()
+                    }
                 })
                 stop()
             } else {

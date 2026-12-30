@@ -1,6 +1,6 @@
 // Everything an app may use of this package. What is not here can change at any time.
 
-export { changeOf } from '@traderspost/accounts'
+export { changeOf, marketNow } from '@traderspost/accounts'
 export {
     amountText,
     capitalized,
@@ -15,7 +15,6 @@ export type { PlacedCandles } from './drawing.ts'
 export { readLink, writeLink } from './link.ts'
 export { type Colors, DEFAULT_LOOK, LIGHT_LOOK, type Look } from './look.ts'
 export { type Chosen, Market, TIMEFRAMES } from './market.ts'
-export { marketNow } from './market-hours.ts'
 export type { Stepped, TradeActions, TradeOverlay } from './overlay.ts'
 export { Quote } from './quote.ts'
 export {
