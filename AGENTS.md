@@ -1,0 +1,61 @@
+# Rules for working on this kit
+
+For AI coding tools and for people. Apps with real money are built on these packages, so read "Never break these" first.
+
+## What it is
+
+An npm workspace of TypeScript packages for trading apps on TradersPost. Each is published to npm by itself, with a version of its own.
+
+|                      |                                                                                        |
+| -------------------- | -------------------------------------------------------------------------------------- |
+| `packages/accounts/` | Live positions, orders, profit and balances. Needs only the SDK                        |
+| `packages/chart/`    | The chart and the trades on it. Needs `accounts` and Vela                              |
+| `packages/mock/`     | A pretend API. Needs none of the others                                                |
+| `examples/`          | The smallest use of each, on the mock                                                  |
+| `e2e/`               | Browser tests of the chart (Playwright). Unit tests are in the `test/` of each package |
+
+## Commands
+
+|                         |                                                                                                     |
+| ----------------------- | --------------------------------------------------------------------------------------------------- |
+| `npm run check`         | Lint, types, unit tests, and an install of the packed packages. Has to pass before a change is done |
+| `npm run test:e2e`      | The chart in a browser                                                                              |
+| `npm run test:packed`   | Installs the packages in an empty project as a customer gets them                                   |
+| `npm run example:chart` | Runs the chart on the mock                                                                          |
+| `npm run format`        | Formats the code                                                                                    |
+| `npm run changeset`     | Writes down what a change means for users. Every change of a package needs one                      |
+
+A package uses the built files of another one: `npm run build` first when you run a tool by itself.
+
+## Never break these
+
+1. **No package sends anything to a broker.** `chart` tells the app what the person did, and the app asks them and sends it. `accounts` only reads.
+2. **Nothing copies trades from one account to another,** or acts in the account of somebody else.
+3. **What can have reached a broker is never sent again by itself.** `mayHaveBeenSent` says when that is.
+4. **No polling** of orders, positions, balances or prices. They are read once, then the stream tells of changes.
+5. **A price is that of the last trade.** Not the middle, the bid or the ask.
+6. **The SDK client comes from the app.** No package makes one, reads the environment, or keeps a token.
+7. **Keep the Vela mark on the chart** and the `NOTICE` files. Its license asks for both.
+
+## Between the packages
+
+- A package uses only what the `index.ts` of another one exports. What is not exported there can change at any time.
+- `accounts` knows nothing of a chart, and `mock` nothing of the others.
+- The SDK, Vela and `accounts` are peer dependencies: two copies of them in one app would not recognize each other's errors and plugins.
+- No React, and no other framework. What changes is a `Store`, and the app draws it as it likes.
+- No CSS files. Colors and formats are options.
+
+## How the code is written
+
+- Types are strict. No `any`, no `!`: check, or throw with a message that says what is wrong.
+- Prices and quantities come as text in the API. Keep the text for what is sent, and use numbers only to draw and to estimate.
+- What a broker takes comes from its capabilities. Do not write rules for one broker.
+- Nothing runs when a package is imported, so that an app only gets what it uses.
+- A change of behavior comes with a test. When a package starts to use another endpoint, add it to the mock too.
+- What an app sees of a package is in its README. Change both together.
+
+## Where to look things up
+
+- The API: https://docs.traderspost.io
+- The SDK: `node_modules/@traderspost/sdk/README.md` and its types
+- The chart: `node_modules/@luxalgo/vela/llms.txt` and `node_modules/@luxalgo/vela/docs/`

@@ -1,0 +1,13 @@
+{
+    "name": "example-portfolio",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "start": "node portfolio.ts"
+    },
+    "dependencies": {
+        "@traderspost/accounts": "^0.1.0",
+        "@traderspost/mock": "^0.1.0",
+        "@traderspost/sdk": "0.6.0"
+    }
+}

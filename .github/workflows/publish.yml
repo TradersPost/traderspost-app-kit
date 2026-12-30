@@ -1,0 +1,47 @@
+# Publishes each package whose version is not on npm yet. Only by hand, from the Actions tab.
+# It uses the trusted publishing of npm, so no token is stored: npm has to know this repository, this file and the environment `release` as the
+# trusted publisher of each package.
+name: Publish
+
+on:
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: publish
+    cancel-in-progress: false
+
+jobs:
+    publish:
+        name: Publish to npm
+        if: github.ref == 'refs/heads/main'
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        environment: release
+        permissions:
+            contents: read
+            id-token: write
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version-file: .nvmrc
+                  registry-url: https://registry.npmjs.org
+            - run: npm ci
+            - run: npm run check
+            - name: Publish what is new
+              run: |
+                  # In this order, as the chart needs the accounts.
+                  for package in accounts chart mock; do
+                      name="@traderspost/$package"
+                      version="$(node -p "require('./packages/$package/package.json').version")"
+                      if npm view "$name@$version" version > /dev/null 2>&1; then
+                          echo "$name $version is already on npm"
+                      else
+                          npm publish "./packages/$package" --provenance --access public
+                      fi
+                  done

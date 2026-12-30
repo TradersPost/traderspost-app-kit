@@ -2,4 +2,78 @@
 
 **The logic for your trading app. You bring the design.**
 
-Open source building blocks for apps on [TradersPost](https://traderspost.io). The first packages are in the open pull request.
+Open source building blocks for apps on [TradersPost](https://traderspost.io), for any broker it supports. They do the parts that are hard to get
+right, such as live positions, profit, balances and a chart with your trades on it. You decide how it goes together and how it looks.
+
+[![CI](https://github.com/TradersPost/traderspost-app-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/TradersPost/traderspost-app-kit/actions/workflows/ci.yml)
+
+| Package                                      | What it does                                                                   |
+| -------------------------------------------- | ------------------------------------------------------------------------------ |
+| [`@traderspost/accounts`](packages/accounts) | Keeps the positions, orders, profit and balances of an account, live           |
+| [`@traderspost/chart`](packages/chart)       | A live chart that shows them, with orders that can be dragged                  |
+| [`@traderspost/mock`](packages/mock)         | A pretend TradersPost API with invented accounts, to build against and to test |
+
+They build on the [TradersPost TypeScript SDK](https://github.com/TradersPost/traderspost-typescript-sdk), which calls the API. None of them needs
+React or any other framework, and none has screens of its own: for a whole app to start from, fork the
+[chart demo](https://github.com/TradersPost/traderspost-chart-demo), which is made with them.
+
+> **Not trading advice.** The kit shows accounts and tells your app what a person wants to do. It sends no orders by itself. What your app sends to a
+> broker is up to you: test it with the mock and a paper account first.
+
+## Try it
+
+You need [Node](https://nodejs.org) 24 or newer, and no account:
+
+```bash
+git clone https://github.com/TradersPost/traderspost-app-kit.git
+cd traderspost-app-kit
+npm ci
+npm run example:portfolio   # a live portfolio in the terminal
+npm run example:chart       # a live chart in the browser
+```
+
+## The idea in a few lines
+
+```ts
+import { AccountBook, openAccounts } from '@traderspost/accounts'
+import { TradingChart } from '@traderspost/chart'
+import { createClient } from '@traderspost/sdk'
+
+const client = createClient({ tokenProvider: () => yourSignIn.token() })
+const { stream, accounts } = await openAccounts(client, scopes)
+
+// The account, live: positions, orders, profit and balance.
+const book = new AccountBook(client, stream)
+
+// The chart, with the trades of that account on it.
+const chart = new TradingChart({
+    client,
+    stream,
+    book,
+    account: accounts[0],
+    ticker: { symbol: 'AAPL', assetClass: 'us_equity', about: 'Apple' },
+})
+chart.mount(document.querySelector('#chart'))
+
+book.onChange(() => drawYourOwnList(book.positions, book.balance.now))
+```
+
+What changes is a `Store`: it has the values, and `onChange(listener)` tells of each change and gives how to stop. That fits React's
+`useSyncExternalStore`, Vue, Svelte and plain JavaScript.
+
+## Good to know
+
+- **Prices are those of the last trade,** as in TradersPost itself. A position in something that did not trade keeps the value its broker gave.
+- **Nothing is polled** that the API streams. Positions and orders are read once, and then the stream tells of changes. Only when a broker has
+  candles and no stream of them, the newest are read every 5 seconds.
+- **Versions start with 0.** Until 1.0 a new minor version can change how something is used. Its changelog says what to do.
+- **The public API is not open to everyone yet.** Until it is, use the mock. The [documentation](https://docs.traderspost.io) has the news.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md), and [SECURITY.md](SECURITY.md) for security problems.
+
+## License
+
+[Apache 2.0](LICENSE). The chart is drawn by [Vela](https://velacharts.dev) of LuxAlgo, which asks for its mark to stay on every chart: see
+[NOTICE](NOTICE).

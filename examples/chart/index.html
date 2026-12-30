@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width" />
+        <title>TradersPost chart example</title>
+        <style>
+            body {
+                display: grid;
+                grid-template-rows: auto 1fr;
+                height: 100vh;
+                margin: 0;
+                font: 14px system-ui;
+                color: #fff;
+                background: #0e141a;
+            }
+            header {
+                display: flex;
+                gap: 12px;
+                padding: 12px;
+            }
+        </style>
+    </head>
+    <body>
+        <header>
+            <strong>BTC-USD</strong>
+            <span id="price"></span>
+            <span id="profit"></span>
+        </header>
+        <div id="chart"></div>
+        <script type="module" src="./main.ts"></script>
+    </body>
+</html>

@@ -1,0 +1,9 @@
+{
+    "extends": "./tsconfig.base.json",
+    "compilerOptions": {
+        "noEmit": true,
+        "lib": ["es2026", "dom", "dom.iterable"],
+        "types": ["node", "vite/client"]
+    },
+    "include": ["packages/*/test", "examples", "e2e", "scripts", "*.ts"]
+}

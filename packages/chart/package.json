@@ -1,0 +1,49 @@
+{
+    "name": "@traderspost/chart",
+    "version": "0.1.0",
+    "description": "A live trading chart that shows your trades, on TradersPost and Vela",
+    "keywords": [
+        "traderspost",
+        "trading",
+        "chart",
+        "candlestick"
+    ],
+    "license": "Apache-2.0",
+    "type": "module",
+    "sideEffects": false,
+    "homepage": "https://github.com/TradersPost/traderspost-app-kit/tree/main/packages/chart#readme",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/TradersPost/traderspost-app-kit.git",
+        "directory": "packages/chart"
+    },
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "default": "./dist/index.js"
+        },
+        "./package.json": "./package.json"
+    },
+    "files": [
+        "dist",
+        "src",
+        "CHANGELOG.md",
+        "NOTICE"
+    ],
+    "engines": {
+        "node": ">=24"
+    },
+    "publishConfig": {
+        "access": "public"
+    },
+    "peerDependencies": {
+        "@luxalgo/vela": "^0.11.7",
+        "@traderspost/accounts": "^0.1.0",
+        "@traderspost/sdk": "^0.6.0"
+    },
+    "devDependencies": {
+        "@luxalgo/vela": "0.11.7",
+        "@traderspost/accounts": "^0.1.0",
+        "@traderspost/sdk": "0.6.0"
+    }
+}

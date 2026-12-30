@@ -1,0 +1,82 @@
+// Installs the packages in an empty project as npm would give them to a customer, and uses them there. This finds what the workspace hides:
+// a file that is not in the package, a dependency that is not declared, or types that do not resolve.
+import { execFileSync } from 'node:child_process'
+import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+
+const root = resolve(import.meta.dirname, '..')
+const PACKAGES = ['accounts', 'chart', 'mock'].map(name => `./packages/${name}`)
+const project = mkdtempSync(join(tmpdir(), 'app-kit-'))
+const run = (command: string, args: string[], cwd = project) =>
+    execFileSync(command, args, {
+        cwd,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'inherit'],
+        timeout: 120_000,
+    })
+
+try {
+    const packed = JSON.parse(
+        run(
+            'npm',
+            ['pack', '--json', '--pack-destination', project, ...PACKAGES],
+            root,
+        ),
+    ) as unknown
+    const files = (
+        Array.isArray(packed) ? packed : Object.values(packed as object)
+    ).map(({ filename }: { filename: string }) => filename)
+    writeFileSync(
+        join(project, 'package.json'),
+        JSON.stringify({ name: 'packed', private: true, type: 'module' }),
+    )
+    run('npm', [
+        'install',
+        '--no-audit',
+        '--no-fund',
+        ...files.map(name => `./${name}`),
+    ])
+    cpSync(join(root, 'examples/portfolio/portfolio.ts'), join(project, 'a.ts'))
+    writeFileSync(
+        join(project, 'types.ts'),
+        `import { Store } from '@traderspost/accounts'
+import { TIMEFRAMES, TradingChart } from '@traderspost/chart'
+import { startMock } from '@traderspost/mock'
+
+// Types that did not resolve would allow anything.
+// @ts-expect-error
+export const store: number = new Store()
+// @ts-expect-error
+export const chart: number = TradingChart
+// @ts-expect-error
+export const mock: number = startMock
+console.log(Object.keys(TIMEFRAMES).length)
+`,
+    )
+    run(join(root, 'node_modules/.bin/tsc'), [
+        '--noEmit',
+        '--strict',
+        '--skipLibCheck',
+        '--module',
+        'nodenext',
+        '--target',
+        'es2024',
+        '--lib',
+        'es2026,dom',
+        '--types',
+        'node',
+        '--typeRoots',
+        join(root, 'node_modules/@types'),
+        'types.ts',
+        'a.ts',
+    ])
+    const table = run('node', ['a.ts', '--once'])
+    if (!table.includes('AAPL') || !table.includes('BTC-USD')) {
+        throw new Error(`The portfolio has no positions:\n${table}`)
+    }
+    run('npx', ['--no-install', 'traderspost-mock', '--help'])
+    console.log(`Installed and used: ${files.join(', ')}`)
+} finally {
+    rmSync(project, { recursive: true, force: true })
+}
