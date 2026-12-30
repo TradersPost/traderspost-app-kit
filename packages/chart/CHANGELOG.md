@@ -1,5 +1,12 @@
 # @traderspost/chart
 
+## 0.4.1
+
+### Patch Changes
+
+- Updated dependencies [6696712]
+    - @traderspost/accounts@0.6.0
+
 ## 0.4.0
 
 ### Minor Changes
