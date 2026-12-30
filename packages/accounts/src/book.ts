@@ -62,6 +62,8 @@ export class AccountBook extends Store {
     balance: Balance
     /** The plan allows no more live prices: those of this account stand still. */
     arePricesRefused = false
+    /** The live price of something it holds is some minutes late, as what TradersPost sends of stocks can be. */
+    arePricesDelayed = false
     #client: TradersPostClient
     #stream: LiveStream
     #hasHistory: boolean

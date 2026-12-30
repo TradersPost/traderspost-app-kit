@@ -63,6 +63,8 @@ export const EXIT_NAMES = { profit: 'Take profit', loss: 'Stop loss' } as const
 /** Said of an account of which `arePricesRefused` is true. */
 export const PRICES_REFUSED_NOTE =
     'Prices are not live. Your plan allows no more at once'
+/** Said of an account of which `arePricesDelayed` is true. */
+export const PRICES_DELAYED_NOTE = 'Delayed prices'
 /** Why the table does not change by itself. The stream says nothing to the trader while it works. */
 export const LINK_NOTES: Record<string, string> = {
     connecting: 'Connecting to live updates',

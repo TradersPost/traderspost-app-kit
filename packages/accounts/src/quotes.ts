@@ -28,12 +28,26 @@ export function followQuotes(stream: Quoting, book: AccountBook): () => void {
         followed = wanted
         stop()
         book.arePricesRefused = false
+        book.arePricesDelayed = false
+        const delayed = new Set<string>()
         stop = stream.quotes(
             id,
             symbols,
             quoted => {
+                if (book.account.id !== id) {
+                    return
+                }
+                if (quoted.status === 'delayed') {
+                    delayed.add(quoted.symbol)
+                } else {
+                    delayed.delete(quoted.symbol)
+                }
+                if (book.arePricesDelayed !== delayed.size > 0) {
+                    book.arePricesDelayed = delayed.size > 0
+                    book.changed()
+                }
                 const price = priceIn(quoted)
-                if (price !== null && book.account.id === id) {
+                if (price !== null) {
                     book.priced(quoted.symbol, price)
                 }
             },

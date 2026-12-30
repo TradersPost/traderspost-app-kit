@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { TradersPostClient } from '@traderspost/sdk'
+import type { Quote, TradersPostClient } from '@traderspost/sdk'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { AccountBook } from '../src/book.ts'
 import type { LiveStream } from '../src/live.ts'
@@ -209,9 +209,45 @@ test('reads the balance together with the positions, and waits for both', async 
     answers.positions?.({ data: [{ ...LONG, currentPrice: '101' }] })
     await vi.waitFor(() => expect(read.balance.state).toBe('ready'))
 
-    // The equity has the price in it that the broker gave with the position.
+    // The price the broker gave with the position can be late, and then its equity is not of that price.
     read.priced('AAPL', 103)
+    expect(read.balance.now?.value).toBe(1000)
+    read.priced('AAPL', 105)
     expect(read.balance.now?.value).toBe(1020)
+})
+
+test('a read in between does not take the last one after a trade away', async () => {
+    vi.useFakeTimers()
+    const { read, balance } = readBook()
+    read.balance.loadSoon()
+    await vi.advanceTimersByTimeAsync(1_000)
+    read.load()
+    expect(balance).toHaveBeenCalledTimes(2)
+
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(balance).toHaveBeenCalledTimes(3)
+    vi.useRealTimers()
+})
+
+test('says when a live price is delayed', () => {
+    let quote = (_: Partial<Quote>) => {}
+    const quoted = new AccountBook({} as TradersPostClient, stream, {
+        quotes: (_account, _symbols, onQuote) => {
+            quote = onQuote as typeof quote
+
+            return () => {}
+        },
+    })
+    quoted.account = ACCOUNT
+    quoted.keepPositions([
+        LONG as Parameters<AccountBook['keepPositions']>[0][0],
+    ])
+    quote({ symbol: 'AAPL', status: 'delayed', last: '101' })
+    expect(quoted.arePricesDelayed).toBe(true)
+    expect(quoted.priceOf(LONG)).toBe(101)
+
+    quote({ symbol: 'AAPL', status: 'realtime', last: '101' })
+    expect(quoted.arePricesDelayed).toBe(false)
 })
 
 test('reads no orders that are over for an app that does not show them', () => {

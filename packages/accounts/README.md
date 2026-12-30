@@ -84,6 +84,6 @@ await symbols.find('es', account) // The best first, only of what the account tr
   that shows only the open ones.
 - **A plan allows only so many subscriptions.** The accounts of a `Portfolio` share one for their orders, and those whose broker streams no quotes
   share theirs. One account that is refused does not stop the others. `book.arePricesRefused` says that the prices of one stand still, for the app
-  to tell the person: `PRICES_REFUSED_NOTE` has the words.
+  to tell the person: `PRICES_REFUSED_NOTE` has the words. `book.arePricesDelayed` and `PRICES_DELAYED_NOTE` do so for prices that come late.
 - **When a send fails,** `mayHaveBeenSent(error)` says whether the broker can have got it. Do not send it again by yourself then: let the person
   look first.

@@ -118,6 +118,9 @@ const STEP_MS = 2_000
 /** How long the stream has to tell of what was done. Then it is read once. */
 const TOLD_MS = 5_000
 
+/** The part of the coins that were bought a broker can keep as its fee. */
+const MOST_COIN_FEE = 0.01
+
 const signed = (position: HeldPosition | undefined): number =>
     position === undefined
         ? 0
@@ -539,10 +542,19 @@ export class QuickTrader extends Store {
         const after =
             before +
             (filled || Number(order.quantity)) * (order.side === 'buy' ? 1 : -1)
-        const isShown = await this.#until(
-            () => isLeft() || isSame(this.#heldIn(armed), after),
-            STEP_MS,
-        )
+        const fee =
+            armed.instrument.assetClass === 'crypto' && order.side === 'buy'
+                ? Math.abs(after - before) * MOST_COIN_FEE
+                : 0
+        const isShown = await this.#until(() => {
+            const missing = after - this.#heldIn(armed)
+
+            return (
+                isLeft() ||
+                isSame(missing, 0) ||
+                (missing > 0 && missing <= fee)
+            )
+        }, STEP_MS)
         if (!isShown) {
             await book.load()
         }
