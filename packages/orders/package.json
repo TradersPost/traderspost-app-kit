@@ -1,6 +1,6 @@
 {
     "name": "@traderspost/orders",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "description": "The rules of an order form, and orders that are previewed, confirmed and sent once, on TradersPost",
     "keywords": [
         "traderspost",
