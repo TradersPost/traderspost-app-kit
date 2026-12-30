@@ -8,7 +8,7 @@ must never break. The most important: never try anything on a real account, neve
 
 ## Commands
 
-|                    |                                                                                                         |
+| Command            | What it does                                                                                            |
 | ------------------ | ------------------------------------------------------------------------------------------------------- |
 | `npm run demo`     | Runs the app on invented accounts, at http://127.0.0.1:8906. **Use this while you work**                |
 | `npm run dev`      | Runs it at the same address with the accounts of whoever signs in. For the person, not for you          |
@@ -18,7 +18,7 @@ must never break. The most important: never try anything on a real account, neve
 
 ## Where things are
 
-|                  |                                                                                               |
+| File             | What is in it                                                                                 |
 | ---------------- | --------------------------------------------------------------------------------------------- |
 | `src/app.ts`     | Everything behind the page: the account, the chart, the order form. It knows nothing of React |
 | `src/Page.tsx`   | The page                                                                                      |

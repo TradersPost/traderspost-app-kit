@@ -6,7 +6,7 @@ For AI coding tools and for people. Apps with real money are built on these pack
 
 An npm workspace of TypeScript packages for trading apps on TradersPost. Each is published to npm by itself, with a version of its own.
 
-|                        |                                                                                                                                         |
+| Folder                 | What is in it                                                                                                                           |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `packages/accounts/`   | Live positions, orders, profit and balances. Needs only the SDK                                                                         |
 | `packages/chart/`      | The chart and the trades on it. Needs `accounts` and Vela                                                                               |
@@ -21,7 +21,7 @@ An npm workspace of TypeScript packages for trading apps on TradersPost. Each is
 
 ## Commands
 
-|                         |                                                                                                                                                                           |
+| Command                 | What it does                                                                                                                                                              |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm run check`         | Lint, types, unit tests, and an install of the packed packages. Has to pass before a change is done                                                                       |
 | `npm run test:e2e`      | The chart and the sign-in in a browser                                                                                                                                    |

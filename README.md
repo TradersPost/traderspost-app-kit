@@ -74,10 +74,13 @@ needs React, and only `vite` needs Vite.
 
 `@traderspost/react` has what most trading apps need, ready to use and in your colors. **[See all of them, with pictures and code](docs/components.md).**
 
-|                                                                                                                  |                                                                                                                           |
+| Order form                                                                                                       | Option chain                                                                                                              |
 | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | <img src="docs/components/order-form.png" alt="An order form with buy and sell, the order type, size and exits"> | <img src="docs/components/option-chain.png" alt="An option chain with the bid and ask of calls and puts for each strike"> |
-| <img src="docs/components/tap-buttons.png" alt="Large buttons to buy, sell, reverse and flatten">                | <img src="docs/components/review.png" alt="A dialog that asks before all positions are closed">                           |
+
+| One-tap buttons                                                                                   | A yes before anything is sent                                                                   |
+| ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| <img src="docs/components/tap-buttons.png" alt="Large buttons to buy, sell, reverse and flatten"> | <img src="docs/components/review.png" alt="A dialog that asks before all positions are closed"> |
 
 - **Orders:** `OrderForm`, `ReviewDialog`, `TapButtons`, `TapSwitch`, `FlattenDialog`, `OrderDialog`, `OrderEditor`, `ActionMenu`
 - **Positions and accounts:** `PositionsTable`, `OpenOrdersTable`, `PastOrdersTable`, `Table`, `BalanceStrip`, `Totals`, `PositionCard`, `AccountMenu`, `AccountLine`, `AccountName`, `AccountNames`
