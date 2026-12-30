@@ -15,7 +15,8 @@ test('signs in, sends an order after a yes, and closes a position', async ({
     await page.goto('/?symbol=AAPL&asset-class=us_equity')
     await page.getByRole('button', { name: 'Sign in to TradersPost' }).click()
     await page.getByRole('link', { name: 'Allow' }).click()
-    await expect(page.locator('#status')).toHaveText('Live')
+    // The market of a stock is closed at night, and the orders are only invented.
+    await expect(page.locator('#status')).toHaveText(/^(Live|Market closed)$/)
 
     const form = page.getByRole('form', { name: 'Order form' })
     await form
