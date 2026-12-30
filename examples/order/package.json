@@ -6,9 +6,9 @@
         "start": "node order.ts"
     },
     "dependencies": {
-        "@traderspost/accounts": "^0.6.0",
+        "@traderspost/accounts": "^0.6.1",
         "@traderspost/mock": "^0.2.3",
-        "@traderspost/orders": "^0.5.0",
+        "@traderspost/orders": "^0.5.1",
         "@traderspost/sdk": "0.6.0"
     }
 }
