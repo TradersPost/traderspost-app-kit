@@ -9,9 +9,12 @@ export {
     type OrderChange,
 } from './capabilities.ts'
 export { type ContractPrices, OptionChain, type StrikeRow } from './chain.ts'
+export { changeOf } from './change.ts'
 export { type Choice, choiceAt } from './choosing.ts'
 export * from './errors.ts'
+export { FillWatch } from './fills.ts'
 export { type Link, LiveStream } from './live.ts'
+export { marketNow, newYork, tradesWithStocks } from './market-hours.ts'
 export { Notice } from './notice.ts'
 export {
     exitKind,
@@ -24,9 +27,12 @@ export {
 } from './orders.ts'
 export { patientFetch } from './patient-fetch.ts'
 export { type Holding, Portfolio, type Total } from './portfolio.ts'
+export { type PriceAlert, PriceAlerts, type Reached } from './price-alerts.ts'
 export { type Measured, profitAt } from './profit.ts'
 export { priceIn, type Quoting, SharedQuotes } from './quotes.ts'
 export { optionOf, SymbolSearch } from './search.ts'
+export { type Signal, Signals } from './signals.ts'
 export { Store } from './store.ts'
 export { SymbolBox } from './symbol-box.ts'
 export { listedAs } from './ticker.ts'
+export { Watchlist } from './watchlist.ts'

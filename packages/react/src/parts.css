@@ -115,7 +115,7 @@
     background: var(--tp-raised, #151f27);
     border: 1px solid var(--tp-line, #233644);
     border-radius: 10px;
-    box-shadow: 0 8px 24px #0008;
+    box-shadow: 0 8px 24px var(--tp-shadow, #0008);
 }
 .tp-account-menu [role="listbox"] {
     max-height: min(24em, 60dvh);
@@ -195,7 +195,7 @@
     background: var(--tp-raised, #151f27);
     border: 1px solid var(--tp-line, #233644);
     border-radius: 8px;
-    box-shadow: 0 8px 24px #0008;
+    box-shadow: 0 8px 24px var(--tp-shadow, #0008);
 }
 .tp-symbols-option {
     display: flex;
@@ -273,7 +273,7 @@
     border-radius: 24%;
     box-shadow:
         0 1px 0 #fff8 inset,
-        0 18px 36px #000a;
+        0 18px 36px var(--tp-shadow, #000a);
     filter: brightness(calc(0.7 + 0.3 * var(--near)));
     transition:
         filter 0.25s,
@@ -490,10 +490,10 @@ button:is(.tp-main, .tp-danger):hover:enabled {
     background: var(--tp-raised, #151f27);
     border: 1px solid var(--tp-line, #233644);
     border-radius: 14px;
-    box-shadow: 0 24px 64px #000a;
+    box-shadow: 0 24px 64px var(--tp-shadow, #000a);
 }
 .tp-dialog::backdrop {
-    background: #05090dc7;
+    background: var(--tp-behind, #05090dc7);
 }
 @media (prefers-reduced-motion: no-preference) {
     .tp-dialog[open] {
@@ -790,8 +790,8 @@ button:is(.tp-main, .tp-danger):hover:enabled {
     overflow: hidden;
     background: radial-gradient(
         90vw 80vh at 88% 18%,
-        #123c5e 0%,
-        #0f2233 38%,
+        var(--tp-glow, #123c5e) 0%,
+        var(--tp-glow-far, #0f2233) 38%,
         var(--tp-page, #0e141a) 72%
     );
 }
@@ -823,14 +823,14 @@ button:is(.tp-main, .tp-danger):hover:enabled {
 .tp-welcome-lead {
     font-size: 20px;
     line-height: 1.45;
-    color: #c3ced8;
+    color: var(--tp-soft, #c3ced8);
 }
 .tp-welcome-help {
     color: var(--tp-muted, #8e9dac);
     font-size: 14px;
 }
 .tp-welcome-why {
-    color: var(--tp-wait, #f0b429);
+    color: var(--tp-wait-text, #f0b429);
 }
 .tp-welcome-why:empty {
     display: none;
@@ -1140,7 +1140,7 @@ button:is(.tp-main, .tp-danger):hover:enabled {
     font-weight: 700;
 }
 .tp-chain [data-in-money] {
-    background: #1b2c39;
+    background: var(--tp-in-money, #1b2c39);
 }
 .tp-chain button {
     display: block;
@@ -1157,10 +1157,10 @@ button:is(.tp-main, .tp-danger):hover:enabled {
 }
 /* As the sides of the order form: the bid sells and the ask buys. */
 .tp-chain button[data-side="sell"] {
-    color: #ff7a86;
+    color: var(--tp-bid, #ff7a86);
 }
 .tp-chain button[data-side="buy"] {
-    color: #3fcdaf;
+    color: var(--tp-ask, #3fcdaf);
 }
 .tp-chain button:hover {
     color: #fff;
@@ -1234,4 +1234,128 @@ button:is(.tp-main, .tp-danger):hover:enabled {
 .tp-form-end {
     padding: 4px 0 16px;
     background: var(--tp-page, #0e141a);
+}
+
+.tp-brand-ink {
+    fill: var(--tp-logo-ink, #fff);
+}
+
+.tp-watchlist {
+    display: grid;
+    gap: 8px;
+    align-content: start;
+    font-variant-numeric: tabular-nums;
+}
+.tp-watchlist .tp-symbols input {
+    width: 100%;
+    font-size: 14px;
+}
+.tp-watchlist .tp-symbols input::placeholder {
+    font-weight: 400;
+    text-transform: none;
+}
+.tp-watchlist ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.tp-watchlist li {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 28px;
+    column-gap: 8px;
+    align-items: center;
+    padding: 7px 0 7px 10px;
+    border-bottom: 1px solid var(--tp-line, #233644);
+}
+.tp-watchlist li:hover,
+.tp-watchlist li[data-chosen] {
+    background: color-mix(in srgb, var(--tp-raised, #151f27) 70%, transparent);
+}
+.tp-watchlist li[data-chosen] {
+    box-shadow: inset 2px 0 0 var(--tp-accent, #33a5f2);
+}
+.tp-watchlist-what {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.tp-watchlist-about {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--tp-muted, #8e9dac);
+    font-size: 12px;
+}
+/* The whole row shows the symbol, and only the × is over it. */
+.tp-watchlist-symbol::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+.tp-watchlist-price {
+    display: grid;
+    justify-items: end;
+}
+.tp-watchlist-change {
+    font-size: 12px;
+}
+.tp-watchlist li > button {
+    position: relative;
+    z-index: 1;
+}
+.tp-watchlist-none {
+    margin: 0;
+    padding: 8px 10px;
+    color: var(--tp-muted, #8e9dac);
+}
+
+.tp-signals {
+    position: fixed;
+    inset: auto 16px 16px auto;
+    z-index: 2000;
+    display: grid;
+    gap: 8px;
+    width: min(340px, calc(100vw - 32px));
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    overflow: visible;
+}
+.tp-signal {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 28px;
+    gap: 2px 8px;
+    padding: 10px 12px;
+    color: var(--tp-text, #f3f6f8);
+    background: var(--tp-raised, #151f27);
+    border: 1px solid var(--tp-line, #233644);
+    border-left: 3px solid var(--tp-up, #089981);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px var(--tp-shadow, #0008);
+}
+.tp-signal[data-kind="alert"] {
+    border-left-color: var(--tp-wait, #f0b429);
+}
+.tp-signal p {
+    grid-column: 1;
+    margin: 0;
+    overflow-wrap: anywhere;
+    color: var(--tp-muted, #8e9dac);
+}
+.tp-signal > button:last-child {
+    grid-area: 1 / 2;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .tp-signal {
+        animation: tp-signal-in 0.2s ease-out;
+    }
+}
+@keyframes tp-signal-in {
+    from {
+        opacity: 0;
+        translate: 0 8px;
+    }
 }

@@ -43,7 +43,7 @@ export const CloseButton = ({
         size="none"
         aria-label={label}
         className={cx(
-            'tp:-my-1 tp:-mr-2 tp:ml-auto tp:size-7.5 tp:flex-none tp:self-center tp:rounded-lg tp:text-[22px]/none tp:opacity-65 tp:hover:opacity-100',
+            'tp:-my-1 tp:-mr-2 tp:ml-auto tp:size-7.5 tp:flex-none tp:self-center tp:rounded-lg tp:pb-1 tp:text-[22px]/none tp:opacity-65 tp:hover:opacity-100',
             className,
         )}
         {...rest}

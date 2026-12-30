@@ -5,9 +5,11 @@ import {
     barOf,
     barsOf,
     type ChartBar,
+    changeOf,
     type Instrument,
     isSameInstrument,
     listedAs,
+    marketNow,
     OWN_CLASSES,
     optionOf,
     priceIn,
@@ -15,8 +17,6 @@ import {
     Store,
 } from '@traderspost/accounts'
 import type { Quote, Ticker, TradersPostClient } from '@traderspost/sdk'
-import { marketNow } from './market-hours.ts'
-import { changeOf } from './quote.ts'
 
 const YEAR_MS = 365 * 86_400_000
 /** One for each day of a year and the day before it, for a market that never closes. */

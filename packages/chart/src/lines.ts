@@ -19,6 +19,8 @@ export interface Exit {
     draft?: DraftPrice
     /** The price to start an order at. */
     add?: number
+    /** The ID of a price alert. */
+    alert?: string
     /** The position to do something else with. */
     more?: HeldPosition
 }
@@ -94,6 +96,20 @@ export const profitPill = (
               text: `${profit < 0 ? '−' : '+'}${moneyText(profit)}`,
               color: profit < 0 ? 'down' : 'up',
           }
+
+/** The line of a price alert, which its × takes away. */
+export const alertLine = (
+    { id, price }: { id: string; price: number },
+    canRemove: boolean,
+    { priceText }: Look = DEFAULT_LOOK,
+): Line => ({
+    price,
+    text: `Alert ${priceText(price)}`,
+    color: 'alert',
+    isDashed: true,
+    exit: canRemove ? { alert: id } : null,
+    profit: null,
+})
 
 /**
  * A line for each price an order waits at: a stop limit order has two. `canEdit(field)` says whether it can be dragged, `exited` is the

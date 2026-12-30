@@ -30,6 +30,7 @@ import {
     placeCandles,
 } from './drawing.ts'
 import {
+    alertLine,
     type Exit,
     entryLines,
     exitLines,
@@ -92,6 +93,10 @@ export interface TradeActions {
     askDraft?: (name: DraftPrice) => void
     /** Whether an order can be started, and what offers those for a price. */
     canAdd?: () => boolean
+    /** The price alerts of the charted symbol. Call `draw()` when they change. */
+    alerts?: () => { id: string; price: number }[]
+    /** The × of an alert was clicked. */
+    onAlertExit?: (id: string) => void
     onAdd?: (price: number, at: Place) => void
 }
 
@@ -310,7 +315,17 @@ export class TradeOverlay {
     }
 
     /** What an exit button is for as it is now, or undefined when that is over. */
-    exitNow({ order, position, draft, add, more }: Exit): Exit | undefined {
+    exitNow({
+        order,
+        position,
+        draft,
+        add,
+        alert,
+        more,
+    }: Exit): Exit | undefined {
+        if (alert !== undefined) {
+            return { alert }
+        }
         if (more !== undefined) {
             const now = this.exitNow({ position: more })?.position
 
@@ -466,6 +481,8 @@ export class TradeOverlay {
                 const at = { x: event?.clientX ?? 0, y: event?.clientY ?? 0 }
                 if (now?.add !== undefined) {
                     this.#on.onAdd?.(this.stepped(now.add), at)
+                } else if (now?.alert !== undefined) {
+                    this.#on.onAlertExit?.(now.alert)
                 } else if (now?.more !== undefined) {
                     this.#on.onMore?.(now.more, at)
                 } else if (now?.draft !== undefined) {
@@ -596,6 +613,12 @@ export class TradeOverlay {
         chart.addNativeIndicator(this.#layer)
     }
 
+    /** Draws the trades in other colors from now on. */
+    setLook(look: Look): void {
+        this.#look = look
+        this.draw()
+    }
+
     toggle(isOn: boolean): void {
         this.isOn = isOn
         this.draw()
@@ -666,6 +689,9 @@ export class TradeOverlay {
                                 exited === null ? () => null : worth(exited),
                         })
                     }),
+                ...(this.isOn ? (this.#on.alerts?.() ?? []) : []).map(alert =>
+                    alertLine(alert, this.#on.onAlertExit !== undefined, look),
+                ),
                 ...(draft === null
                     ? []
                     : [

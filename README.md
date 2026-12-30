@@ -84,8 +84,9 @@ needs React, and only `vite` needs Vite.
 
 - **Orders:** `OrderForm`, `ReviewDialog`, `TapButtons`, `TapSwitch`, `FlattenDialog`, `OrderDialog`, `OrderEditor`, `ActionMenu`
 - **Positions and accounts:** `PositionsTable`, `OpenOrdersTable`, `PastOrdersTable`, `Table`, `BalanceStrip`, `Totals`, `PositionCard`, `AccountMenu`, `AccountLine`, `AccountName`, `AccountNames`
-- **Market:** `ChartStage`, `SymbolDialog`, `SymbolPicker`, `ChainDialog`
-- **The page:** `SignInPage`, `WaitingPage`, `TopBar`, `StatusLight`, `BrokerArc`, `Logo`, `BrokerLogo`
+- **Market:** `ChartStage`, `SymbolDialog`, `SymbolPicker`, `ChainDialog`, `WatchlistPanel`
+- **Alerts and sounds:** `AlertDialog`, `SignalToasts`, `SignalSettings`
+- **The page:** `SignInPage`, `WaitingPage`, `TopBar`, `StatusLight`, `BrokerArc`, `Logo`, `BrokerLogo`, `Theme`, `ThemeSwitch`
 - **Buttons, fields and dialogs:** `Button`, `CloseButton`, `InfoButton`, `NumberField`, `SelectField`, `Check`, `Segments`, `SideChoice`, `Dialog`, `OrderHead`, `SideBadge`, `Figures`, `Details`, `Profit`, `Status`, `Pending`
 
 > **Not trading advice.** The kit shows accounts and tells your app what a person wants to do. An order is only sent after your

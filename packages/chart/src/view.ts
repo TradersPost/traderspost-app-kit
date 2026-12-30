@@ -18,6 +18,18 @@ export type ChartTheme = NonNullable<
     ConstructorParameters<typeof Vela>[1]
 >['theme']
 
+/** The theme of the chart for a dark page and for a light one, in the colors of `@traderspost/react`. */
+export const DARK_THEME = createTheme({
+    base: 'dark',
+    accent: '#33a5f2',
+    colors: { background: '#0e141a' },
+})
+export const LIGHT_THEME = createTheme({
+    base: 'light',
+    accent: '#0a74ca',
+    colors: { background: '#ffffff' },
+})
+
 interface ChartViewOptions {
     client: TradersPostClient
     theme?: ChartTheme | undefined
@@ -43,10 +55,12 @@ export class ChartView {
     /** The market whose price is in the header. */
     #quoted = ''
     #tries = 0
+    #theme: NonNullable<ChartTheme>
     #assetClasses = new Map<string, TickerAssetClass>()
 
     constructor(options: ChartViewOptions) {
         this.#on = options
+        this.#theme = options.theme ?? DARK_THEME
     }
 
     /** Puts the chart in the page, and gives how to take it out again. */
@@ -107,6 +121,11 @@ export class ChartView {
         this.#chart.setMarket(next)
     }
 
+    setTheme(theme: NonNullable<ChartTheme>): void {
+        this.#theme = theme
+        this.#chart?.setTheme(theme)
+    }
+
     /** Starts over with the account's own feed. */
     retry(): void {
         this.#tries++
@@ -126,13 +145,7 @@ export class ChartView {
         const chart = new Vela(element, {
             ...first,
             live: true,
-            theme:
-                this.#on.theme ??
-                createTheme({
-                    base: 'dark',
-                    accent: '#33a5f2',
-                    colors: { background: '#0e141a' },
-                }),
+            theme: this.#theme,
         })
         chart.renderer.applyConfig({
             timeScale: {

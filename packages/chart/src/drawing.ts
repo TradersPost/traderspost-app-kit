@@ -122,7 +122,7 @@ export function drawExit(
     ctx.stroke()
     const x = left + EXIT_WIDTH / 2
     ctx.save()
-    ctx.strokeStyle = colors.text
+    ctx.strokeStyle = isPointed ? colors.text : colors.cardText
     ctx.lineWidth = 1.5
     ctx.beginPath()
     ctx.moveTo(x - 3.5, y - 3.5)
@@ -145,7 +145,7 @@ export function drawMore(
     ctx.roundRect(left, y - 9, EXIT_WIDTH, 18, 4)
     ctx.fill()
     ctx.stroke()
-    ctx.fillStyle = colors.text
+    ctx.fillStyle = isPointed ? colors.text : colors.cardText
     for (const dot of [-5, 0, 5]) {
         ctx.beginPath()
         ctx.arc(left + EXIT_WIDTH / 2 + dot, y, 1.4, 0, 2 * Math.PI)
@@ -189,7 +189,7 @@ export function drawAdd(
     ctx.fill()
     ctx.stroke()
     ctx.save()
-    ctx.strokeStyle = colors.text
+    ctx.strokeStyle = isPointed || isLine ? colors.text : colors.cardText
     ctx.lineWidth = 1.5
     ctx.beginPath()
     ctx.moveTo(x - 4, y)
@@ -422,7 +422,7 @@ export function drawCard(
     ctx.roundRect(left, top, width, height, 6)
     ctx.fill()
     ctx.stroke()
-    ctx.fillStyle = colors.text
+    ctx.fillStyle = colors.cardText
     for (const [i, row] of rows.entries()) {
         ctx.fillText(row, left + 8, top + 14 + i * 18)
     }

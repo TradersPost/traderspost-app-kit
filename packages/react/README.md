@@ -100,6 +100,10 @@ It asks to sign in, waits for the accounts, and says what went wrong with a butt
 | `Logo`, `BrokerLogo`, `BrokerArc`                               | The logo of TradersPost, that of a broker by its name, and well-known brokers on a curve                                                       |
 | `Pending`                                                       | Holds the place of a number that is on its way, so that nothing moves when it comes                                                            |
 | `BROKERS`, `logoOf`                                             | Names of brokers TradersPost connects to, and the address of a logo                                                                            |
+| `WatchlistPanel`                                                | A `Watchlist` of `accounts`: prices, the change today, and a box to add a symbol                                                               |
+| `AlertDialog`                                                   | Sets a price alert, and lists those that wait                                                                                                  |
+| `SignalToasts`, `SignalSettings`                                | What filled and which price was reached, in the corner of the page, and the switches of its sound and notifications                            |
+| `Theme`, `ThemeSwitch`                                          | Dark, light or as the device is                                                                                                                |
 
 Two parts need another package of the kit, so they are apart:
 
@@ -159,7 +163,7 @@ classes here start with `tp:` or `tp-`.
 ## Good to know
 
 - **The colors are variables,** such as `--tp-page`, `--tp-accent` and `--tp-up`: `theme.css` has them all, and a dark look for plain elements. Set them
-  again after it for your own colors, or leave it out. Without the theme the components have the same colors.
+  again after it for your own colors, or leave it out. A light page has `data-theme="light"` on `<html>`, which `Theme` sets. Without the theme the components have the same colors.
 - **The font is yours to load.** The theme asks for Inter, and takes that of the system without it.
 - **The logos come from TradersPost.** With a content security policy, allow images from `new URL(logoOf('any')).origin`.
   [`@traderspost/vite`](https://github.com/TradersPost/traderspost-app-kit/tree/main/packages/vite) does that.

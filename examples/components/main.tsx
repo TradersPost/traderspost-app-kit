@@ -6,13 +6,22 @@ import '@traderspost/react/styles.css'
 import {
     AccountBook,
     Capabilities,
+    FillWatch,
     keyOfPosition,
     OptionChain,
     openAccounts,
     Portfolio,
+    PriceAlerts,
+    Signals,
     SymbolSearch,
+    Watchlist,
 } from '@traderspost/accounts'
-import { amountText, priceOrNone } from '@traderspost/accounts/text'
+import {
+    alertSignal,
+    amountText,
+    fillSignal,
+    priceOrNone,
+} from '@traderspost/accounts/text'
 import { SymbolDetails, TradingChart } from '@traderspost/chart'
 import {
     getOut,
@@ -27,6 +36,7 @@ import {
     AccountMenu,
     AccountName,
     AccountNames,
+    AlertDialog,
     BalanceStrip,
     BrokerLogo,
     Button,
@@ -50,14 +60,19 @@ import {
     SelectField,
     SideBadge,
     SideChoice,
+    SignalSettings,
+    SignalToasts,
     SignInPage,
     Status,
     SymbolPicker,
     Table,
+    Theme,
+    ThemeSwitch,
     TopBar,
     Totals,
     useStore,
     WaitingPage,
+    WatchlistPanel,
 } from '@traderspost/react'
 import {
     ChartStage,
@@ -132,6 +147,35 @@ const actions = new PositionActions({
     capabilities,
     minMoveOf: () => 0.01,
 })
+const theme = new Theme()
+const colorChart = () => chart.setLight(theme.isLight)
+theme.onChange(colorChart)
+colorChart()
+const watchlist = new Watchlist(client, stream, {
+    start: [
+        AAPL,
+        {
+            symbol: 'NVDA',
+            assetClass: 'us_equity',
+            about: 'NVIDIA Corporation',
+        },
+        { symbol: 'BTC-USD', assetClass: 'crypto', about: 'Bitcoin' },
+    ],
+})
+watchlist.follow(accounts[0])
+const signals = new Signals()
+const alerts = new PriceAlerts(stream, {
+    onReached: reached => signals.tell(alertSignal(reached)),
+})
+alerts.follow(accounts[0])
+new FillWatch(book, (order, quantity, account) =>
+    signals.tell(fillSignal(order, quantity, account)),
+)
+chart.overlay.connect({
+    alerts: () => alerts.of(AAPL),
+    onAlertExit: id => alerts.remove(id),
+})
+alerts.onChange(() => chart.overlay.draw())
 /** Books that stay as they are, for what is shown then. */
 const loading = new AccountBook(client, stream)
 const failed = Object.assign(new AccountBook(client, stream), {
@@ -163,7 +207,7 @@ type Open =
     | { kind: 'symbol'; details: SymbolDetails }
     | { kind: 'order' | 'edit'; order: Order }
     | { kind: 'menu'; menu: Menu }
-    | { kind: 'flatten' | 'dialog' }
+    | { kind: 'flatten' | 'dialog' | 'alert' }
 
 function Page() {
     useStore(book, 250)
@@ -340,6 +384,23 @@ function Page() {
                     onPick={showSymbol}
                 />
             </Part>
+            <Part name="WatchlistPanel">
+                <WatchlistPanel
+                    watchlist={watchlist}
+                    account={account}
+                    find={(text, one) => symbols.find(text, one)}
+                    chosen={AAPL}
+                    onSymbol={showSymbol}
+                />
+            </Part>
+            <Part name="AlertDialog, SignalToasts">
+                <Button onClick={() => setOpen({ kind: 'alert' })}>
+                    Set an alert
+                </Button>
+            </Part>
+            <Part name="SignalSettings">
+                <SignalSettings signals={signals} />
+            </Part>
             <Part name="ChainDialog, SymbolDialog">
                 <div className="row">
                     <Button
@@ -418,6 +479,9 @@ function Page() {
             <Heading>The page</Heading>
             <Part name="TopBar, StatusLight" isWide>
                 <TopBar status={status} kind={kind} onSignOut={close} />
+            </Part>
+            <Part name="ThemeSwitch">
+                <ThemeSwitch theme={theme} />
             </Part>
             <Part name="Logo, BrokerLogo">
                 <div className="row">
@@ -518,6 +582,14 @@ function Page() {
                     />
                 </Dialog>
             )}
+            {open?.kind === 'alert' && (
+                <AlertDialog
+                    alerts={alerts}
+                    instrument={AAPL}
+                    price={priceNow()}
+                    onClose={close}
+                />
+            )}
             {open?.kind === 'flatten' && (
                 <FlattenDialog
                     title="Flatten this account"
@@ -532,6 +604,7 @@ function Page() {
                 />
             )}
             <ReviewDialog confirmation={trader.confirmation} />
+            <SignalToasts signals={signals} onSymbol={showSymbol} />
         </>
     )
 }

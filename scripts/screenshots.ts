@@ -28,6 +28,9 @@ const PARTS = {
     'top-bar': 'TopBar',
     logos: 'Logo',
     small: 'Profit',
+    watchlist: 'WatchlistPanel',
+    'signal-settings': 'SignalSettings',
+    theme: 'ThemeSwitch',
 }
 
 /** What is only there after a press: the file, how to open it, and what is taken then, all in one picture. */
@@ -53,6 +56,30 @@ const OPENED: Record<
         '.tp-symbols-list',
     ],
     'action-menu': [page => press(page, 'More: AAPL'), '[role=menu]'],
+    alert: [
+        async page => {
+            await press(page, 'Set an alert')
+            const dialog = page.locator('dialog[open]')
+            for (const price of ['400', '250']) {
+                await dialog.getByRole('textbox').fill(price)
+                await dialog.getByRole('button', { name: 'Set alert' }).click()
+            }
+        },
+        'dialog[open]',
+    ],
+    signals: [
+        async page => {
+            await partOf(page, 'OrderForm')
+                .getByRole('button', { name: /^Review/ })
+                .click()
+            await page
+                .locator('dialog[open]')
+                .getByRole('button', { name: /^(Buy|Send)/ })
+                .click()
+            await page.locator('.tp-signal').first().waitFor()
+        },
+        '.tp-signals',
+    ],
     review: [page => press(page, 'Close all'), 'dialog[open]'],
     flatten: [page => press(page, 'Flatten'), 'dialog[open]'],
     'option-chain': [page => press(page, 'Options'), 'dialog[open]'],
@@ -73,11 +100,13 @@ const OPENED: Record<
 
 /** Pages of their own, and how high they are. */
 const PAGES = { 'sign-in': 720, waiting: 320 }
+/** The whole page in light colors. */
+const LIGHT_HEIGHT = 900
 
 /** Without the names of the parts, and with nothing behind what is open. */
 const PLAIN = `.title { visibility: hidden; }
-#page:has(dialog[open], [role=menu]) { visibility: hidden; }
-dialog[open], [role=menu] { visibility: visible; }
+#page:has(dialog[open], [role=menu], .tp-signal) { visibility: hidden; }
+dialog[open], [role=menu], .tp-signals { visibility: visible; }
 #page:has([role=listbox]) section:not(:has([role=listbox])) { visibility: hidden; }`
 
 function openOrder(page: Page): Promise<void> {
@@ -126,6 +155,10 @@ const open = async (query: string, height: number): Promise<Page> => {
         deviceScaleFactor: 1.5,
         reducedMotion: 'reduce',
     })
+    // Without a window the browser refuses notifications, and the page would say so.
+    await page.addInitScript(() =>
+        Object.defineProperty(Notification, 'permission', { value: 'default' }),
+    )
     await page.goto(`${PAGE}/${query}`)
     await page.addStyleTag({ content: PLAIN })
 
@@ -156,5 +189,17 @@ for (const [name, height] of Object.entries(PAGES)) {
     await page.screenshot({ path: join(FOLDER, `${name}.png`) })
     await page.close()
 }
+const light = await open('', LIGHT_HEIGHT)
+await light.addStyleTag({ content: '.title { visibility: visible; }' })
+await light.locator('[data-part=ThemeSwitch]').getByText('Light').click()
+await press(light, 'Set an alert')
+await light.locator('dialog[open]').getByRole('textbox').fill('346')
+await press(light, 'Set alert')
+await press(light, 'Close the alerts')
+await partOf(light, 'ChartStage').evaluate(one =>
+    one.parentElement?.scrollIntoView(),
+)
+await settled(light)
+await light.screenshot({ path: join(FOLDER, 'light.png') })
 await browser.close()
 process.exit()

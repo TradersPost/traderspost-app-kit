@@ -2,11 +2,11 @@
 import {
     isAwayNow,
     isUnknownSymbol,
+    marketNow,
     messageOf,
     Store,
 } from '@traderspost/accounts'
 import type { Market } from './market.ts'
-import { marketNow } from './market-hours.ts'
 import type { Quote } from './quote.ts'
 
 export type ChartLink =
