@@ -1,0 +1,14 @@
+{
+    "name": "example-order",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "start": "node order.ts"
+    },
+    "dependencies": {
+        "@traderspost/accounts": "^0.1.0",
+        "@traderspost/mock": "^0.1.0",
+        "@traderspost/orders": "^0.0.0",
+        "@traderspost/sdk": "0.6.0"
+    }
+}

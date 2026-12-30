@@ -35,8 +35,8 @@ jobs:
             - run: npm run check
             - name: Publish what is new
               run: |
-                  # In this order, as the chart needs the accounts.
-                  for package in accounts chart mock; do
+                  # In this order, as the others need the accounts.
+                  for package in accounts chart orders mock; do
                       name="@traderspost/$package"
                       version="$(node -p "require('./packages/$package/package.json').version")"
                       if npm view "$name@$version" version > /dev/null 2>&1; then
