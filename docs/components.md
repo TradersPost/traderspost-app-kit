@@ -12,9 +12,9 @@ npm run example:components
 
 - **[Orders](#orders):** [`OrderForm`](#orderform), [`ReviewDialog`](#reviewdialog), [`TapButtons`](#tapbuttons), [`TapSwitch`](#tapswitch), [`FlattenDialog`](#flattendialog), [`OrderDialog`](#orderdialog), [`OrderEditor`](#ordereditor), [`ActionMenu`](#actionmenu)
 - **[Positions and accounts](#positions-and-accounts):** [`PositionsTable`](#positionstable), [`OpenOrdersTable`](#openorderstable), [`PastOrdersTable`](#pastorderstable), [`Table`](#table), [`BalanceStrip`](#balancestrip), [`Totals`](#totals), [`PositionCard`](#positioncard), [`AccountMenu`](#accountmenu), [`AccountLine`](#accountline-accountname-accountnames), [`AccountName`](#accountline-accountname-accountnames), [`AccountNames`](#accountline-accountname-accountnames)
-- **[Market](#market):** [`ChartStage`](#chartstage), [`SymbolDialog`](#symboldialog), [`SymbolPicker`](#symbolpicker), [`ChainDialog`](#chaindialog), [`WatchlistPanel`](#watchlistpanel)
+- **[Market](#market):** [`ChartStage`](#chartstage), [`ChartToolbar`](#charttoolbar-shortcutdialog), [`ShortcutDialog`](#charttoolbar-shortcutdialog), [`IndicatorDialog`](#indicatordialog), [`CompareDialog`](#comparedialog), [`ReplayBar`](#replaybar), [`ChartGridView`](#chartgridview-gridswitch), [`GridSwitch`](#chartgridview-gridswitch), [`SymbolDialog`](#symboldialog), [`SymbolPicker`](#symbolpicker), [`ChainDialog`](#chaindialog), [`WatchlistPanel`](#watchlistpanel)
 - **[Alerts and sounds](#alerts-and-sounds):** [`AlertDialog`](#alertdialog), [`SignalToasts`](#signaltoasts), [`SignalSettings`](#signalsettings)
-- **[The page](#the-page):** [`SignInPage`](#signinpage), [`WaitingPage`](#waitingpage), [`TopBar`](#topbar-statuslight), [`StatusLight`](#topbar-statuslight), [`Logo`](#logo-brokerlogo), [`BrokerLogo`](#logo-brokerlogo), [`Theme`](#theme-themeswitch), [`ThemeSwitch`](#theme-themeswitch)
+- **[The page](#the-page):** [`SignInPage`](#signinpage), [`WaitingPage`](#waitingpage), [`TopBar`](#topbar-statuslight), [`StatusLight`](#topbar-statuslight), [`Logo`](#logo-brokerlogo), [`BrokerLogo`](#logo-brokerlogo), [`Theme`](#theme-themeswitch), [`ThemeSwitch`](#theme-themeswitch), [`SettingsButton`](#settingsbutton)
 - **[Buttons, fields and dialogs](#buttons-fields-and-dialogs):** [`Button`](#button-closebutton-infobutton), [`CloseButton`](#button-closebutton-infobutton), [`InfoButton`](#button-closebutton-infobutton), [`NumberField`](#numberfield-selectfield-check), [`SelectField`](#numberfield-selectfield-check), [`Check`](#numberfield-selectfield-check), [`Segments`](#segments-sidechoice), [`SideChoice`](#segments-sidechoice), [`Dialog`](#dialog-orderhead-figures-details), [`OrderHead`](#dialog-orderhead-figures-details), [`Figures`](#dialog-orderhead-figures-details), [`Details`](#dialog-orderhead-figures-details), [`Profit`](#profit-status-sidebadge-pending), [`Status`](#profit-status-sidebadge-pending), [`SideBadge`](#profit-status-sidebadge-pending), [`Pending`](#profit-status-sidebadge-pending)
 
 What `book`, `ticket`, `trader` and the others are is in the READMEs of [`accounts`](../packages/accounts), [`orders`](../packages/orders) and
@@ -264,6 +264,78 @@ The place of a `TradingChart`, with what is wrong when it cannot be shown. `useC
 ;<ChartStage chart={chart} />
 ```
 
+### ChartToolbar, ShortcutDialog
+
+What a person can do with the chart: its type and scale, indicators, symbols to compare, replay, undo, a picture and full screen. It knows the keyboard
+shortcuts too, which `?` lists in a `ShortcutDialog`. From `@traderspost/react/chart`.
+
+<img src="components/chart-toolbar.png" width="720" alt="ChartToolbar">
+
+```tsx
+;<ChartStage
+    chart={chart}
+    toolbar={
+        <ChartToolbar
+            chart={chart}
+            find={(text, one) => symbols.find(text, one)}
+        />
+    }
+/>
+```
+
+### IndicatorDialog
+
+Adds one of over 100 indicators, and hides or removes those on the chart. `ChartToolbar` opens it. From `@traderspost/react/chart`.
+
+<img src="components/indicators.png" width="480" alt="IndicatorDialog">
+
+```tsx
+;<IndicatorDialog tools={chart.tools} onClose={close} />
+```
+
+### CompareDialog
+
+Draws other symbols on the chart, all in percent. `ChartToolbar` opens it. From `@traderspost/react/chart`.
+
+<img src="components/compare.png" width="480" alt="CompareDialog">
+
+```tsx
+;<CompareDialog
+    tools={chart.tools}
+    account={account}
+    find={(text, one) => symbols.find(text, one)}
+    onClose={close}
+/>
+```
+
+### ReplayBar
+
+Plays the past bar by bar. Your trades are not on the chart meanwhile, and nothing can be traded on it. `ChartStage` has it already. From
+`@traderspost/react/chart`.
+
+<img src="components/replay.png" width="900" alt="ReplayBar">
+
+```tsx
+;<ReplayBar replay={chart.tools.replay} />
+```
+
+### ChartGridView, GridSwitch
+
+One, two or four charts of a `ChartGrid`, which move together. A click makes one the active one, and `GridSwitch` chooses how many there are. From
+`@traderspost/react/chart`.
+
+<img src="components/chart-grid.png" width="900" alt="ChartGridView">
+
+```tsx
+;<>
+    <GridSwitch grid={grid} />
+    <ChartGridView
+        grid={grid}
+        toolbar={active => <ChartToolbar chart={active} find={find} />}
+    />
+</>
+```
+
 ### SymbolDialog
 
 A symbol: its price, bid and ask, the range of the day and the year, and what you have of it. From `@traderspost/react/chart`.
@@ -369,6 +441,7 @@ new FillWatch(book, (order, quantity, account) =>
 ### SignalSettings
 
 Turns the sound on or off, and notifications of the system for when the page is not in front. The browser asks the person before it allows those.
+One of eight voices can say "Order filled" in place of the sound: the person hears each when they choose it.
 
 <img src="components/signal-settings.png" width="480" alt="SignalSettings">
 
@@ -444,6 +517,16 @@ colorChart()
 ```
 
 <img src="components/light.png" width="820" alt="Components in the light theme">
+
+### SettingsButton
+
+Opens a dialog with the theme, the sounds and notifications, and settings of your own as its children.
+
+<img src="components/settings.png" width="480" alt="SettingsButton">
+
+```tsx
+;<SettingsButton theme={theme} signals={signals} />
+```
 
 ## Buttons, fields and dialogs
 

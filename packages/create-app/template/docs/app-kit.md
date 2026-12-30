@@ -26,6 +26,10 @@ such an app can lose real money by a mistake in it.
 | Switch between lists or views                          | `Segments`                                                                                                                             | `@traderspost/react`    |
 | Choose an account or a symbol                          | `AccountMenu`, `SymbolPicker` with a `SymbolSearch`                                                                                    | `@traderspost/react`    |
 | Show a chart with the trades on it                     | `TradingChart`, drawn by `ChartStage`                                                                                                  | `@traderspost/chart`    |
+| Indicators, chart types, comparing, replay, drawings   | `chart.tools`, drawn by `ChartToolbar` in the `toolbar` of `ChartStage`                                                                | `@traderspost/react`    |
+| Several charts side by side                            | `ChartGrid`, drawn by `ChartGridView` with a `GridSwitch`                                                                              | `@traderspost/chart`    |
+| Remember something for the person                      | `readStored`, `writeStored` and `onStored`, never the storage of the browser itself                                                    | `@traderspost/accounts` |
+| Keep what is remembered on a server                    | `setStorage(await openServerStorage({ load, save }))` before the page is drawn                                                         | `@traderspost/accounts` |
 | Let an order be dragged on the chart                   | `chart.overlay.connect({ … })`                                                                                                         | `@traderspost/chart`    |
 | Show the details of a symbol                           | `SymbolDetails` in a `SymbolDialog`                                                                                                    | `@traderspost/chart`    |
 | Pick an option                                         | `OptionChain` in a `ChainDialog`                                                                                                       | `@traderspost/accounts` |
@@ -43,7 +47,7 @@ such an app can lose real money by a mistake in it.
 | Invented accounts to build and test on                 | `startMock`                                                                                                                            | `@traderspost/mock`     |
 | Anything else of the API                               | `client`, made with `createClient`                                                                                                     | `@traderspost/sdk`      |
 
-The components for orders are in `@traderspost/react/orders`, and `ChartStage` and `SymbolDialog` in `@traderspost/react/chart`.
+The components for orders are in `@traderspost/react/orders`, and those for a chart, as `ChartStage`, `ChartToolbar` and `SymbolDialog`, in `@traderspost/react/chart`.
 
 ## How it fits together
 
@@ -54,6 +58,10 @@ The components for orders are in `@traderspost/react/orders`, and `ChartStage` a
   nothing was traded: keep the price you had.
 - Try the `feeds` of an account in their order for bars. TradersPost has its own only of `OWN_CLASSES`, so a future at a broker without market data has a
   live price and no bars.
+- Watchlists, alerts, the theme, indicators and drawings are remembered in the browser. All of it goes through one place, so one `setStorage`
+  moves it to a server. The tokens of the sign-in are not part of it, and never go there.
+- A chart that replays shows the past: trade at `chart.quote`, which stays the price of now.
+- Pine scripts need an engine under the AGPL, which binds the whole app to that license. Ask the person before you add it.
 - Words are in the `/text` of a package, as in `@traderspost/orders/text`. Use those before you write your own.
 - Colors are variables such as `--tp-accent` and `--tp-up`. Set them in your CSS. Your styles win over those of the kit.
 - Without React, use the same classes and draw what they have. Only `@traderspost/react` needs React.

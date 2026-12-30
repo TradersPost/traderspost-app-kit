@@ -59,10 +59,10 @@ export function providerOf(
         patience,
         assetClassOf,
     }: {
-        onBar: (bar: ChartBar) => void
-        onLink: (link: ChartLink) => void
+        onBar: (bar: ChartBar, symbol: string) => void
+        onLink: (link: ChartLink, symbol: string) => void
         /** The chart has no bars at all. */
-        onFailure: (error: unknown) => void
+        onFailure: (error: unknown, symbol: string) => void
         /** How long the first bars may take, or null for as long as it takes. */
         patience: () => number | null
         /** Vela hands a provider the symbol alone. */
@@ -72,7 +72,8 @@ export function providerOf(
     const histories = new Map<string, History>()
     /** Those that nothing live goes to anymore, and that may have a gap since. */
     const left = new Set<History>()
-    let isFailed = false
+    /** The symbols without any bars. */
+    const failed = new Set<string>()
     const timeframeOf = (name: string) => TIMEFRAMES[name] ?? '5m'
     const historyOf = (symbol: string, timeframe: string): History => {
         const key = `${symbol}|${timeframe}`
@@ -117,7 +118,7 @@ export function providerOf(
             }
             try {
                 const bars = await inTime(read(), isFirst ? patience() : null)
-                isFailed = false
+                failed.delete(symbol)
 
                 return bars
             } catch (error) {
@@ -126,15 +127,15 @@ export function providerOf(
                 }
                 // An older page that fails leaves the chart that is there.
                 if (isFirst) {
-                    isFailed = true
-                    onFailure(error)
+                    failed.add(symbol)
+                    onFailure(error, symbol)
                 }
                 throw error
             }
         },
         subscribe: (symbol, timeframe, onBar) => {
             // There is nothing to go on from. Trying again starts both over.
-            if (isFailed) {
+            if (failed.has(symbol)) {
                 return () => {}
             }
             const history = historyOf(symbol, timeframe)
@@ -146,7 +147,7 @@ export function providerOf(
                     return
                 }
                 onBar(bar)
-                told(bar)
+                told(bar, symbol)
             }
             const catchUp = async () => (await history.newest()).forEach(take)
             const leave = () => {
@@ -158,7 +159,7 @@ export function providerOf(
             }
             let timer: ReturnType<typeof setInterval> | undefined
             const readAgain = () => {
-                onLink('polled')
+                onLink('polled', symbol)
                 timer ??= setInterval(() => {
                     // Nobody looks. The first read after that brings what was missed.
                     if (!globalThis.document?.hidden) {
@@ -188,7 +189,7 @@ export function providerOf(
 
                         return
                     }
-                    onLink(link)
+                    onLink(link, symbol)
                     hasGap ||= link === 'lost' || link === 'elsewhere'
                     if (hasGap && link === 'live') {
                         // What happened meanwhile is only in the history.

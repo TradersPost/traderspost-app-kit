@@ -237,11 +237,14 @@ export function drawLines(
     look: Look,
     lines: Line[],
     { coords, scale, bounds, cursor }: RendererLayerArgs,
+    /** Where the names of the indicators end. */
+    legend = 0,
 ): Part[] {
     const { colors } = look
     const handles: Part[] = []
-    const top = bounds.top + 40
-    const bottom = bounds.top + bounds.height - 12
+    const top = Math.max(bounds.top + 40, legend + 12)
+    // Clear of the mark of Vela, which has to stay in sight.
+    const bottom = bounds.top + bounds.height - 48
     const placed = lines
         .map(line => ({
             ...line,

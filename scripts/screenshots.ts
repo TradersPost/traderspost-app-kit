@@ -22,6 +22,7 @@ const PARTS = {
     'position-card': 'PositionCard',
     accounts: 'AccountLine',
     chart: 'ChartStage',
+    'chart-grid': 'ChartGridView',
     buttons: 'Button',
     fields: 'NumberField',
     choices: 'Segments',
@@ -79,6 +80,42 @@ const OPENED: Record<
             await page.locator('.tp-signal').first().waitFor()
         },
         '.tp-signals',
+    ],
+    'chart-toolbar': [async () => {}, '[data-part^=ChartStage] .tp-tools'],
+    indicators: [
+        async page => {
+            await press(page, 'Indicators')
+            const dialog = page.locator('dialog[open]')
+            for (const name of [/^Exponential Moving/, /^Relative Strength/]) {
+                await dialog.getByRole('button', { name }).first().click()
+            }
+        },
+        'dialog[open]',
+    ],
+    compare: [
+        async page => {
+            await press(page, 'Compare')
+            const box = page.locator('dialog[open]').getByRole('combobox')
+            for (const symbol of ['NVDA', 'MSFT']) {
+                await box.fill(symbol)
+                await page
+                    .getByRole('option', { name: new RegExp(`^${symbol}`) })
+                    .first()
+                    .click()
+            }
+        },
+        'dialog[open]',
+    ],
+    settings: [page => press(page, 'Settings'), 'dialog[open]'],
+    replay: [
+        async page => {
+            await press(page, 'Replay')
+            await page
+                .locator('[data-part^=ChartStage] .tp-stage-chart')
+                .click({ position: { x: 600, y: 150 } })
+            await press(page, 'Next bar')
+        },
+        '[data-part^=ChartStage]',
     ],
     review: [page => press(page, 'Close all'), 'dialog[open]'],
     flatten: [page => press(page, 'Flatten'), 'dialog[open]'],

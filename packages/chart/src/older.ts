@@ -17,7 +17,7 @@ export function loadOlderOnScroll(
     })
     chart.on('viewport:changed', ({ from, to }) => {
         const isNear = first !== null && from < first + (to - from) / 2
-        if (!isNear || isAtStart || isLoading) {
+        if (!isNear || isAtStart || isLoading || chart.replay.state.active) {
             return
         }
         isLoading = true

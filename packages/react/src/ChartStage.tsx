@@ -1,9 +1,17 @@
 import { type Problem, statusText, type TradingChart } from '@traderspost/chart'
-import { useEffect, useReducer, useRef } from 'react'
+import { type ReactNode, useEffect, useReducer, useRef } from 'react'
+import { ReplayBar } from './ReplayBar.tsx'
 import { useStore } from './use-store.ts'
 
 /** The place of the chart. Vela draws in it, and React leaves it alone. It is as large as what it is in. */
-export function ChartStage({ chart }: { chart: TradingChart }) {
+export function ChartStage({
+    chart,
+    toolbar,
+}: {
+    chart: TradingChart
+    /** What is above the chart, also in full screen: a `ChartToolbar`. */
+    toolbar?: ReactNode
+}) {
     const { status } = chart
     useStore(status)
     const place = useRef<HTMLDivElement>(null)
@@ -15,15 +23,22 @@ export function ChartStage({ chart }: { chart: TradingChart }) {
 
     return (
         <div className="tp-stage">
-            <div ref={place} className="tp-stage-chart" />
-            {isLoadingOlder && (
-                <div className="tp-stage-older" role="status">
-                    Loading older bars
-                </div>
-            )}
-            {problem !== null && (
-                <ProblemText problem={problem} onRetry={() => chart.retry()} />
-            )}
+            {toolbar}
+            <div className="tp-stage-place">
+                <div ref={place} className="tp-stage-chart" />
+                {isLoadingOlder && (
+                    <div className="tp-stage-older" role="status">
+                        Loading older bars
+                    </div>
+                )}
+                <ReplayBar replay={chart.tools.replay} />
+                {problem !== null && (
+                    <ProblemText
+                        problem={problem}
+                        onRetry={() => chart.retry()}
+                    />
+                )}
+            </div>
         </div>
     )
 }

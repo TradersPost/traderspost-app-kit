@@ -16,18 +16,20 @@ const BarLogo = () => (
     </>
 )
 
-/** The top of a page: the logo, what you put in it, how it stands, and the way out. */
+/** The top of a page: the logo, what you put in it, how it stands, `end` as a `SettingsButton`, and the way out. */
 export const TopBar = ({
     children,
     logo = <BarLogo />,
     status,
     kind,
+    end,
     onSignOut,
 }: {
     children?: ReactNode
     logo?: ReactNode
     status: string
     kind: string
+    end?: ReactNode
     onSignOut: () => void
 }) => (
     <header className="tp-bar">
@@ -35,6 +37,7 @@ export const TopBar = ({
         {children}
         <div className="tp-bar-end">
             <StatusLight text={status} kind={kind} />
+            {end}
             <button type="button" className="tp-link" onClick={onSignOut}>
                 Sign out
             </button>

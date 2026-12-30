@@ -1,7 +1,12 @@
-import type { Signal, Signals } from '@traderspost/accounts'
+import {
+    type Signal,
+    type Signals,
+    VOICES,
+    type Voice,
+} from '@traderspost/accounts'
 import { useLayoutEffect, useRef } from 'react'
 import { Button, CloseButton } from './Button.tsx'
-import { Check } from './Field.tsx'
+import { Check, SelectField } from './Field.tsx'
 import { useStore } from './use-store.ts'
 
 /** What `Signals` tell, in the corner of the page and over everything: an order that filled, or a price that was reached. Put it there once. */
@@ -64,7 +69,7 @@ export function SignalToasts({
     )
 }
 
-/** Turns the sound and the notifications of the system on and off. */
+/** Turns the sound and the notifications of the system on and off, and lets the person choose a voice, which is heard at once. */
 export function SignalSettings({ signals }: { signals: Signals }) {
     useStore(signals)
 
@@ -85,6 +90,20 @@ export function SignalSettings({ signals }: { signals: Signals }) {
                 disabled={!signals.canNotify}
                 onChange={({ target }) =>
                     signals.setNotifications(target.checked)
+                }
+            />
+            <SelectField
+                label="Voice that says “Order filled”"
+                options={[
+                    ['', 'None'],
+                    ...VOICES.map(
+                        ({ id, name, about }) =>
+                            [id, `${name} (${about})`] as [string, string],
+                    ),
+                ]}
+                value={signals.voice ?? ''}
+                onChange={({ target }) =>
+                    signals.setVoice((target.value || null) as Voice | null)
                 }
             />
         </div>

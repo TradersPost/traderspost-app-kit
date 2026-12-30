@@ -1,10 +1,16 @@
 // What is charted, in the address of the page: a chart can be linked, bookmarked and reloaded. Without a link it is that of the last visit.
 
-import type { Account, Instrument, SymbolSearch } from '@traderspost/accounts'
+import {
+    type Account,
+    type Instrument,
+    readStored,
+    type SymbolSearch,
+    writeStored,
+} from '@traderspost/accounts'
 import type { TickerAssetClass } from '@traderspost/sdk'
 import { type Chosen, TIMEFRAMES } from './market.ts'
 
-const LAST_CHART = 'last-chart'
+const LAST_CHART = 'traderspost-last-chart'
 
 /** What the link asks for, as far as the customer has it. */
 export async function readLink({
@@ -17,8 +23,9 @@ export async function readLink({
     /** The one of `TIMEFRAMES` to start with. */
     timeframe?: string
 }): Promise<Chosen> {
+    const last = readStored(LAST_CHART)
     const asked = new URLSearchParams(
-        location.search || (localStorage.getItem(LAST_CHART) ?? ''),
+        location.search || (typeof last === 'string' ? last : ''),
     )
     const account =
         accounts.find(({ key }) => key === asked.get('account')) ?? accounts[0]
@@ -79,5 +86,5 @@ export function writeLink({
         hours: isExtended ? 'extended' : 'regular',
     }).toString()
     history.replaceState(null, '', `?${link}`)
-    localStorage.setItem(LAST_CHART, link)
+    writeStored(LAST_CHART, link)
 }

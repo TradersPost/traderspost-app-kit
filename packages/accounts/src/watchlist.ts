@@ -10,7 +10,7 @@ import { changeOf } from './change.ts'
 import { marketNow } from './market-hours.ts'
 import { priceIn, type Quoting } from './quotes.ts'
 import { Store } from './store.ts'
-import { onStored, readStored, store } from './stored.ts'
+import { onStored, readStored, writeStored } from './stored.ts'
 
 type Named = Pick<Instrument, 'symbol' | 'assetClass'>
 
@@ -29,7 +29,7 @@ const isInstrument = (one: unknown): one is Instrument =>
     'assetClass' in one &&
     typeof one.assetClass === 'string'
 
-/** The symbols somebody keeps an eye on, with the price of each as it moves and its change today. They are kept in this browser. */
+/** The symbols somebody keeps an eye on, with the price of each as it moves and its change today. They are kept in this browser, or where `setStorage` says. */
 export class Watchlist extends Store {
     symbols: Instrument[]
     #client: TradersPostClient
@@ -60,7 +60,7 @@ export class Watchlist extends Store {
         this.#key = key
         this.symbols = this.#kept() ?? start
         this.#stopStored = onStored(key, () => {
-            this.symbols = this.#kept() ?? []
+            this.symbols = this.#kept() ?? start
             this.#update()
         })
     }
@@ -143,7 +143,7 @@ export class Watchlist extends Store {
 
     #set(symbols: Instrument[]): void {
         this.symbols = symbols
-        store(this.#key, symbols)
+        writeStored(this.#key, symbols)
         this.#update()
     }
 

@@ -11,7 +11,11 @@ import {
     TopBar,
     useStore,
 } from '@traderspost/react'
-import { ChartStage, useChartStatus } from '@traderspost/react/chart'
+import {
+    ChartStage,
+    ChartToolbar,
+    useChartStatus,
+} from '@traderspost/react/chart'
 import { OrderForm, ReviewDialog } from '@traderspost/react/orders'
 import type { ReactNode } from 'react'
 import { type App, symbols } from './app.ts'
@@ -58,7 +62,15 @@ export function Page({ app, logo }: { app: App; logo: ReactNode }) {
                     />
                 )}
             </TopBar>
-            <ChartStage chart={chart} />
+            <ChartStage
+                chart={chart}
+                toolbar={
+                    <ChartToolbar
+                        chart={chart}
+                        find={(text, one) => symbols.find(text, one)}
+                    />
+                }
+            />
             <aside className="trade">
                 <OrderForm ticket={ticket} book={book} />
             </aside>

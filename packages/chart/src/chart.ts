@@ -11,9 +11,10 @@ import { type Chosen, Market } from './market.ts'
 import { TradeOverlay } from './overlay.ts'
 import { Quote } from './quote.ts'
 import { ChartStatus } from './status.ts'
+import { ChartTools, type ChartToolsOptions } from './tools.ts'
 import { type ChartTheme, ChartView, DARK_THEME, LIGHT_THEME } from './view.ts'
 
-export interface TradingChartOptions {
+export interface TradingChartOptions extends ChartToolsOptions {
     client: TradersPostClient
     stream: LiveStream
     /** The orders and positions that are drawn. The chart has it follow the account that is charted. */
@@ -36,6 +37,8 @@ export class TradingChart {
     readonly status = new ChartStatus()
     readonly book: AccountBook
     readonly overlay: TradeOverlay
+    /** Its indicators, its looks, and replaying the past. */
+    readonly tools: ChartTools
     #view: ChartView
 
     constructor({
@@ -48,6 +51,7 @@ export class TradingChart {
         isExtended = false,
         look,
         theme,
+        ...rest
     }: TradingChartOptions) {
         this.book = book
         this.market = new Market({ account, ticker, timeframe, isExtended })
@@ -58,6 +62,14 @@ export class TradingChart {
             quote: this.quote,
             look,
         })
+        this.tools = new ChartTools({
+            ...rest,
+            market: this.market,
+            nameOf: one => this.#view.nameOf(one),
+        })
+        this.tools.replay.onChange(() =>
+            this.overlay.showPast(this.tools.replay.state !== 'off'),
+        )
         this.#view = new ChartView({
             client,
             stream,
@@ -65,7 +77,12 @@ export class TradingChart {
             market: this.market,
             quote: this.quote,
             status: this.status,
-            onCreated: chart => this.overlay.addTo(chart),
+            onCreated: chart => {
+                this.tools.addTo(chart)
+                this.overlay.addTo(chart)
+            },
+            onLeave: () => this.tools.leave(),
+            onShown: () => this.tools.follow(),
             // A price of the symbol before means nothing here.
             onSwitch: () => this.overlay.untap(),
         })

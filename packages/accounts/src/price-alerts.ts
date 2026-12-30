@@ -2,7 +2,7 @@ import type { Quote } from '@traderspost/sdk'
 import { type Account, type Instrument, isSameInstrument } from './accounts.ts'
 import { priceIn, type Quoting } from './quotes.ts'
 import { Store } from './store.ts'
-import { onStored, readStored, store } from './stored.ts'
+import { onStored, readStored, writeStored } from './stored.ts'
 
 type Named = Pick<Instrument, 'symbol' | 'assetClass'>
 
@@ -134,7 +134,7 @@ export class PriceAlerts extends Store {
 
     #set(all: PriceAlert[]): void {
         this.all = all
-        store(this.#key, all)
+        writeStored(this.#key, all)
         this.#update()
     }
 

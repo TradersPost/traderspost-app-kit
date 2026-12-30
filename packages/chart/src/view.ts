@@ -1,7 +1,14 @@
 // The chart itself: Vela with the bars of what is in `market`, another feed when the first one fails, and the tries after that.
 import { createTheme, Vela } from '@luxalgo/vela'
-import { isAwayNow, type LiveStream, PAGE_BARS } from '@traderspost/accounts'
+import {
+    type Feed,
+    isAwayNow,
+    type LiveStream,
+    OWN_CLASSES,
+    PAGE_BARS,
+} from '@traderspost/accounts'
 import type { TickerAssetClass, TradersPostClient } from '@traderspost/sdk'
+import type { Compared } from './chart-kept.ts'
 import type { Market } from './market.ts'
 import { loadOlderOnScroll } from './older.ts'
 import { type ChartProvider, providerOf } from './provider.ts'
@@ -39,6 +46,10 @@ interface ChartViewOptions {
     status: ChartStatus
     /** The chart is there, once: what draws on it can be added. */
     onCreated: (chart: Vela) => void
+    /** The chart is about to go. */
+    onLeave: () => void
+    /** Another market is charted from now on. */
+    onShown: () => void
     /** Something else is about to be charted. */
     onSwitch: () => void
 }
@@ -57,6 +68,7 @@ export class ChartView {
     #tries = 0
     #theme: NonNullable<ChartTheme>
     #assetClasses = new Map<string, TickerAssetClass>()
+    #stopKeeping = () => {}
 
     constructor(options: ChartViewOptions) {
         this.#on = options
@@ -70,6 +82,8 @@ export class ChartView {
 
         return () => {
             this.#element = null
+            this.#on.onLeave()
+            this.#stopKeeping()
             this.#chart?.destroy()
             this.#chart = null
             this.#providers.clear()
@@ -85,13 +99,7 @@ export class ChartView {
             return
         }
         const { account, feed, ticker, timeframe } = market
-        const session =
-            ticker.assetClass === 'us_equity' && market.isExtended
-                ? 'extended'
-                : 'regular'
-        this.#assetClasses.set(ticker.symbol, ticker.assetClass)
-        // Vela keeps the bars it has by provider and symbol, and knows nothing of stock hours.
-        const provider = `${feed.name}${session === 'extended' ? 'extended' : ''}`
+        const provider = this.#providerOf(feed, ticker)
         const instrument = [feed.name, ticker.symbol, ticker.assetClass].join()
         const wanted = [provider, instrument, timeframe].join()
         // Two accounts can have the same feed.
@@ -113,12 +121,52 @@ export class ChartView {
         }
         this.#chart ??= this.#create(this.#element, next)
         this.#older.reset()
-        if (!this.#providers.has(provider)) {
-            const data = this.#provider(provider, session)
-            this.#providers.set(provider, data)
-            this.#chart.data.registerProvider(provider, data)
-        }
+        this.#register(provider, feed, ticker)
         this.#chart.setMarket(next)
+        this.#on.onShown()
+    }
+
+    /** Vela keeps the bars it has by provider and symbol, and knows nothing of stock hours: those have a provider of their own. */
+    #providerOf(feed: Feed, ticker: Compared): string {
+        return `${feed.name}${this.#sessionOf(ticker) === 'extended' ? 'extended' : ''}`
+    }
+
+    #sessionOf({ assetClass }: Compared): 'regular' | 'extended' {
+        return assetClass === 'us_equity' && this.#on.market.isExtended
+            ? 'extended'
+            : 'regular'
+    }
+
+    #register(name: string, feed: Feed, ticker: Compared): void {
+        this.#assetClasses.set(ticker.symbol, ticker.assetClass)
+        if (!this.#providers.has(name)) {
+            const data = this.#provider(name, feed, this.#sessionOf(ticker))
+            this.#providers.set(name, data)
+            this.#chart?.data.registerProvider(name, data)
+        }
+    }
+
+    /** What Vela calls a symbol that is compared with the charted one. TradersPost has the bars of those it knows, whatever the broker has. */
+    nameOf(ticker: Compared): string {
+        const { account, feed } = this.#on.market
+        const own = OWN_CLASSES.includes(ticker.assetClass)
+            ? account.feeds.find(one => one.account === undefined)
+            : undefined
+        const from = own ?? feed
+        const provider = this.#providerOf(from, ticker)
+        this.#register(provider, from, ticker)
+
+        return `${provider}:${ticker.symbol}`
+    }
+
+    /** Vela stops the live bars while it shows the past. The price beside the chart goes on. */
+    #keepPrice(): void {
+        const { feed, ticker, timeframe } = this.#on.market
+        const provider = this.#providers.get(this.#providerOf(feed, ticker))
+        this.#stopKeeping()
+        this.#stopKeeping =
+            provider?.subscribe?.(ticker.symbol, timeframe, () => {}) ??
+            (() => {})
     }
 
     setTheme(theme: NonNullable<ChartTheme>): void {
@@ -146,7 +194,12 @@ export class ChartView {
             ...first,
             live: true,
             theme: this.#theme,
+            // It is one of the indicators, which the person can take away for good.
+            volume: false,
         })
+        this.#chart = chart
+        chart.on('replay:start', () => this.#keepPrice())
+        chart.on('replay:end', () => this.#stopKeeping())
         chart.renderer.applyConfig({
             timeScale: {
                 timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -164,20 +217,29 @@ export class ChartView {
         return chart
     }
 
-    #provider(name: string, session: 'regular' | 'extended'): ChartProvider {
+    #provider(
+        name: string,
+        feed: Feed,
+        session: 'regular' | 'extended',
+    ): ChartProvider {
         const { client, stream, market, quote, status } = this.#on
-        const { feed } = market
-        const isShown = () => this.#shown.startsWith(`${name},`)
+        const isShown = (symbol: string) =>
+            this.#shown.startsWith(`${name},`) &&
+            symbol === market.ticker.symbol
 
         return providerOf(client, stream, feed, session, {
-            onBar: bar => {
-                if (isShown()) {
+            onBar: (bar, symbol) => {
+                if (isShown(symbol)) {
                     quote.traded(bar)
                 }
             },
-            onLink: link => status.set({ link }),
-            onFailure: error => {
-                if (isShown()) {
+            onLink: (link, symbol) => {
+                if (isShown(symbol)) {
+                    status.set({ link })
+                }
+            },
+            onFailure: (error, symbol) => {
+                if (isShown(symbol)) {
                     this.#failed(error)
                 }
             },

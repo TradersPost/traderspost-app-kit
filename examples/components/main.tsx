@@ -7,6 +7,7 @@ import {
     AccountBook,
     Capabilities,
     FillWatch,
+    type Instrument,
     keyOfPosition,
     OptionChain,
     openAccounts,
@@ -22,7 +23,7 @@ import {
     fillSignal,
     priceOrNone,
 } from '@traderspost/accounts/text'
-import { SymbolDetails, TradingChart } from '@traderspost/chart'
+import { ChartGrid, SymbolDetails, TradingChart } from '@traderspost/chart'
 import {
     getOut,
     PositionActions,
@@ -58,6 +59,7 @@ import {
     Profit,
     Segments,
     SelectField,
+    SettingsButton,
     SideBadge,
     SideChoice,
     SignalSettings,
@@ -75,7 +77,10 @@ import {
     WatchlistPanel,
 } from '@traderspost/react'
 import {
+    ChartGridView,
     ChartStage,
+    ChartToolbar,
+    GridSwitch,
     SymbolDialog,
     useChartStatus,
 } from '@traderspost/react/chart'
@@ -140,6 +145,29 @@ const chart = new TradingChart({
     account: accounts[0],
     ticker: AAPL,
 })
+const makeChart = (
+    ticker: Instrument,
+    timeframe: string,
+    key: string,
+): TradingChart =>
+    new TradingChart({
+        client,
+        stream,
+        book,
+        account: accounts[0],
+        ticker,
+        timeframe,
+        key,
+    })
+const grid = new ChartGrid({
+    first: makeChart(AAPL, '5', 'example-grid-1'),
+    make: ({ ticker, timeframe, key }) => makeChart(ticker, timeframe, key),
+    key: 'example-grid',
+})
+if (grid.layout === '1') {
+    grid.setLayout('2h')
+    grid.charts[1]?.choose({ timeframe: '60' })
+}
 const quick = new QuickTrader({ client, book, capabilities })
 const actions = new PositionActions({
     book,
@@ -148,7 +176,11 @@ const actions = new PositionActions({
     minMoveOf: () => 0.01,
 })
 const theme = new Theme()
-const colorChart = () => chart.setLight(theme.isLight)
+const colorChart = () => {
+    for (const one of [chart, ...grid.all]) {
+        one.setLight(theme.isLight)
+    }
+}
 theme.onChange(colorChart)
 colorChart()
 const watchlist = new Watchlist(client, stream, {
@@ -371,9 +403,23 @@ function Page() {
                 </div>
             </Part>
             <Heading>Market</Heading>
-            <Part name="ChartStage" isWide>
+            <Part name="ChartStage, ChartToolbar" isWide>
                 <div className="chart">
-                    <ChartStage chart={chart} />
+                    <ChartStage
+                        chart={chart}
+                        toolbar={
+                            <ChartToolbar
+                                chart={chart}
+                                find={(text, one) => symbols.find(text, one)}
+                            />
+                        }
+                    />
+                </div>
+            </Part>
+            <Part name="ChartGridView, GridSwitch" isWide>
+                <GridSwitch grid={grid} />
+                <div className="chart">
+                    <ChartGridView grid={grid} />
                 </div>
             </Part>
             <Part name="SymbolPicker">
@@ -479,6 +525,9 @@ function Page() {
             <Heading>The page</Heading>
             <Part name="TopBar, StatusLight" isWide>
                 <TopBar status={status} kind={kind} onSignOut={close} />
+            </Part>
+            <Part name="SettingsButton">
+                <SettingsButton theme={theme} signals={signals} />
             </Part>
             <Part name="ThemeSwitch">
                 <ThemeSwitch theme={theme} />

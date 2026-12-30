@@ -84,9 +84,9 @@ needs React, and only `vite` needs Vite.
 
 - **Orders:** `OrderForm`, `ReviewDialog`, `TapButtons`, `TapSwitch`, `FlattenDialog`, `OrderDialog`, `OrderEditor`, `ActionMenu`
 - **Positions and accounts:** `PositionsTable`, `OpenOrdersTable`, `PastOrdersTable`, `Table`, `BalanceStrip`, `Totals`, `PositionCard`, `AccountMenu`, `AccountLine`, `AccountName`, `AccountNames`
-- **Market:** `ChartStage`, `SymbolDialog`, `SymbolPicker`, `ChainDialog`, `WatchlistPanel`
+- **Market:** `ChartStage`, `ChartToolbar`, `IndicatorDialog`, `CompareDialog`, `ReplayBar`, `ShortcutDialog`, `ChartGridView`, `GridSwitch`, `SymbolDialog`, `SymbolPicker`, `ChainDialog`, `WatchlistPanel`
 - **Alerts and sounds:** `AlertDialog`, `SignalToasts`, `SignalSettings`
-- **The page:** `SignInPage`, `WaitingPage`, `TopBar`, `StatusLight`, `BrokerArc`, `Logo`, `BrokerLogo`, `Theme`, `ThemeSwitch`
+- **The page:** `SignInPage`, `WaitingPage`, `TopBar`, `StatusLight`, `BrokerArc`, `Logo`, `BrokerLogo`, `Theme`, `ThemeSwitch`, `SettingsButton`
 - **Buttons, fields and dialogs:** `Button`, `CloseButton`, `InfoButton`, `NumberField`, `SelectField`, `Check`, `Segments`, `SideChoice`, `Dialog`, `OrderHead`, `SideBadge`, `Figures`, `Details`, `Profit`, `Status`, `Pending`
 
 > **Not trading advice.** The kit shows accounts and tells your app what a person wants to do. An order is only sent after your
@@ -146,6 +146,8 @@ What changes is a `Store`: it has the values, and `onChange(listener)` tells of 
 
 ## Good to know
 
+- **What people set up is remembered in their browser, or on your server.** Watchlists, alerts, drawings and indicators go through one small interface that you
+  can replace: see [Keep it on your server](packages/accounts/README.md#keep-it-on-your-server).
 - **Prices are those of the last trade,** as in TradersPost itself. A position in something that did not trade keeps the value its broker gave.
 - **Nothing is polled** that the API streams. Positions and orders are read once, and then the stream tells of changes. Only when a broker has
   candles and no stream of them, the newest are read every 5 seconds.
