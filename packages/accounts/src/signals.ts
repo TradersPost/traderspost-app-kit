@@ -1,0 +1,112 @@
+import type { Instrument } from './accounts.ts'
+import { chime, unlockSound } from './chime.ts'
+import { Store } from './store.ts'
+import { readStored, store } from './stored.ts'
+
+/** How long a fill is shown. An alert stays until somebody saw it. */
+const SHOWN_MS = 8_000
+const MOST = 5
+
+export interface Signal {
+    id: number
+    /** What it sounds like, and whether it goes away by itself, as a fill does. */
+    kind: 'fill' | 'alert'
+    title: string
+    text: string
+    /** What it is about, to show its chart. */
+    instrument?: Pick<Instrument, 'symbol' | 'assetClass'>
+}
+
+/**
+ * What the person should notice at once: an order that filled, or a price that was reached. Each has a sound, and a notification of the system
+ * when the page is not in front. Both can be turned off, which this browser remembers.
+ */
+export class Signals extends Store {
+    /** The newest first. */
+    all: Signal[] = []
+    hasSound: boolean
+    hasNotifications: boolean
+    #key: string
+    #count = 0
+
+    constructor({ key = 'traderspost-signals' }: { key?: string } = {}) {
+        super()
+        this.#key = key
+        const kept = readStored(key)
+        const said = (typeof kept === 'object' && kept) || {}
+        this.hasSound = !('hasSound' in said && said.hasSound === false)
+        this.hasNotifications =
+            'hasNotifications' in said &&
+            said.hasNotifications === true &&
+            globalThis.Notification?.permission === 'granted'
+        // A browser is silent until the first click or key.
+        unlockSound()
+    }
+
+    /** Whether the browser has notifications at all, and the person did not refuse them. */
+    get canNotify(): boolean {
+        return (
+            globalThis.Notification !== undefined &&
+            Notification.permission !== 'denied'
+        )
+    }
+
+    tell(signal: Omit<Signal, 'id'>): void {
+        const id = ++this.#count
+        this.all = [{ ...signal, id }, ...this.all].slice(0, MOST)
+        this.changed()
+        if (this.hasSound) {
+            chime(signal.kind)
+        }
+        if (this.hasNotifications && !document.hasFocus()) {
+            this.#notify(signal)
+        }
+        if (signal.kind === 'fill') {
+            setTimeout(() => this.dismiss(id), SHOWN_MS)
+        }
+    }
+
+    dismiss(id: number): void {
+        if (this.all.some(one => one.id === id)) {
+            this.all = this.all.filter(one => one.id !== id)
+            this.changed()
+        }
+    }
+
+    /** Turns the sound on or off. Turned on, it is heard once. */
+    setSound(isOn: boolean): void {
+        this.hasSound = isOn
+        this.#keep()
+        if (isOn) {
+            chime('fill')
+        }
+    }
+
+    /** Turns the notifications of the system on or off. Call it from a click: the browser may ask the person first. */
+    async setNotifications(isOn: boolean): Promise<void> {
+        this.hasNotifications =
+            isOn &&
+            this.canNotify &&
+            (await Notification.requestPermission()) === 'granted'
+        this.#keep()
+    }
+
+    #keep(): void {
+        const { hasSound, hasNotifications } = this
+        store(this.#key, { hasSound, hasNotifications })
+        this.changed()
+    }
+
+    #notify({ title, text }: Omit<Signal, 'id'>): void {
+        try {
+            const shown = new Notification(title, { body: text, silent: true })
+            shown.onclick = () => {
+                window.focus()
+                shown.close()
+            }
+        } catch (error) {
+            // Chrome on Android has them only for a page with a service worker.
+            console.warn(error)
+        }
+    }
+}
