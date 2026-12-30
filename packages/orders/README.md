@@ -29,6 +29,9 @@ yesButton.onclick = () => confirmation.send()
 backButton.onclick = () => confirmation.close()
 ```
 
+Closing a position, or all of them, first cancels its open exits, such as a stop loss. That is for the person to choose: `reviewOf` has a `choice` with a
+label for a checkbox, and `confirmation.chooseCancel(isOn)` takes the answer. It is on each time something is asked.
+
 The trader has `order`, `modify`, `cancel`, `cancelAll`, `close`, `closeAll`, `reduce` and `reverse`. It never sends without a question:
 
 | `asked.step` | What it means                                                         |

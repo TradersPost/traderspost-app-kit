@@ -1,0 +1,45 @@
+{
+    "name": "@traderspost/vite",
+    "version": "0.0.0",
+    "description": "Vite plugin for apps on TradersPost: a content security policy that keeps the tokens in the page safe",
+    "keywords": [
+        "traderspost",
+        "trading",
+        "vite-plugin",
+        "content-security-policy"
+    ],
+    "license": "Apache-2.0",
+    "type": "module",
+    "sideEffects": false,
+    "homepage": "https://github.com/TradersPost/traderspost-app-kit/tree/main/packages/vite#readme",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/TradersPost/traderspost-app-kit.git",
+        "directory": "packages/vite"
+    },
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "default": "./dist/index.js"
+        },
+        "./package.json": "./package.json"
+    },
+    "files": [
+        "dist",
+        "src",
+        "CHANGELOG.md"
+    ],
+    "engines": {
+        "node": ">=24"
+    },
+    "publishConfig": {
+        "access": "public"
+    },
+    "peerDependencies": {
+        "vite": "^8.0.0"
+    },
+    "devDependencies": {
+        "@types/node": "26.6.12",
+        "vite": "8.4.6"
+    }
+}

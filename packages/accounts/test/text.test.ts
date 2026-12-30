@@ -1,5 +1,14 @@
 import { expect, test } from 'vitest'
-import { orderText, profitText, waitsFor, when } from '../src/text.ts'
+import {
+    amountIn,
+    listOf,
+    orderText,
+    profitIn,
+    profitText,
+    signedPercent,
+    waitsFor,
+    when,
+} from '../src/text.ts'
 import { orderWith } from './orders.ts'
 
 test('an order is told in one line', () => {
@@ -36,4 +45,16 @@ test('a time has its day only when it was not today', () => {
     expect(when(new Date(2027, 0, 3, 9, 30).getTime(), now)).toMatch(/Jan 3/)
     expect(when(new Date(2026, 11, 3, 9, 30).getTime(), now)).toMatch(/2026/)
     expect(when(0, now)).toBe('–')
+})
+
+test('money has its currency, and a dash is not zero', () => {
+    expect(amountIn(1234.5, 'USD')).toBe('$1,234.50')
+    expect(amountIn(-20, 'USD')).toBe('−$20.00')
+    expect(amountIn(1234.5, 'EUR')).toBe('1,234.50 EUR')
+    expect(profitIn(12, 'USD')).toBe('+$12.00')
+    expect(profitIn(-12, 'EUR')).toBe('−12.00 EUR')
+    expect(profitIn(null, 'USD')).toBe('–')
+    expect(signedPercent(-1.234)).toBe('−1.23%')
+    expect(signedPercent(null)).toBe('')
+    expect(listOf(['A', 'B', 'C'])).toBe('A, B and C')
 })

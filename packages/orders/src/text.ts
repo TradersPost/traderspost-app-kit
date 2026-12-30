@@ -205,11 +205,13 @@ export interface Review {
     action: string
     /** What kind of thing it is, for a color. */
     tone: 'buy' | 'sell' | 'change' | 'danger'
+    /** Something to choose before it is sent, or null. `chooseCancel` of the confirmation takes the answer. */
+    choice: { label: string; isOn: boolean } | null
     /** What to read before it is sent, or how it ended. */
     notes: Note[]
 }
 
-type Said = Omit<Review, 'title' | 'tone' | 'notes'>
+type Said = Omit<Review, 'title' | 'tone' | 'choice' | 'notes'>
 
 const TITLES: Record<What['kind'], string> = {
     order: 'Review your order',
@@ -246,9 +248,25 @@ export function reviewOf(asked: Asked): Review {
                 : what.kind === 'change'
                   ? 'change'
                   : 'danger',
+        choice: choiceOf(asked),
         notes: notesOf(asked),
     }
 }
+
+/** Whether to cancel the exits of what is closed. */
+function choiceOf({ what, step, cancelsExits }: Asked): Review['choice'] {
+    const exits = exitsClosing(what)
+
+    return exits.length === 0 || step === 'over'
+        ? null
+        : {
+              label: `Cancel ${plural(exits.length, 'open order')} first`,
+              isOn: cancelsExits,
+          }
+}
+
+const exitsClosing = (what: What): Order[] =>
+    what.kind === 'close' || what.kind === 'closeAll' ? what.exits : []
 
 function saidOf(what: What, found: Found | null): Said {
     switch (what.kind) {
@@ -472,7 +490,7 @@ function waitingText(shown: ShownOrder): string {
     ].join(' · ')
 }
 
-function notesOf({ what, found, end }: Asked): Note[] {
+function notesOf({ what, found, end, cancelsExits }: Asked): Note[] {
     switch (end?.kind) {
         case 'unchecked':
             return [
@@ -522,7 +540,7 @@ function notesOf({ what, found, end }: Asked): Note[] {
         {
             kind: 'warn',
             title: 'Before you send it',
-            texts: [...found.warnings, ...cautionsOf(what)],
+            texts: [...found.warnings, ...cautionsOf(what, cancelsExits)],
         },
     ]
 
@@ -537,7 +555,7 @@ const emptyText = (what: What): string[] =>
           : []
 
 /** What becomes of the exits of a position that is not what it was. */
-const cautionsOf = (what: What): string[] =>
+const cautionsOf = (what: What, cancelsExits: boolean): string[] =>
     what.kind === 'reduce'
         ? what.exits.map(
               order =>
@@ -548,10 +566,17 @@ const cautionsOf = (what: What): string[] =>
                 order =>
                     `This order stays open and would add to the new position: ${orderText(order)}. Cancel it first.`,
             )
-          : (what.kind === 'close' || what.kind === 'closeAll') &&
-              what.exits.length > 0
-            ? [`Canceled first: ${what.exits.map(orderText).join(', ')}.`]
-            : []
+          : closingText(exitsClosing(what), cancelsExits)
+
+const closingText = (exits: Order[], cancelsExits: boolean): string[] =>
+    exits.length === 0
+        ? []
+        : cancelsExits
+          ? [`Canceled first: ${exits.map(orderText).join('; ')}.`]
+          : [
+                `Stays open: ${exits.map(orderText).join('; ')}.`,
+                'With the position closed, an order that fills can open a new one. Some brokers refuse to close while these orders are open.',
+            ]
 
 /** What was done, in a line. */
 export function sentText(what: What, { order, count, warnings }: Sent): string {

@@ -25,12 +25,15 @@ export interface Asked {
     step: 'checking' | 'ready' | 'sending' | 'over'
     found: Found | null
     end: End | null
+    /** Whether the exits of what is closed are canceled first. The person can choose, as long as nothing is sent. */
+    cancelsExits: boolean
 }
 
 interface Question {
     what: What
     preview: () => Promise<Found>
-    send: () => Promise<Sent>
+    /** `asked` has what the person chose. */
+    send: (asked: Asked) => Promise<Sent>
     /** Called when it went through. */
     onSent?: ((sent: Sent) => void) | undefined
     /** Called when the question is over, whatever the answer. */
@@ -77,6 +80,7 @@ export class Confirmation extends Store {
             step: 'checking',
             found: null,
             end: null,
+            cancelsExits: true,
         }
         this.asked = asked
         this.#question = question
@@ -96,6 +100,14 @@ export class Confirmation extends Store {
                 step: 'over',
                 end: { kind: 'unchecked', error },
             })
+        }
+    }
+
+    /** What the person chose for the exits of what is closed. It changes nothing once it is sent. */
+    chooseCancel(cancelsExits: boolean): void {
+        const { asked } = this
+        if (asked?.step === 'checking' || asked?.step === 'ready') {
+            this.#tell(asked, { cancelsExits })
         }
     }
 
@@ -121,7 +133,7 @@ export class Confirmation extends Store {
         this.#tell(asked, { step: 'sending' })
         let sent: Sent
         try {
-            sent = await question.send()
+            sent = await question.send(asked)
         } catch (error) {
             this.#settle(asked, {
                 kind: mayHaveBeenSent(error) ? 'unclear' : 'refused',

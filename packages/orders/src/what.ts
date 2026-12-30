@@ -42,7 +42,7 @@ export type What =
     | ({ kind: 'change'; change: OrderChange } & ShownOrder)
     | ({ kind: 'cancel' } & ShownOrder)
     | { kind: 'cancelAll'; orders: ShownOrder[] }
-    /** The `exits` are canceled first: some brokers keep the position for them, and at others they would open a new one. */
+    /** The `exits` are canceled first unless the person chose not to: some brokers keep the position for them, and at others they would open a new one. */
     | ({ kind: 'close'; exits: Order[] } & ShownPosition)
     | { kind: 'closeAll'; positions: ShownPosition[]; exits: Order[] }
 

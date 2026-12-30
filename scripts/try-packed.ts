@@ -12,6 +12,7 @@ const PACKAGES = [
     'orders',
     'react',
     'sign-in',
+    'vite',
     'mock',
 ].map(name => `./packages/${name}`)
 const project = mkdtempSync(join(tmpdir(), 'app-kit-'))
@@ -55,7 +56,10 @@ import { startMock } from '@traderspost/mock'
 import { QuickTrader, Trader } from '@traderspost/orders'
 import { reviewOf } from '@traderspost/orders/text'
 import { useStore } from '@traderspost/react'
+import { ChartStage } from '@traderspost/react/chart'
+import { ReviewDialog } from '@traderspost/react/orders'
 import { SignIn } from '@traderspost/sign-in'
+import { traderspost } from '@traderspost/vite'
 
 // Types that did not resolve would allow anything.
 // @ts-expect-error
@@ -72,6 +76,12 @@ export const review: number = reviewOf
 export const quick: number = QuickTrader
 // @ts-expect-error
 export const hook: number = useStore
+// @ts-expect-error
+export const stage: number = ChartStage
+// @ts-expect-error
+export const dialog: number = ReviewDialog
+// @ts-expect-error
+export const plugin: number = traderspost
 // @ts-expect-error
 export const signIn: number = SignIn
 // @ts-expect-error

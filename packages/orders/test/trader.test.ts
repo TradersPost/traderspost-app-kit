@@ -266,6 +266,71 @@ test.each([
     expect(asked()).toBeNull()
 })
 
+test.each([
+    ['one position', LONG, () => trader.close(LONG)],
+    ['every position', [LONG], () => trader.closeAll()],
+])(
+    'leaves the exits of %s when the person chose so',
+    async (_, wouldClose, start) => {
+        book.exitsOf = () => [
+            orderWith({ side: 'sell', type: 'stop', stopPrice: '95' }),
+        ]
+        preview.mockResolvedValue({ wouldClose })
+        answer.mockResolvedValue({
+            order: orderWith({}),
+            closed: [LONG],
+            failed: [],
+            unknownSymbols: [],
+            notAttemptedSymbols: [],
+            stopped: false,
+        })
+        start()
+        await isAt('ready')
+        expect(review().choice).toEqual({
+            label: 'Cancel 1 open order first',
+            isOn: true,
+        })
+        trader.confirmation.chooseCancel(false)
+        expect(review()).toMatchObject({
+            choice: { isOn: false },
+            notes: [
+                {
+                    texts: [
+                        'Stays open: Sell 10 AAPL, stop 95.00.',
+                        expect.stringContaining('can open a new one'),
+                    ],
+                },
+            ],
+        })
+        await trader.confirmation.send()
+
+        expect(cancelOne).not.toHaveBeenCalled()
+        expect(answer).toHaveBeenCalledOnce()
+    },
+)
+
+test('the choice is over once it is on its way, and is asked anew the next time', async () => {
+    let finish = (_: unknown) => {}
+    answer.mockReturnValue(
+        new Promise(resolve => {
+            finish = resolve
+        }),
+    )
+    trader.close(LONG)
+    await isAt('ready')
+    // Without exits there is nothing to choose.
+    expect(review().choice).toBeNull()
+    trader.confirmation.chooseCancel(false)
+    const sending = trader.confirmation.send()
+    trader.confirmation.chooseCancel(true)
+    expect(asked()?.cancelsExits).toBe(false)
+    finish({ order: orderWith({}), warnings: [] })
+    await sending
+
+    trader.close(LONG)
+    expect(asked()?.cancelsExits).toBe(true)
+})
+
 test('closes nothing while an exit still works', async () => {
     book.link = 'lost'
     book.exitsOf = () => [orderWith({ side: 'sell', type: 'stop' })]
