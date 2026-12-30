@@ -11,6 +11,7 @@ An npm workspace of TypeScript packages for trading apps on TradersPost. Each is
 | `packages/accounts/` | Live positions, orders, profit and balances. Needs only the SDK                                        |
 | `packages/chart/`    | The chart and the trades on it. Needs `accounts` and Vela                                              |
 | `packages/orders/`   | The rules of an order form, and orders that are confirmed and sent once. Needs `accounts`              |
+| `packages/react/`    | A hook and small parts for React: the account menu, the symbol search, logos. Needs `accounts`         |
 | `packages/sign-in/`  | The sign-in of a page in the browser. Needs only the SDK                                               |
 | `packages/mock/`     | A pretend API. Needs none of the others                                                                |
 | `examples/`          | The smallest use of each, on the mock                                                                  |
@@ -31,8 +32,9 @@ A package uses the built files of another one: `npm run build` first when you ru
 
 ## Never break these
 
-1. **Only `orders` sends anything to a broker,** and only through `src/confirmation.ts`: the broker is asked what would happen, the person sees it and
-   says yes, and it is sent once. `src/trader.ts` is the only file that calls the broker. `chart` tells the app what the person did, and `accounts`
+1. **Only `orders` sends anything to a broker,** in one of two ways. `src/trader.ts` goes through `src/confirmation.ts`: the broker is asked what would
+   happen, the person sees it and says yes, and it is sent once. `src/quick.ts` sends at a tap, and only while the person has turned it on, for one
+   symbol in one account up to a size. It is off at the start and never turns itself on. Nothing else calls the broker to change something. `chart` tells the app what the person did, and `accounts`
    only reads.
 2. **Nothing copies trades from one account to another,** or acts in the account of somebody else.
 3. **What can have reached a broker is never sent again by itself.** `mayHaveBeenSent` says when that is.
@@ -46,12 +48,12 @@ A package uses the built files of another one: `npm run build` first when you ru
 ## Between the packages
 
 - A package uses only what the `index.ts` of another one exports. What is not exported there can change at any time.
-- `accounts` knows nothing of a chart, `chart` and `orders` nothing of each other, and `sign-in` and `mock` nothing of the others.
+- `accounts` knows nothing of a chart, `chart`, `orders` and `react` nothing of each other, and `sign-in` and `mock` nothing of the others.
 - The rules give facts, such as `{ reason: 'small', loses: 3 }`. English is only in the `text.ts` of `accounts` and `orders`, which an app can leave out.
   The messages of errors are English too.
 - The SDK, Vela and `accounts` are peer dependencies: two copies of them in one app would not recognize each other's errors and plugins.
-- No React, and no other framework. What changes is a `Store`, and the app draws it as it likes.
-- No CSS files. Colors and formats are options.
+- No React and no CSS outside of `react`. What changes is a `Store`, and the app draws it as it likes. Colors and formats are options.
+- `react` has small parts that most apps need, and no pages. Its classes start with `tp-`, and its colors are variables.
 
 ## How the code is written
 

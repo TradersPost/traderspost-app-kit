@@ -29,7 +29,7 @@ yesButton.onclick = () => confirmation.send()
 backButton.onclick = () => confirmation.close()
 ```
 
-The trader has `order`, `modify`, `cancel`, `cancelAll`, `close`, `closeAll`, `reduce` and `reverse`. There is no way to send without a question:
+The trader has `order`, `modify`, `cancel`, `cancelAll`, `close`, `closeAll`, `reduce` and `reverse`. It never sends without a question:
 
 | `asked.step` | What it means                                                         |
 | ------------ | --------------------------------------------------------------------- |
@@ -40,6 +40,45 @@ The trader has `order`, `modify`, `cancel`, `cancelAll`, `close`, `closeAll`, `r
 
 When all went well, `asked` is null again and `onSent` is called. **When `asked.end.kind` is `unclear`, no answer came and the broker may have the
 order.** Tell the person to look at their orders first, as `reviewOf` does. Do not send it again for them.
+
+## One tap
+
+For an app with large buttons, where a question before each order is too slow. The question is asked once instead, when the person turns it on: for one
+symbol, in one account, up to a size.
+
+```ts
+import { QuickTrader } from '@traderspost/orders'
+import { notQuickText, quickText } from '@traderspost/orders/text'
+
+const quick = new QuickTrader({
+    client,
+    book,
+    capabilities,
+    onEnd: end => say(quickText(end)),
+})
+await capabilities.of(account, 'futures') // Whenever something else is traded.
+
+// Only after your app said that each tap sends an order at once, and the person said yes. Never by itself, as after a reload.
+quick.arm(instrument, 5) // Never more than 5, long or short.
+
+buyButton.onclick = () => quick.enter('buy', '1')
+reverseButton.onclick = () => quick.reverse()
+flattenButton.onclick = () => quick.flatten()
+quick.whyNot('buy', '1') // Null, or why the button does nothing. `notQuickText` says it.
+```
+
+|                                 |                                                                                                                   |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `enter(side, quantity, exits?)` | One market order. `exitsAt` works out a take profit and a stop loss so many ticks away                            |
+| `reverse()`                     | Cancels the orders in the symbol, then turns the position around with one order, where the broker does that       |
+| `flatten()`                     | Cancels the orders in the symbol, then closes the position. Works while another order is on its way               |
+| `now`                           | What is on its way, until the position shows it. There is one at a time, so a second tap cannot act on an old one |
+
+- **It turns itself off** when the account or the symbol changes. Without a live connection only `flatten` works.
+- **An order without an answer is not sent again.** Nothing new is opened until the person looked and turned it on again.
+- **A tap against the position is refused while its stop loss or take profit is for more than would be left,** as they could open a new position later.
+  `reverse` and `flatten` cancel them.
+- **The size is that of the position the tap leads to,** by the orders of this trader. Other orders that work in the symbol are not counted.
 
 ## The form
 

@@ -64,6 +64,13 @@ The token needs the scopes `read:account`, `read:trading`, `stream:market` and `
 `@traderspost/accounts/text` says it in English, and writes numbers as the browser does: `orderText`, `positionText`, `statusOf`, `typeOf`,
 `waitsFor`, `priceText`, `profitText`, `when` and more. Leave it out when your app has words of its own.
 
+## Finding a symbol
+
+```ts
+const symbols = new SymbolSearch(client)
+await symbols.find('es', account) // The best first, only of what the account trades. Without text, popular ones.
+```
+
 ## How it keeps up
 
 - **Positions and orders** are read once and then follow the stream. They are read again when the stream was away or skipped a change.

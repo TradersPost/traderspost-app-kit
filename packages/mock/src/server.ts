@@ -449,7 +449,7 @@ class Api {
                   ? sending(broker, mode, body, isDry)
                   : method === 'PATCH'
                     ? changing(broker, id, body, isDry)
-                    : canceling(broker, id, isDry)
+                    : canceling(broker, id, query, isDry)
         if (!isDry && key !== undefined) {
             this.#done.set(key, structuredClone(result))
         }
@@ -522,7 +522,12 @@ function changing(
     })
 }
 
-function canceling(broker: MockBroker, id: string, isDry: boolean) {
+function canceling(
+    broker: MockBroker,
+    id: string,
+    query: URLSearchParams,
+    isDry: boolean,
+) {
     if (id !== '') {
         const order = openOrder(broker, id)
         if (isDry) {
@@ -532,7 +537,15 @@ function canceling(broker: MockBroker, id: string, isDry: boolean) {
 
         return submitted({ canceled_order_id: id })
     }
-    const orders = broker.orders({ isOnlyOpen: true })
+    const listed = (name: string) =>
+        query.get(name)?.split(',').filter(Boolean) ?? []
+    const classes = listed('asset_classes')
+    const orders = broker
+        .orders({ isOnlyOpen: true, symbols: listed('symbols') })
+        .filter(
+            order =>
+                classes.length === 0 || classes.includes(order.asset_class),
+        )
     if (isDry) {
         return preview({ would_cancel: orders, count: orders.length })
     }
@@ -554,7 +567,11 @@ function closing(broker: MockBroker, symbol: string, isDry: boolean) {
     if (symbol !== '') {
         const position = broker.position(symbol)
         if (position === undefined) {
-            throw missing()
+            throw new Problem(
+                404,
+                'position_not_found',
+                'There is no open position in it.',
+            )
         }
 
         return isDry
@@ -752,7 +769,7 @@ function capabilitiesOf(brokerId: string, assetClass: string) {
         modify_returns_new_order_id: false,
         fractional_max_decimals: 6,
         equity_includes_open_pl: true,
-        netting_asset_classes: [],
+        netting_asset_classes: info.netting ?? [],
         supported_quote_currencies: [],
         supported_order_statuses: ['new', 'held', 'filled', 'canceled'],
         live_quote_asset_classes: charted,

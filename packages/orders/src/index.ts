@@ -6,6 +6,14 @@ export {
     type PositionAction,
     PositionActions,
 } from './position-actions.ts'
+export {
+    type Armed,
+    type NoQuick,
+    type NotQuick,
+    type QuickAction,
+    type QuickEnd,
+    QuickTrader,
+} from './quick.ts'
 export * from './rules.ts'
 export { Ticket, type TicketOptions, type Why } from './ticket.ts'
 export { Trader } from './trader.ts'
