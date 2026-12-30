@@ -5,10 +5,11 @@ import {
     type Instrument,
     isWorking,
     type Link,
+    RejectedError,
     Store,
 } from '@traderspost/accounts'
 import { ApiError, type Order, type TradersPostClient } from '@traderspost/sdk'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { ACCOUNT, LONG, orderWith } from '../../accounts/test/orders.ts'
 import { type QuickEnd, QuickTrader } from '../src/quick.ts'
 import { exitsAt } from '../src/rules.ts'
@@ -79,6 +80,7 @@ beforeEach(() => {
     vi.resetAllMocks()
     known.mockReturnValue({
         supportedOrderTypes: ['market', 'limit'],
+        supportedShortOrderTypes: ['market', 'limit'],
         nettingAssetClasses: ['us_equity'],
     })
     create.mockImplementation(async () => ({ order: market(), warnings: [] }))
@@ -337,14 +339,140 @@ test('does not reverse a position that its stop loss closed meanwhile', async ()
     expect(end()?.result).toBe('refused')
 })
 
-test('does not reverse where one order does not go through flat', () => {
-    known.mockReturnValue({
-        supportedOrderTypes: ['market'],
-        nettingAssetClasses: [],
+describe('where one order does not go through flat', () => {
+    beforeEach(() => {
+        known.mockReturnValue({
+            supportedOrderTypes: ['market'],
+            supportedShortOrderTypes: ['market'],
+            nettingAssetClasses: [],
+        })
+        book.hold(2)
+        book.keep(STOP)
+        quick.arm(AAPL, 5)
     })
-    book.hold(2)
-    quick.arm(AAPL, 5)
-    expect(quick.whyNot('reverse')).toBe('netting')
+
+    test('reverses with two orders, the second after the position is closed', async () => {
+        quick.reverse()
+        await wait()
+        expect(cancelAll).toHaveBeenCalledBefore(close)
+        expect(close).toHaveBeenCalledOnce()
+        expect(create).not.toHaveBeenCalled()
+        expect(quick.whyNot('buy', '1')).toBe('busy')
+
+        await wait(100)
+        expect(create).toHaveBeenCalledOnce()
+        expect(create.mock.lastCall?.[0].body).toMatchObject({
+            side: 'sell',
+            quantity: '2',
+        })
+        book.keep(filled({ side: 'sell' }))
+        book.hold(-2)
+        await wait()
+        expect(end()).toMatchObject({
+            action: 'reverse',
+            result: 'done',
+            isClosed: true,
+        })
+        expect(onEnd).toHaveBeenCalledOnce()
+    })
+
+    test('says that it is closed when the second order is refused', async () => {
+        create.mockRejectedValue(new RejectedError('Nothing to borrow.'))
+        quick.reverse()
+        await wait(100)
+
+        expect(end()?.result).toBe('refused')
+        expect(quickText(end() as QuickEnd)).toMatch(
+            /^Your position in AAPL is closed, but not reversed: Nothing to borrow\./,
+        )
+        expect(quick.whyNot('buy', '1')).toBeNull()
+    })
+
+    test('says that it is closed when the second order gets no answer', async () => {
+        create.mockRejectedValue(new Error('gone'))
+        quick.reverse()
+        await wait(100)
+
+        expect(create).toHaveBeenCalledOnce()
+        expect(end()).toMatchObject({ result: 'unclear', isClosed: true })
+        expect(quickText(end() as QuickEnd)).toContain('was closed, and no')
+        expect(quick.whyNot('buy', '1')).toBe('unclear')
+    })
+
+    test('opens nothing when the position does not close in time, nor when it closes later', async () => {
+        close.mockResolvedValue({
+            order: market({ id: 'closing', side: 'sell' }),
+        })
+        quick.reverse()
+        await wait(5_100)
+        expect(book.load).toHaveBeenCalledOnce()
+        expect(end()).toMatchObject({ result: 'open', isClosed: false })
+        expect(quickText(end() as QuickEnd)).toContain('Nothing was opened')
+
+        book.keep(filled({ id: 'closing', side: 'sell' }))
+        book.hold(0)
+        await wait(60_000)
+        expect(create).not.toHaveBeenCalled()
+    })
+
+    test('opens nothing when the order to close is refused', async () => {
+        close.mockResolvedValue({
+            order: market({
+                id: 'closing',
+                status: 'rejected',
+                rejectReason: 'Halted.',
+            }),
+        })
+        quick.reverse()
+        await wait(100)
+
+        expect(create).not.toHaveBeenCalled()
+        expect(end()).toMatchObject({ result: 'refused', isClosed: false })
+        expect(quickText(end() as QuickEnd)).toContain('Halted.')
+    })
+
+    test('opens nothing when no answer comes to the order to close', async () => {
+        close.mockRejectedValue(new Error('gone'))
+        quick.reverse()
+        await wait(100)
+
+        expect(create).not.toHaveBeenCalled()
+        expect(end()).toMatchObject({ result: 'unclear', isClosed: false })
+    })
+
+    test('opens nothing when it is flattened meanwhile', async () => {
+        quick.reverse()
+        await wait()
+        quick.flatten()
+        await wait(3_000)
+
+        expect(create).not.toHaveBeenCalled()
+        expect(end()).toMatchObject({ action: 'flatten', result: 'done' })
+        expect(book.positions.size).toBe(0)
+    })
+
+    test('opens nothing when another account is chosen meanwhile', async () => {
+        quick.reverse()
+        await wait()
+        book.account = { ...ACCOUNT, id: 'two' }
+        book.hold(0)
+        await wait(100)
+
+        expect(create).not.toHaveBeenCalled()
+        expect(end()).toMatchObject({ result: 'refused', isClosed: false })
+    })
+
+    test('turns around only a short position where nothing is sold short', async () => {
+        known.mockReturnValue({
+            supportedOrderTypes: ['market'],
+            supportedShortOrderTypes: [],
+            nettingAssetClasses: [],
+        })
+        expect(quick.whyNot('reverse')).toBe('no-short')
+        expect(notQuickText('no-short', ACCOUNT, 'AAPL')).toContain('short')
+        book.hold(-2)
+        expect(quick.whyNot('reverse')).toBeNull()
+    })
 })
 
 test('sells what is held where one order does not go through flat', async () => {

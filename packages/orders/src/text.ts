@@ -671,8 +671,8 @@ export function notQuickText(
             return 'Your stop loss and take profit would stay behind. Flatten or Reverse cancels them.'
         case 'locked':
             return 'New entries are locked for this account.'
-        case 'netting':
-            return `${broker} does not reverse a position with one order.`
+        case 'no-short':
+            return `${broker} does not sell ${symbol} short, so a long position cannot be reversed.`
         case 'flat':
             return `You have no position or orders in ${symbol}.`
     }
@@ -687,6 +687,7 @@ export function quickText({
     order,
     error,
     hasCanceled,
+    isClosed,
     instrument: { symbol },
 }: QuickEnd): string {
     const name = {
@@ -708,11 +709,17 @@ export function quickText({
                 : `${DONE[action]} ${amountText(order?.quantity ?? '')} ${symbol}${at}.`
         }
         case 'refused':
-            return `Could not ${name}: ${messageOf(error)}${canceled}`
+            return isClosed
+                ? `Your position in ${symbol} is closed, but not reversed: ${messageOf(error)}${canceled}`
+                : `Could not ${name}: ${messageOf(error)}${canceled}`
         case 'unclear':
-            return `No answer came to your ${name} order. The broker may have it, so it was not sent again. Check your position.${canceled}`
+            return isClosed
+                ? `Your position in ${symbol} was closed, and no answer came to the order for the other side. The broker may have it, so it was not sent again. Check your position.${canceled}`
+                : `No answer came to your ${name} order. The broker may have it, so it was not sent again. Check your position.${canceled}`
         case 'open':
-            return `The order to close ${symbol} is at the broker, and your position is still open. The market may be closed.${canceled}`
+            return `The order to close ${symbol} is at the broker, and your position is still open. The market may be closed.${
+                action === 'reverse' ? ' Nothing was opened the other way.' : ''
+            }${canceled}`
     }
 }
 

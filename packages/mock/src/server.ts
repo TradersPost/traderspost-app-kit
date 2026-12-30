@@ -734,19 +734,21 @@ function capabilitiesOf(brokerId: string, assetClass: string) {
     const orderTypes = info.orderTypes[assetClass] ?? []
     const { modes, asset_classes: classes, ...broker } = brokerOf(info)
     const charted = info.isWithoutMarketData ? [] : classes
+    // Of the brokers here only the paper one of TradersPost sells coins that are not held.
+    const canShort = assetClass !== 'crypto' || info.slug === 'traderspost'
 
     return {
         ...broker,
         modes,
         asset_classes: classes,
-        supports_shorting: true,
+        supports_shorting: canShort,
         supports_fractional: assetClass === 'crypto',
         supports_quotes: !info.isWithoutMarketData,
         supports_trailing_stop: orderTypes.includes('trailing_stop'),
         bracket_orders_enabled: info.brackets.includes(assetClass),
         supported_order_types: orderTypes,
         supported_entry_order_types: orderTypes,
-        supported_short_order_types: orderTypes,
+        supported_short_order_types: canShort ? orderTypes : [],
         time_in_forces: info.durations,
         default_time_in_force: info.durations[0],
         order_classes: ['simple', 'bracket', 'oto'],

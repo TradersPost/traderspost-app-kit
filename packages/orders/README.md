@@ -73,7 +73,7 @@ quick.whyNot('buy', '1') // Null, or why the button does nothing. `notQuickText`
 |                                 |                                                                                                                   |
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `enter(side, quantity, exits?)` | One market order. `exitsAt` works out a take profit and a stop loss so many ticks away                            |
-| `reverse()`                     | Cancels the orders in the symbol, then turns the position around with one order, where the broker does that       |
+| `reverse()`                     | Cancels the orders in the symbol, then turns the position around, with one order or two                           |
 | `flatten()`                     | Cancels the orders in the symbol, then closes the position. Works while another order is on its way               |
 | `now`                           | What is on its way, until the position shows it. There is one at a time, so a second tap cannot act on an old one |
 
@@ -81,6 +81,9 @@ quick.whyNot('buy', '1') // Null, or why the button does nothing. `notQuickText`
 - **An order without an answer is not sent again.** Nothing new is opened until the person looked and turned it on again.
 - **A tap against the position is refused while its stop loss or take profit is for more than would be left,** as they could open a new position later.
   `reverse` and `flatten` cancel them.
+- **`reverse` is one order where the broker takes one that goes through flat,** as for futures at Tradovate. Elsewhere it closes the position, and
+  sends the order for the other side only when the position is seen to be closed. It can end there: `isClosed` of the `QuickEnd` says so, and
+  `quickText` too. Where the broker sells nothing short, as with most crypto, a long position cannot be reversed.
 - **The size is that of the position the tap leads to,** by the orders of this trader. Other orders that work in the symbol are not counted.
 
 ## The same trades in your other accounts
