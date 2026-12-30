@@ -1,6 +1,6 @@
 {
     "name": "@traderspost/orders",
-    "version": "0.3.0",
+    "version": "0.3.1",
     "description": "The rules of an order form, and orders that are previewed, confirmed and sent once, on TradersPost",
     "keywords": [
         "traderspost",
@@ -40,11 +40,11 @@
         "access": "public"
     },
     "peerDependencies": {
-        "@traderspost/accounts": "^0.2.1",
+        "@traderspost/accounts": "^0.3.0",
         "@traderspost/sdk": "^0.6.0"
     },
     "devDependencies": {
-        "@traderspost/accounts": "^0.2.1",
+        "@traderspost/accounts": "^0.3.0",
         "@traderspost/sdk": "0.6.0"
     }
 }
