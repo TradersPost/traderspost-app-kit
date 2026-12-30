@@ -59,6 +59,7 @@ import {
     Profit,
     Segments,
     SelectField,
+    SettingsButton,
     SideBadge,
     SideChoice,
     SignalSettings,
@@ -524,6 +525,9 @@ function Page() {
             <Heading>The page</Heading>
             <Part name="TopBar, StatusLight" isWide>
                 <TopBar status={status} kind={kind} onSignOut={close} />
+            </Part>
+            <Part name="SettingsButton">
+                <SettingsButton theme={theme} signals={signals} />
             </Part>
             <Part name="ThemeSwitch">
                 <ThemeSwitch theme={theme} />

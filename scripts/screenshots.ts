@@ -106,6 +106,7 @@ const OPENED: Record<
         },
         'dialog[open]',
     ],
+    settings: [page => press(page, 'Settings'), 'dialog[open]'],
     replay: [
         async page => {
             await press(page, 'Replay')

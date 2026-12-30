@@ -64,7 +64,7 @@ export function SignalToasts({
     )
 }
 
-/** Turns the sound and the notifications of the system on and off. */
+/** Turns the sound, the voice and the notifications of the system on and off. */
 export function SignalSettings({ signals }: { signals: Signals }) {
     useStore(signals)
 
@@ -75,6 +75,13 @@ export function SignalSettings({ signals }: { signals: Signals }) {
                 checked={signals.hasSound}
                 onChange={({ target }) => signals.setSound(target.checked)}
             />
+            {signals.canSpeak && (
+                <Check
+                    label="Say “Order filled” when an order fills"
+                    checked={signals.hasVoice}
+                    onChange={({ target }) => signals.setVoice(target.checked)}
+                />
+            )}
             <Check
                 label={
                     signals.canNotify

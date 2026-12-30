@@ -1371,6 +1371,15 @@ button:is(.tp-main, .tp-danger):hover:enabled {
     width: 100%;
     font-size: 14px;
 }
+/* As wide as the box: a wider one makes what is around it scroll sideways. */
+.tp-compare .tp-symbols-list,
+.tp-watchlist .tp-symbols-list {
+    width: 100%;
+}
+/* And no longer than the dialog. */
+.tp-compare .tp-symbols-list {
+    max-height: 216px;
+}
 .tp-compare .tp-symbols input::placeholder,
 .tp-watchlist .tp-symbols input::placeholder {
     font-weight: 400;

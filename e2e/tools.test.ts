@@ -3,13 +3,14 @@ import type {} from './charts.test.ts'
 
 const COMPONENTS = 'http://127.0.0.1:8893'
 
-async function ready(page: Page): Promise<void> {
+async function ready(page: Page, symbol = 'AAPL'): Promise<void> {
     await expect
         .poll(() =>
             page.evaluate(
-                () =>
-                    window.page?.charts.AAPL.overlay.candles()?.candles
-                        .length ?? 0,
+                name =>
+                    window.page?.charts[name as 'AAPL'].overlay.candles()
+                        ?.candles.length ?? 0,
+                symbol,
             ),
         )
         .toBeGreaterThan(10)
@@ -78,6 +79,22 @@ test('a compared symbol does not change the price of the charted one', async ({
     expect(Math.abs((await price()) - before)).toBeLessThan(before / 10)
 })
 
+test('the suggestions fit in the comparison', async ({ page }) => {
+    await page.goto(COMPONENTS)
+    await page
+        .locator('[data-part^="ChartStage"]')
+        .getByRole('button', { name: 'Compare' })
+        .click()
+    const dialog = page.getByRole('dialog', { name: 'Compare' })
+    await expect(dialog.getByRole('listbox')).toBeVisible()
+    expect(
+        await dialog.evaluate(node => [
+            node.scrollWidth - node.clientWidth,
+            node.scrollHeight - node.clientHeight,
+        ]),
+    ).toEqual([0, 0])
+})
+
 test('a drawing belongs to its symbol', async ({ page }) => {
     await page.goto('/')
     await ready(page)
@@ -113,12 +130,15 @@ test('a drawing belongs to its symbol', async ({ page }) => {
 test('while the past is replayed there is nothing to trade on, and the price goes on', async ({
     page,
 }) => {
+    // Its market is always open, whenever this test runs.
     await page.goto('/')
-    await ready(page)
+    await ready(page, 'BTC-USD')
     const handles = () =>
         page.evaluate(() => {
-            const box = document.getElementById('AAPL')?.getBoundingClientRect()
-            const { overlay } = window.page.charts.AAPL
+            const box = document
+                .getElementById('BTC-USD')
+                ?.getBoundingClientRect()
+            const { overlay } = window.page.charts['BTC-USD']
             for (let y = box?.top ?? 0; y < (box?.bottom ?? 0); y += 4) {
                 for (let x = box?.left ?? 0; x < (box?.right ?? 0); x += 6) {
                     if (overlay.handleAt({ clientX: x, clientY: y })) {
@@ -131,31 +151,31 @@ test('while the past is replayed there is nothing to trade on, and the price goe
         })
     await expect.poll(handles).toBe(true)
     await page.evaluate(() => {
-        const { replay } = window.page.charts.AAPL.tools
+        const { replay } = window.page.charts['BTC-USD'].tools
 
         return replay.start(Date.now() - 24 * 60 * 60 * 1000)
     })
     const replay = () =>
         page.evaluate(() => {
             const { state, at, remaining } =
-                window.page.charts.AAPL.tools.replay
+                window.page.charts['BTC-USD'].tools.replay
 
             return { state, at, remaining }
         })
     await expect.poll(async () => (await replay()).state).toBe('on')
     await expect.poll(handles).toBe(false)
     const { at, remaining } = await replay()
-    await page.evaluate(() => window.page.charts.AAPL.tools.replay.step())
+    await page.evaluate(() => window.page.charts['BTC-USD'].tools.replay.step())
     const next = await replay()
     expect(next.at).toBeGreaterThan(at ?? 0)
     expect(next.remaining).toBeLessThan(remaining)
 
     const version = () =>
-        page.evaluate(() => window.page.charts.AAPL.quote.version)
+        page.evaluate(() => window.page.charts['BTC-USD'].quote.version)
     const before = await version()
     await expect.poll(version, { timeout: 10_000 }).toBeGreaterThan(before)
 
-    await page.evaluate(() => window.page.charts.AAPL.tools.replay.stop())
+    await page.evaluate(() => window.page.charts['BTC-USD'].tools.replay.stop())
     await expect.poll(handles).toBe(true)
 })
 

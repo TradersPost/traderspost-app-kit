@@ -102,8 +102,9 @@ It asks to sign in, waits for the accounts, and says what went wrong with a butt
 | `BROKERS`, `logoOf`                                             | Names of brokers TradersPost connects to, and the address of a logo                                                                            |
 | `WatchlistPanel`                                                | A `Watchlist` of `accounts`: prices, the change today, and a box to add a symbol                                                               |
 | `AlertDialog`                                                   | Sets a price alert, and lists those that wait                                                                                                  |
-| `SignalToasts`, `SignalSettings`                                | What filled and which price was reached, in the corner of the page, and the switches of its sound and notifications                            |
+| `SignalToasts`, `SignalSettings`                                | What filled and which price was reached, in the corner of the page, and the switches of its sound, voice and notifications                     |
 | `Theme`, `ThemeSwitch`                                          | Dark, light or as the device is                                                                                                                |
+| `SettingsButton`                                                | Opens a dialog with the theme, the sounds, and settings of your own                                                                            |
 
 Two parts need another package of the kit, so they are apart:
 

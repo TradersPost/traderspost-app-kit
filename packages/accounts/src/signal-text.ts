@@ -35,6 +35,7 @@ export const fillSignal = (
         kind: 'fill',
         title: `${side === 'buy' ? 'Bought' : 'Sold'} ${amountText(quantity)} ${symbol}${averageFillPrice === null ? '' : ` at ${priceText(averageFillPrice)}`}`,
         text: `${isPart ? `${filledText(order)} filled so far. ` : ''}${account.label}`,
+        spoken: isPart ? 'Order partly filled' : 'Order filled',
         instrument: { symbol, assetClass },
     }
 }
