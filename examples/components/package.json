@@ -8,11 +8,11 @@
     "dependencies": {
         "@fontsource-variable/inter": "6.0.1",
         "@luxalgo/vela": "0.11.7",
-        "@traderspost/accounts": "^0.8.0",
-        "@traderspost/chart": "^0.6.0",
+        "@traderspost/accounts": "^0.9.0",
+        "@traderspost/chart": "^0.7.0",
         "@traderspost/mock": "^0.2.3",
-        "@traderspost/orders": "^0.6.1",
-        "@traderspost/react": "^0.5.0",
+        "@traderspost/orders": "^0.6.2",
+        "@traderspost/react": "^0.6.0",
         "@traderspost/sdk": "0.6.0",
         "react": "19.3.1",
         "react-dom": "19.3.1"
