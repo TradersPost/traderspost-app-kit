@@ -33,6 +33,8 @@ export class Balance {
     settled = 0
     asked = 0
     timers: Timer[] = []
+    /** Whether something was traded that some brokers need longer to book. */
+    #isTraded = false
     book: AccountBook
     onChange: () => void
     #client: TradersPostClient
@@ -57,15 +59,21 @@ export class Balance {
         this.settled = 0
     }
 
-    /** `isFresh` says that the positions were read just now too: the prices the broker gave with them are those of the balance. */
-    async load(isFresh = false): Promise<void> {
+    /**
+     * `positions` is a read of the positions that goes on at the same time, and ends when they are in the book: the prices the broker gave with
+     * them are those of the balance then.
+     */
+    async load(positions?: Promise<void>): Promise<void> {
         this.timers.forEach(clearTimeout)
         const mine = ++this.asked
         const { account } = this.book
         try {
-            const told = await this.#client.connectionAccounts.getBrokerAccount(
-                { id: idOf(account) },
-            )
+            const [told] = await Promise.all([
+                this.#client.connectionAccounts.getBrokerAccount({
+                    id: idOf(account),
+                }),
+                positions,
+            ])
             if (mine !== this.asked) {
                 return
             }
@@ -75,7 +83,7 @@ export class Balance {
             for (const [key, position] of this.book.positions) {
                 this.mark(
                     key,
-                    isFresh && position.currentPrice != null
+                    positions !== undefined && position.currentPrice != null
                         ? Number(position.currentPrice)
                         : this.book.priceOf(position),
                 )
@@ -106,6 +114,7 @@ export class Balance {
     stop(): void {
         this.asked++
         this.timers.forEach(clearTimeout)
+        this.#isTraded = false
     }
 
     mark(key: string, price: number | null): void {
@@ -116,14 +125,19 @@ export class Balance {
         }
     }
 
-    /** Reads it again soon: once when most brokers have booked the change, and once for the slow ones. */
-    loadSoon(): void {
+    /**
+     * Reads it again soon: once when most brokers have booked the change, and after a trade once more for the slow ones. An order that only came,
+     * changed or went moves no more than the buying power.
+     */
+    loadSoon(isTraded = true): void {
         if (this.state === 'unreported') {
             return
         }
         this.timers.forEach(clearTimeout)
+        this.#isTraded ||= isTraded
         const { account } = this.book
-        const later: Timer[] = READ_AFTER_MS.map(wait =>
+        const waits = this.#isTraded ? READ_AFTER_MS : READ_AFTER_MS.slice(0, 1)
+        const later: Timer[] = waits.map((wait, at) =>
             setTimeout(() => {
                 if (account === this.book.account) {
                     // Only its own timer is over.
@@ -131,6 +145,7 @@ export class Balance {
                     this.timers = []
                     this.load()
                     this.timers = rest
+                    this.#isTraded &&= at + 1 < waits.length
                 }
             }, wait),
         )

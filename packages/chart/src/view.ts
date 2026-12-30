@@ -91,7 +91,6 @@ export class ChartView {
             this.#quoted = instrument
             quote.load(account, feed, ticker)
         }
-        this.#providers.get(provider)?.forget()
         const next = {
             symbol: `${provider}:${ticker.symbol}`,
             timeframe,
@@ -114,6 +113,9 @@ export class ChartView {
         this.#shown = ''
         this.#quoted = ''
         this.#on.market.startOver()
+        for (const provider of this.#providers.values()) {
+            provider.forget()
+        }
         this.show()
     }
 

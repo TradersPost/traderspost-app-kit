@@ -46,20 +46,20 @@ The token needs the scopes `read:account`, `read:trading`, `stream:market` and `
 
 ## What is in it
 
-|                                   |                                                                                                                    |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `openAccounts(client, scopes)`    | Opens the live stream and reads the accounts. A customer without any gets one with market data only                |
-| `AccountBook`                     | The positions and orders of one account. `working`, `past`, `exitsOf`, `profitOf`, `priceOf`                       |
-| `Portfolio`                       | Several accounts at once: `of`, `totals`, `holdings`, `working`, and `add` for one more                            |
-| `book.balance.now`                | What the account is worth, moving with the prices. Null until it is read                                           |
-| `LiveStream`                      | Bars, quotes and trades over one connection: `bars`, `quotes`, `trades`                                            |
-| `Capabilities`                    | What a broker takes, and which fields of an order can be changed                                                   |
-| `History`, `barsOf`               | Candles a page at a time, each read once                                                                           |
-| `profitAt(position, price)`       | What a position makes at a price                                                                                   |
-| `messageOf`, `mayHaveBeenSent`, … | What went wrong, in words for a person                                                                             |
-| `patientFetch`                    | A `fetch` for the SDK that reads again when the API asks to wait or does not answer. It never sends anything twice |
-| `Notice`                          | A short message for the person: `say(text)`, gone after ten seconds                                                |
-| `Store`                           | What all of the above that changes is made of: `onChange(listener)` gives how to stop                              |
+|                                   |                                                                                                                                                        |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `openAccounts(client, scopes)`    | Opens the live stream and reads the accounts. A customer without any gets one with market data only                                                    |
+| `AccountBook`                     | The positions and orders of one account. `working`, `past`, `exitsOf`, `profitOf`, `priceOf`                                                           |
+| `Portfolio`                       | Several accounts at once: `of`, `totals`, `holdings`, `working`, and `add` for one more                                                                |
+| `book.balance.now`                | What the account is worth, moving with the prices. Null until it is read                                                                               |
+| `LiveStream`                      | Bars, quotes and trades over one connection: `bars`, `quotes`, `trades`                                                                                |
+| `Capabilities`                    | What a broker takes, and which fields of an order can be changed                                                                                       |
+| `History`, `barsOf`               | Candles a page at a time, each read once                                                                                                               |
+| `profitAt(position, price)`       | What a position makes at a price                                                                                                                       |
+| `messageOf`, `mayHaveBeenSent`, … | What went wrong, in words for a person                                                                                                                 |
+| `patientFetch`                    | A `fetch` for the SDK that reads again when the API asks to wait or does not answer, and keeps what hardly ever changes. It never sends anything twice |
+| `Notice`                          | A short message for the person: `say(text)`, gone after ten seconds                                                                                    |
+| `Store`                           | What all of the above that changes is made of: `onChange(listener)` gives how to stop                                                                  |
 
 ## In words
 
@@ -78,7 +78,12 @@ await symbols.find('es', account) // The best first, only of what the account tr
 - **Positions and orders** are read once and then follow the stream. They are read again when the stream was away or skipped a change.
 - **Prices** come over the stream, and are those of the last trade. A position in something that did not trade keeps the value its broker gave.
 - **Balances** are in no stream. They move with the prices of the open positions, and are read again after an order or a position changed.
+- **What hardly ever changes is kept.** `patientFetch` keeps what a broker can do and what a symbol is for 12 hours in the browser, the expirations of
+  options for an hour and their strikes for five minutes. Accounts, orders, positions, balances and prices are never kept.
+- **A read less for each account.** `new Portfolio(client, stream, accounts, { history: false })` does not read the orders that are over, for an app
+  that shows only the open ones.
 - **A plan allows only so many subscriptions.** The accounts of a `Portfolio` share one for their orders, and those whose broker streams no quotes
-  share theirs. One account that is refused does not stop the others.
+  share theirs. One account that is refused does not stop the others. `book.arePricesRefused` says that the prices of one stand still, for the app
+  to tell the person: `PRICES_REFUSED_NOTE` has the words.
 - **When a send fails,** `mayHaveBeenSent(error)` says whether the broker can have got it. Do not send it again by yourself then: let the person
   look first.

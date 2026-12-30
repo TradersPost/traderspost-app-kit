@@ -56,6 +56,12 @@ export function changeText({
     return `${sign}${priceText(Math.abs(change), price)} (${sign}${Math.abs(percent).toFixed(2)}%)`
 }
 
+interface Said {
+    status: string | null | undefined
+    minMove: string | undefined
+    pointValue: string | undefined
+}
+
 /** What is known of the charted symbol: its price, the change since the close before, and how its prices go. */
 export class Quote extends Store {
     /** The newest day with trades, to know a holiday by. */
@@ -72,6 +78,8 @@ export class Quote extends Store {
     #asked = 0
     #closes: ChartBar[] | null = null
     #last: { price: number; at: number } | null = null
+    /** What the broker said of each symbol, which stays the same. */
+    #said = new Map<string, Said>()
 
     constructor(client: TradersPostClient) {
         super()
@@ -124,7 +132,24 @@ export class Quote extends Store {
         if (id === undefined || assetClass === 'index') {
             return
         }
-        const ticker = { symbol, assetClass }
+        const key = [id, assetClass, symbol].join()
+        const said =
+            this.#said.get(key) ??
+            (await this.#read(id, key, { symbol, assetClass }))
+        if (mine === this.#asked) {
+            this.isDelayed =
+                feed.account !== undefined && said.status === 'delayed'
+            this.minMove = said.minMove
+            this.pointValue = said.pointValue
+            this.changed()
+        }
+    }
+
+    async #read(
+        id: string,
+        key: string,
+        ticker: Pick<Instrument, 'symbol' | 'assetClass'>,
+    ): Promise<Said> {
         const quote = await this.#client.quotes
             .get({ id, ...ticker })
             .catch((error: unknown) => {
@@ -141,14 +166,16 @@ export class Quote extends Store {
 
                   return null
               })
-        if (mine === this.#asked) {
-            this.isDelayed =
-                feed.account !== undefined && quote?.status === 'delayed'
-            this.minMove = quote?.minMove ?? listed?.minMove ?? undefined
-            this.pointValue =
-                quote?.pointValue ?? listed?.pointValue ?? undefined
-            this.changed()
+        const said = {
+            status: quote?.status,
+            minMove: quote?.minMove ?? listed?.minMove ?? undefined,
+            pointValue: quote?.pointValue ?? listed?.pointValue ?? undefined,
         }
+        if (quote !== null) {
+            this.#said.set(key, said)
+        }
+
+        return said
     }
 
     traded(bar: ChartBar): void {

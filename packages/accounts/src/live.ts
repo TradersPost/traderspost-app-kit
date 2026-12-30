@@ -120,12 +120,13 @@ export class LiveStream {
 
     /**
      * The live quotes for an account: of its broker, or of TradersPost when the broker streams none, as Tradovate does not. The last quote of
-     * each symbol comes first, so there is nothing to read before. Gives how to stop.
+     * each symbol comes first, so there is nothing to read before. `onRefused` is called when the plan allows no more. Gives how to stop.
      */
     quotes(
         account: string | undefined,
         symbols: string[],
         onQuote: (quote: Quote) => void,
+        onRefused?: () => void,
     ): () => void {
         if (symbols.length === 0) {
             return () => {}
@@ -143,7 +144,11 @@ export class LiveStream {
                 symbols,
                 minIntervalMs: 500,
             },
-            onLink: () => {},
+            onLink: link => {
+                if (link === 'refused') {
+                    onRefused?.()
+                }
+            },
             take: event => {
                 if (
                     event.type === 'quote' &&

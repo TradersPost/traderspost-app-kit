@@ -80,12 +80,12 @@ export async function openAccounts(
     reading?: ReadingBrokers,
 ): Promise<{ stream: LiveStream; accounts: [Account, ...Account[]] }> {
     const stream = new LiveStream(client)
-    await stream.open()
+    const [found] = await Promise.all([
+        readAccounts(client, reading),
+        stream.open(),
+    ])
 
-    return {
-        stream,
-        accounts: await accountsOf(client, stream, scopes, reading),
-    }
+    return { stream, accounts: accountsIn(found, stream, scopes) }
 }
 
 /** The accounts of the customer, or one with TradersPost's own data for a customer without any. */
@@ -95,6 +95,19 @@ export async function accountsOf(
     scopes: Scope[],
     reading?: ReadingBrokers,
 ): Promise<[Account, ...Account[]]> {
+    return accountsIn(await readAccounts(client, reading), stream, scopes)
+}
+
+interface Found {
+    rows: ConnectionAccount[]
+    /** What each broker can do, by its ID. */
+    brokers: Map<string, BrokerCapabilities>
+}
+
+async function readAccounts(
+    client: TradersPostClient,
+    reading?: ReadingBrokers,
+): Promise<Found> {
     const rows = await Array.fromAsync(
         client.connectionAccounts.listAll({ limit: 100 }),
     )
@@ -118,6 +131,15 @@ export async function accountsOf(
             }),
         ),
     )
+
+    return { rows, brokers }
+}
+
+function accountsIn(
+    { rows, brokers }: Found,
+    stream: LiveStream,
+    scopes: Scope[],
+): [Account, ...Account[]] {
     const accounts = rows.map(row =>
         accountOf(row, {
             can: brokers.get(row.brokerId),

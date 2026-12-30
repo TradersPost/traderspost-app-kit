@@ -60,8 +60,11 @@ export class AccountBook extends Store {
     /** How changes arrive. `unsupported` is a broker that does not tell of them. */
     link: Link | 'unsupported' = 'connecting'
     balance: Balance
+    /** The plan allows no more live prices: those of this account stand still. */
+    arePricesRefused = false
     #client: TradersPostClient
     #stream: LiveStream
+    #hasHistory: boolean
     #stop = () => {}
     #stopQuotes: () => void
     /** Whether the stream was away since the last read. */
@@ -72,15 +75,20 @@ export class AccountBook extends Store {
     /** What the stream changed while a read was on its way, which is newer than what the read brings. */
     #touched = new Set<string>()
 
-    /** `quotes` is where its prices come from, when that is not the stream itself. */
+    /**
+     * `quotes` is where its prices come from, when that is not the stream itself. Without `history` it does not read the orders that are over,
+     * for an app that shows only what is open.
+     */
     constructor(
         client: TradersPostClient,
         stream: LiveStream,
         quotes: Quoting = stream,
+        { history = true }: { history?: boolean } = {},
     ) {
         super()
         this.#client = client
         this.#stream = stream
+        this.#hasHistory = history
         this.balance = new Balance(client, this, () => this.changed())
         this.#stopQuotes = followQuotes(quotes, this)
     }
@@ -118,8 +126,12 @@ export class AccountBook extends Store {
             positions: all =>
                 this.balance.keep(() => this.keepPositions(all), true),
             order: order => {
+                const before = this.orders.get(order.id ?? '')
                 this.keepOrders([order])
-                this.balance.loadSoon()
+                this.balance.loadSoon(
+                    Number(order.filledQuantity) !==
+                        Number(before?.filledQuantity ?? 0),
+                )
             },
             position: change => {
                 this.balance.keep(() => this.changePosition(change), true)
@@ -252,12 +264,24 @@ export class AccountBook extends Store {
         this.read = this.orders.size + this.positions.size ? 'ready' : 'loading'
         this.#touched.clear()
         this.changed()
+        const reading = this.#readTrades(id, mine)
+        this.balance.load(reading)
+        await reading
+    }
+
+    async #readTrades(id: string, mine: number): Promise<void> {
         try {
             const [positions, open, all, charted] = await Promise.all([
                 this.#client.positions.list({ id, limit: 100 }),
                 this.#client.orders.list({ id, status: 'open', limit: 100 }),
                 // Not `closed`: some brokers then leave out what is older than a day.
-                this.#client.orders.list({ id, status: 'all', limit: 100 }),
+                this.#hasHistory
+                    ? this.#client.orders.list({
+                          id,
+                          status: 'all',
+                          limit: 100,
+                      })
+                    : { data: [] },
                 this.#ordersInSymbol(id),
             ])
             if (mine !== this.#asked) {
@@ -294,7 +318,6 @@ export class AccountBook extends Store {
             )
             this.read = 'ready'
             this.error = null
-            this.balance.load(true)
         } catch (error) {
             if (mine !== this.#asked) {
                 return

@@ -51,3 +51,20 @@ test('stops waiting for a price that does not come', async () => {
     expect(charted.isLoading).toBe(false)
     expect(charted.text).toBeNull()
 })
+
+test('asks the broker for the step of a symbol once', async () => {
+    quote.mockReset().mockResolvedValue({
+        minMove: '0.5',
+        pointValue: '5',
+        status: 'delayed',
+    })
+    const charted = new Quote(client)
+    const feed = { ...FEED, account: 'one' }
+    for (const symbol of ['MNQH2027', 'ESH2027', 'MNQH2027']) {
+        await charted.load(ACCOUNT, feed, { ...MNQ, symbol })
+        await vi.waitFor(() => expect(charted.minMove).toBe('0.5'))
+        expect(charted.isDelayed).toBe(true)
+    }
+
+    expect(quote).toHaveBeenCalledTimes(2)
+})

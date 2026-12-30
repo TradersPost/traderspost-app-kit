@@ -49,15 +49,17 @@ export class Portfolio extends Store {
     readonly books: AccountBook[] = []
     #open: (account: Account) => AccountBook
 
+    /** With `{ history: false }` the orders that are over are not read: a read less at the broker of each account. */
     constructor(
         client: TradersPostClient,
         stream: LiveStream,
         accounts: Account[],
+        options: { history?: boolean } = {},
     ) {
         super()
         const quotes = new SharedQuotes(stream)
         this.#open = account => {
-            const book = new AccountBook(client, stream, quotes)
+            const book = new AccountBook(client, stream, quotes, options)
             book.onChange(() => this.changed())
             book.follow(account)
 
