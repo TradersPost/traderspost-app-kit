@@ -1,6 +1,7 @@
-// The page of the charts and the mock it calls, and beside it the example of the sign-in.
+// The page of the charts and the mock it calls, and beside it the examples of the components and the sign-in.
 import { startMock } from '@traderspost/mock'
 import { createServer } from 'vite'
+import '../examples/components/start.ts'
 import '../examples/sign-in/start.ts'
 
 const mock = await startMock({

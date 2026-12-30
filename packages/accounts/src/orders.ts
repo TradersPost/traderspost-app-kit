@@ -82,3 +82,17 @@ export const sized = <T extends Position | PositionChange>(position: T): T => ({
     ...position,
     quantity: String(Math.abs(Number(position.quantity))),
 })
+
+/** Those of `orders` that belong to it: its entry, its exits, the other exit, and the order it took the place of or that took its place. */
+export function linkedTo(order: Order, orders: Order[]): Order[] {
+    const { id, parentOrderId: parent, replaces, replacedBy } = order
+
+    return orders.filter(
+        one =>
+            one.id !== id &&
+            ((one.parentOrderId !== null && one.parentOrderId === id) ||
+                (parent !== null &&
+                    (one.id === parent || one.parentOrderId === parent)) ||
+                (one.id !== null && [replaces, replacedBy].includes(one.id))),
+    )
+}

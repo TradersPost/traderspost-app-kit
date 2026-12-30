@@ -175,7 +175,8 @@ ticket.review() // Goes to trader.confirmation.
 
 ## Words
 
-The package gives facts. `@traderspost/orders/text` says them in English. Leave it out when your app has words of its own.
+The package gives facts. `@traderspost/orders/text` says them in English: `reviewOf` for an order before it is sent, `formOf(ticket)` for the rows
+of an order form, `positionMenu` and `tapButtons`. Leave it out when your app has words of its own.
 
 ## Good to know
 

@@ -894,3 +894,344 @@ button:is(.tp-main, .tp-danger):hover:enabled {
     margin-top: 14px;
     font-weight: 600;
 }
+
+/* The arrow of a list, which is the browser's own otherwise. */
+.tp-select {
+    appearance: none;
+    padding-right: 30px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%238e9dac' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 4.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+}
+
+.tp-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.tp-table :is(th, td) {
+    text-align: left;
+    font-weight: 400;
+}
+.tp-table thead th {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    background: var(--tp-page, #0e141a);
+    color: var(--tp-muted, #8e9dac);
+}
+.tp-table tbody th {
+    font-weight: 700;
+}
+.tp-table small {
+    font-size: 12px;
+}
+.tp-table tr[data-part] :is(th, td) {
+    color: var(--tp-muted, #8e9dac);
+}
+.tp-table :is(th, td) {
+    height: 36px;
+    padding: 4px 12px;
+    border-bottom: 1px solid var(--tp-line, #233644);
+}
+.tp-table [data-number] {
+    text-align: right;
+}
+/* Words after a number keep off it. */
+@media (min-width: 641px) {
+    .tp-table [data-number] + :not([data-number]) {
+        padding-left: 32px;
+    }
+}
+.tp-table[data-opens] tbody tr {
+    cursor: pointer;
+}
+.tp-table[data-opens] tbody tr:hover :is(td, th),
+.tp-table tr[data-chosen] :is(td, th) {
+    background: color-mix(in srgb, var(--tp-raised, #151f27) 70%, transparent);
+}
+/* The buttons of a row stay in reach when the table is wider than the page. */
+.tp-table [data-column="actions"] {
+    position: sticky;
+    right: 0;
+    padding-top: 3px;
+    padding-bottom: 3px;
+    text-align: right;
+    background: var(--tp-page, #0e141a);
+}
+/* A row is a card of two lines, as the table would be cut off. */
+@media (max-width: 640px) {
+    .tp-table[data-cards="short"],
+    .tp-table[data-cards="short"] tbody {
+        display: block;
+    }
+    .tp-table[data-cards="short"] thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    .tp-table[data-cards="short"] tr {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 3px 8px;
+        align-items: center;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--tp-line, #233644);
+    }
+    /* Ends the first line. */
+    .tp-table[data-cards="short"] tbody tr::after {
+        content: "";
+        order: 1;
+        flex-basis: 100%;
+    }
+    .tp-table[data-cards="short"] tbody tr td {
+        position: static;
+        order: 2;
+        height: auto;
+        padding: 0;
+        border: 0;
+        color: var(--tp-muted, #8e9dac);
+    }
+    .tp-table[data-cards="short"]
+        tbody
+        tr
+        td:is(
+            [data-column="symbol"],
+            [data-column="side"],
+            [data-column="quantity"],
+            [data-column="open-profit"],
+            [data-column="status"]
+        ) {
+        order: 0;
+        color: var(--tp-text, #f3f6f8);
+        font-size: 14px;
+    }
+    .tp-table[data-cards="short"]
+        tbody
+        tr
+        td:is(
+            [data-column="open-profit"],
+            [data-column="status"],
+            [data-column="actions"],
+            [data-column="time"]
+        ) {
+        margin-left: auto;
+        text-align: right;
+    }
+    .tp-table[data-cards="short"]
+        tbody
+        tr
+        td:is([data-column="actions"], [data-column="time"]) {
+        order: 3;
+    }
+    .tp-table[data-cards="short"] td[data-column="average-price"]::before {
+        content: "Average ";
+    }
+    .tp-table[data-cards="short"]
+        td[data-column="average-price"]
+        + [data-column="price"]::before {
+        content: "Now ";
+    }
+}
+
+/* A card with the names of the columns in it. */
+@media (max-width: 640px) {
+    .tp-table[data-cards="named"],
+    .tp-table[data-cards="named"] tbody {
+        display: block;
+    }
+    .tp-table[data-cards="named"] thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    .tp-table[data-cards="named"] tr {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 8px 12px;
+        padding: 12px 8px;
+        border-bottom: 1px solid var(--tp-line, #233644);
+    }
+    .tp-table[data-cards="named"] tbody tr :is(th, td) {
+        position: static;
+        height: auto;
+        padding: 0;
+        border: 0;
+        text-align: left;
+        white-space: normal;
+    }
+    .tp-table[data-cards="named"] tbody tr > :is(th, [data-column="in"]) {
+        grid-column: 1 / -1;
+    }
+    .tp-table[data-cards="named"] td:not([data-label=""])::before {
+        content: attr(data-label);
+        display: block;
+        color: var(--tp-muted, #8e9dac);
+        font-size: 12px;
+    }
+}
+
+/* A dialog with a table in it. */
+.tp-dialog.tp-wide[open] {
+    display: flex;
+    flex-direction: column;
+    width: min(600px, calc(100vw - 32px));
+    box-sizing: border-box;
+}
+@media (max-width: 640px) {
+    .tp-dialog.tp-wide[open] {
+        width: 100%;
+    }
+}
+
+/* As high while it loads as with the strikes in it. */
+.tp-chain {
+    position: relative;
+    height: min(430px, 50dvh);
+    margin: 0 -20px;
+    overflow: auto;
+    border: solid var(--tp-line, #233644);
+    border-width: 1px 0;
+    scrollbar-width: thin;
+    scrollbar-color: var(--tp-line, #233644) transparent;
+}
+.tp-chain[inert] table {
+    opacity: 0.45;
+}
+.tp-chain table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.tp-chain :is(th, td) {
+    height: 36px;
+    padding: 0;
+    border-bottom: 1px solid var(--tp-line, #233644);
+    text-align: center;
+}
+.tp-chain thead {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    background: var(--tp-raised, #151f27);
+}
+.tp-chain thead th {
+    height: 26px;
+    color: var(--tp-muted, #8e9dac);
+    font-weight: 400;
+}
+.tp-chain thead tr:first-child th {
+    border: 0;
+    color: var(--tp-text, #f3f6f8);
+    font-weight: 600;
+}
+.tp-chain tbody th {
+    background: var(--tp-page, #0e141a);
+    font-weight: 700;
+}
+.tp-chain [data-in-money] {
+    background: #1b2c39;
+}
+.tp-chain button {
+    display: block;
+    width: 100%;
+    margin: 0;
+    font: inherit;
+    cursor: pointer;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--tp-muted, #8e9dac);
+}
+/* As the sides of the order form: the bid sells and the ask buys. */
+.tp-chain button[data-side="sell"] {
+    color: #ff7a86;
+}
+.tp-chain button[data-side="buy"] {
+    color: #3fcdaf;
+}
+.tp-chain button:hover {
+    color: #fff;
+    font-weight: 700;
+    background: var(--tp-line, #233644);
+}
+.tp-chain button[data-side="sell"]:hover {
+    background: var(--tp-sell, #c9283a);
+}
+.tp-chain button[data-side="buy"]:hover {
+    background: var(--tp-buy, #067a67);
+}
+.tp-chain button:focus-visible {
+    outline: 2px solid var(--tp-accent, #33a5f2);
+    outline-offset: -2px;
+}
+.tp-chain [data-now] td {
+    height: 26px;
+    background:
+        linear-gradient(var(--tp-accent, #33a5f2), var(--tp-accent, #33a5f2))
+        center / 100% 1px no-repeat;
+}
+.tp-chain [data-now] span {
+    padding: 2px 10px;
+    border-radius: 99px;
+    background: var(--tp-button, #0a74ca);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.tp-history {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-variant-numeric: tabular-nums;
+}
+/* A line through the moments, from the first to the last. */
+.tp-history li {
+    position: relative;
+    display: flex;
+    gap: 16px;
+    justify-content: space-between;
+    padding: 5px 0 5px 20px;
+}
+.tp-history li::before {
+    content: "";
+    position: absolute;
+    top: 11px;
+    left: 3px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--tp-accent, #33a5f2);
+}
+.tp-history li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 21px;
+    bottom: -9px;
+    left: 6px;
+    width: 2px;
+    background: var(--tp-line, #233644);
+}
+.tp-history time {
+    white-space: nowrap;
+    color: var(--tp-muted, #8e9dac);
+}
+
+/* The button of the order form, on what the fields scroll under when an app makes it sticky. */
+.tp-form-end {
+    padding: 4px 0 16px;
+    background: var(--tp-page, #0e141a);
+}

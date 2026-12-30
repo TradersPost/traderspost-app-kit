@@ -50,6 +50,8 @@ The token needs the scopes `read:account`, `read:trading`, `stream:market` and `
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `openAccounts(client, scopes)`    | Opens the live stream and reads the accounts. A customer without any gets one with market data only                                                    |
 | `AccountBook`                     | The positions and orders of one account. `working`, `past`, `exitsOf`, `profitOf`, `priceOf`                                                           |
+| `OptionChain`                     | The expirations and strikes of a symbol, with live bids and asks                                                                                       |
+| `SymbolBox`, `choiceAt`           | What a search with suggestions and a menu do at each key, for a component of your own                                                                  |
 | `Portfolio`                       | Several accounts at once: `of`, `totals`, `holdings`, `working`, and `add` for one more                                                                |
 | `book.balance.now`                | What the account is worth, moving with the prices. Null until it is read                                                                               |
 | `LiveStream`                      | Bars, quotes and trades over one connection: `bars`, `quotes`, `trades`                                                                                |
@@ -64,7 +66,8 @@ The token needs the scopes `read:account`, `read:trading`, `stream:market` and `
 ## In words
 
 `@traderspost/accounts/text` says it in English, and writes numbers as the browser does: `orderText`, `positionText`, `statusOf`, `typeOf`,
-`waitsFor`, `priceText`, `profitText`, `amountIn`, `profitIn` (with the currency), `when` and more. Leave it out when your app has words of its own.
+`waitsFor`, `priceText`, `profitText`, `amountIn`, `profitIn` (with the currency), `when` and more. The columns of a
+table are here too (`positionColumns`, `openOrderColumns`, `pastOrderColumns`), and the facts of an order (`orderFacts`, `orderHistory`). Leave it out when your app has words of its own.
 
 ## Finding a symbol
 

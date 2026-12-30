@@ -7,6 +7,7 @@ export {
     priceText,
 } from '@traderspost/accounts/text'
 export { TradingChart, type TradingChartOptions } from './chart.ts'
+export { rangeOf, SymbolDetails } from './details.ts'
 export type { Draft, DraftPrice, Place } from './draft.ts'
 export type { PlacedCandles } from './drawing.ts'
 export { readLink, writeLink } from './link.ts'

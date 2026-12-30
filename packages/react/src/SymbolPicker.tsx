@@ -1,9 +1,7 @@
-import type { Account, Instrument } from '@traderspost/accounts'
+import { type Account, type Instrument, SymbolBox } from '@traderspost/accounts'
 import { CLASS_NAMES } from '@traderspost/accounts/text'
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
-
-/** How long the person has to type on before it is searched. */
-const PAUSE_MS = 120
+import { useStore } from './use-store.ts'
 
 /** The symbol box: suggestions while typing, and the asset class comes with the one picked. */
 export function SymbolPicker({
@@ -18,57 +16,22 @@ export function SymbolPicker({
     find: (text: string, account: Account) => Promise<Instrument[]>
     onPick: (row: Instrument) => void
 }) {
-    /** What is typed, or null for the symbol that is shown. */
-    const [typed, setTyped] = useState<string | null>(null)
-    /** The suggestions, or null while the list is closed. `isOld` ones are for what was typed before. */
-    const [found, setFound] = useState<{
-        rows: Instrument[]
-        isOld: boolean
-    } | null>(null)
-    const [active, setActive] = useState(0)
+    const [box] = useState(() => new SymbolBox(account, find))
+    useStore(box)
+    const { typed, rows, active } = box
     const input = useRef<HTMLInputElement>(null)
     const list = useRef<HTMLDivElement>(null)
-    const asked = useRef(0)
-    const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-    const rows = found === null || found.isOld ? [] : found.rows
-
     useEffect(() => {
-        if (found !== null) {
+        box.account = account
+        box.find = find
+    }, [box, account, find])
+    useEffect(() => {
+        if (rows !== null) {
             list.current?.children[active]?.scrollIntoView({ block: 'nearest' })
         }
-    }, [found, active])
-    useEffect(() => () => clearTimeout(timer.current), [])
+    }, [rows, active])
+    useEffect(() => () => box.close(), [box])
 
-    const suggest = async (text: string): Promise<Instrument[]> => {
-        const mine = ++asked.current
-        try {
-            const now = await find(text, account)
-            if (mine === asked.current) {
-                setFound({ rows: now, isOld: false })
-                setActive(0)
-            }
-
-            return now
-        } catch (error) {
-            console.error(error)
-
-            return []
-        }
-    }
-    const type = (text: string) => {
-        clearTimeout(timer.current)
-        // What is on its way is for what was typed before.
-        asked.current++
-        setTyped(text)
-        setFound(before => before && { ...before, isOld: true })
-        timer.current = setTimeout(() => suggest(text), PAUSE_MS)
-    }
-    const close = () => {
-        clearTimeout(timer.current)
-        asked.current++
-        setFound(null)
-        setTyped(null)
-    }
     const pick = (row: Instrument) => {
         input.current?.blur()
         onPick(row)
@@ -78,16 +41,11 @@ export function SymbolPicker({
             input.current?.blur()
         } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             event.preventDefault()
-            if (rows.length > 0) {
-                const step = event.key === 'ArrowDown' ? 1 : -1
-                setActive((active + step + rows.length) % rows.length)
-            }
+            box.move(event.key === 'ArrowDown' ? 1 : -1)
         } else if (event.key === 'Enter') {
             event.preventDefault()
-            clearTimeout(timer.current)
-            // Typed faster than the suggestions came.
-            const row = rows[active] ?? (await suggest(typed ?? symbol))[0]
-            if (row !== undefined) {
+            const row = await box.take(symbol)
+            if (row !== null) {
                 pick(row)
             }
         }
@@ -103,25 +61,25 @@ export function SymbolPicker({
                 type="text"
                 id="symbol"
                 role="combobox"
-                aria-expanded={found !== null}
+                aria-expanded={rows !== null}
                 aria-controls="suggestions"
                 aria-autocomplete="list"
                 aria-activedescendant={
-                    found === null ? undefined : `suggestion-${active}`
+                    rows === null ? undefined : `suggestion-${active}`
                 }
                 autoComplete="off"
                 spellCheck={false}
                 placeholder="Search symbols"
                 value={typed ?? symbol}
-                onChange={({ target }) => type(target.value)}
+                onChange={({ target }) => box.type(target.value)}
                 onFocus={({ target }) => {
                     target.select()
-                    suggest('')
+                    box.open()
                 }}
-                onBlur={close}
+                onBlur={() => box.close()}
                 onKeyDown={press}
             />
-            {found !== null && (
+            {rows !== null && (
                 <div
                     ref={list}
                     id="suggestions"
@@ -131,7 +89,7 @@ export function SymbolPicker({
                     // The box keeps the focus: without it the list closes.
                     onMouseDown={event => event.preventDefault()}
                 >
-                    {found.rows.map((row, index) => (
+                    {rows.map((row, index) => (
                         <Suggestion
                             key={`${row.symbol} ${row.assetClass}`}
                             id={`suggestion-${index}`}
@@ -140,7 +98,7 @@ export function SymbolPicker({
                             onClick={() => pick(row)}
                         />
                     ))}
-                    {found.rows.length === 0 && (
+                    {rows.length === 0 && (
                         <div className="tp-symbols-none">
                             Nothing in {account.label} starts with “
                             {typed?.trim()}”. Another account may have it.

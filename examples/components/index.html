@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width" />
+        <title>TradersPost App Kit components</title>
+        <style>
+            body {
+                font-family: system-ui, sans-serif;
+                font-size: 14px;
+                line-height: 1.4;
+                color: #f3f6f8;
+                background: #0e141a;
+            }
+            #page {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+                gap: 32px;
+                max-width: 1400px;
+                margin: 0 auto;
+                padding: 24px 0;
+            }
+            #page > section {
+                min-width: 0;
+            }
+            #page > .all {
+                grid-column: 1 / -1;
+            }
+            .title {
+                margin: 0 0 10px;
+                font-size: 13px;
+                font-weight: 400;
+                color: #8e9dac;
+            }
+            .row {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 10px;
+                align-items: center;
+            }
+        </style>
+    </head>
+    <body>
+        <div id="page"></div>
+        <script type="module" src="./main.tsx"></script>
+    </body>
+</html>
