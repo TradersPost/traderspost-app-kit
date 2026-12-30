@@ -321,6 +321,33 @@ test('an exit without a position here is not sent', async open => {
     expect(all(rest[0])).toHaveLength(0)
 })
 
+test('is not out of step while the market order of the source fills', async open => {
+    const { copier, first, rest, books } = await open([{}])
+    copier.start()
+    first.send(market('buy', 1))
+    await soon(() => expect(held(rest[0])).toBe(1))
+    await quiet()
+    const [source] = books
+    const [order] = [...(source?.orders.values() ?? [])]
+    if (source === undefined || order === undefined) {
+        throw new Error('There is no order.')
+    }
+    // As it is when the broker of the source is the slower one.
+    source.orders.set(order.id ?? '', {
+        ...order,
+        status: 'new',
+        filledQuantity: '0',
+        filledAt: null,
+    })
+    source.positions.clear()
+    source.changed()
+    await quiet(1_800)
+    expect(copier.targets[0]?.isOutOfStep).toBe(false)
+    expect(copier.targets[0]?.differences).toEqual([])
+    await quiet()
+    expect(all(rest[0])).toHaveLength(1)
+})
+
 test('takes back an entry that still waits when the source is out again', async open => {
     const { copier, first, rest, books } = await open([{}])
     const price = priceOf(first)

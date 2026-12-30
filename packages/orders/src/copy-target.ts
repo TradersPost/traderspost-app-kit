@@ -1203,7 +1203,10 @@ export class CopyTarget {
             symbol,
             assetClass,
             held: this.#ledger.told(key),
-            should: this.#shouldNow(key, assetClass),
+            // The copy of a market order can be filled first. Then it is the source that is behind.
+            should: source.working(key).some(({ type }) => type === 'market')
+                ? this.#ledger.told(key)
+                : this.#shouldNow(key, assetClass),
         }))
     }
 
