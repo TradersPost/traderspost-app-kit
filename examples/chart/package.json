@@ -10,7 +10,7 @@
         "@luxalgo/vela": "0.11.7",
         "@traderspost/accounts": "^0.2.0",
         "@traderspost/chart": "^0.2.0",
-        "@traderspost/mock": "^0.2.0",
+        "@traderspost/mock": "^0.2.1",
         "@traderspost/sdk": "0.6.0"
     }
 }

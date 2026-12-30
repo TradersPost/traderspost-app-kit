@@ -1,6 +1,6 @@
 {
     "name": "@traderspost/sign-in",
-    "version": "0.0.0",
+    "version": "0.1.0",
     "description": "Sign in to TradersPost from a page in the browser, without a server or a secret",
     "keywords": [
         "traderspost",

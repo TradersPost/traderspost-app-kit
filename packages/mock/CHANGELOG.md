@@ -1,5 +1,11 @@
 # @traderspost/mock
 
+## 0.2.1
+
+### Patch Changes
+
+- 4b53240: The sign-in of the mock also goes back to an app at `localhost`, as TradersPost does.
+
 ## 0.2.0
 
 ### Minor Changes
