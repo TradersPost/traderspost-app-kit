@@ -58,3 +58,5 @@ It answers what apps usually ask, and not every endpoint. Its brokers fill at on
 market hours. That an app works here does not mean a real broker takes its orders: try it with a paper account next.
 
 The names of brokers belong to their owners. They only say whose rules an invented account goes by.
+
+Accounts start with positions and without orders. Send one with `mock.at('traderspost').broker.send({ … })`, or in the app.
