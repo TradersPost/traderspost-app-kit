@@ -213,3 +213,34 @@ test('new results are told, and those of a time without a connection when it is 
     say({ ...events, type: 'subscribed' })
     expect(onChange).toHaveBeenCalledTimes(2)
 })
+
+test("tells when the feed of TradersPost's own data is down", async () => {
+    const link = vi.fn()
+    const other = vi.fn()
+    const bars = (symbol: string, onLink: typeof link) =>
+        stream.bars(
+            { name: 'traderspost', label: '' },
+            { symbol, timeframe: '1m', session: 'regular' },
+            vi.fn(),
+            onLink,
+        )
+    const market = (event: object) =>
+        sdk.say({ endpoint: 'market', context: {}, ...event })
+    const status = (state: string) =>
+        market({ type: 'status', channel: 'bars', data: { status: { state } } })
+    bars('AAPL', link)
+    await settled()
+    market({ type: 'subscribed', accounts: [] })
+    expect(link).toHaveBeenLastCalledWith('live')
+    status('reconnecting')
+    expect(link).toHaveBeenLastCalledWith('connecting')
+
+    // What is refused now is the other one, though this one waits too.
+    bars('NOPE', other)
+    await settled()
+    market({ type: 'error', code: 'unknown_symbol', message: 'No' })
+    expect(other).toHaveBeenLastCalledWith('refused')
+    expect(link).toHaveBeenLastCalledWith('connecting')
+    status('open')
+    expect(link).toHaveBeenLastCalledWith('live')
+})
