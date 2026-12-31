@@ -24,6 +24,7 @@ import {
     drawCard,
     drawFills,
     drawLines,
+    drawTested,
     type Handle,
     isOnPart,
     type PlacedCandles,
@@ -41,6 +42,8 @@ import {
     type Line,
     orderLines,
     positionLine,
+    type TestedTrade,
+    testedFills,
 } from './lines.ts'
 import { DEFAULT_LOOK, type Look } from './look.ts'
 import type { Market } from './market.ts'
@@ -51,6 +54,8 @@ import { minMoveOf, pointValueOf } from './steps.ts'
 interface Shown {
     lines: Line[]
     fills: Fill[]
+    /** The trades of a test, or null while those of the account are shown. */
+    tested: TestedTrade[] | null
     /** Whether an order can be started. */
     canAdd: boolean
     tapped: number | null
@@ -158,7 +163,7 @@ function belowLegend(canvas: HTMLCanvasElement): number {
 function render(
     canvas: HTMLCanvasElement,
     ctx: CanvasRenderingContext2D,
-    { lines, fills, canAdd, tapped, look }: Shown,
+    { lines, fills, tested, canAdd, tapped, look }: Shown,
     args: RendererLayerArgs,
 ): Drawn {
     ctx.setTransform(1, 0, 0, 1, 0, 0)
@@ -175,6 +180,7 @@ function render(
     ctx.font = FONT
     ctx.textBaseline = 'middle'
     ctx.lineWidth = 1
+    drawTested(ctx, look, tested ?? [], args)
     const marks = drawFills(ctx, look, fills, args)
     const add = addAt({ canAdd, tapped }, args)
     const drawn: Drawn = {
@@ -236,6 +242,7 @@ export class TradeOverlay {
     #quote: Quote
     #look: Look
     #drawn = NOTHING
+    #tested: TestedTrade[] | null = null
     #layer = `traderspost-trades-${++count}`
 
     constructor({
@@ -298,7 +305,11 @@ export class TradeOverlay {
         return {
             lines,
             fills,
-            canAdd: !this.isPast && (this.#on.canAdd?.() ?? false),
+            tested: this.#tested,
+            canAdd:
+                !this.isPast &&
+                this.#tested === null &&
+                (this.#on.canAdd?.() ?? false),
             tapped: this.tapped,
             look: this.#look,
             drawn: now => {
@@ -635,6 +646,13 @@ export class TradeOverlay {
         this.draw()
     }
 
+    /** Shows the trades of a test in place of those of the account, or with null those of the account again. */
+    showTested(trades: TestedTrade[] | null): void {
+        this.#tested = trades
+        this.untap()
+        this.draw()
+    }
+
     showPast(isPast: boolean): void {
         if (isPast !== this.isPast) {
             this.isPast = isPast
@@ -651,6 +669,15 @@ export class TradeOverlay {
         const { book } = this
         const { ticker } = this.#market
         const look = this.#look
+        const tested = this.#tested
+        if (tested !== null) {
+            this.shown = this.#showing(
+                [],
+                tested.flatMap(trade => testedFills(trade, look)),
+            )
+            this.#push()
+            return
+        }
         const canExit =
             book.account?.canTrade === true && this.#on.onExit !== undefined
         const isCharted = ({ symbol, assetClass }: Priced) =>
@@ -749,6 +776,10 @@ export class TradeOverlay {
                 )
                 .map(order => fillOf(order, look)),
         )
+        this.#push()
+    }
+
+    #push(): void {
         for (const push of this.pushes) {
             push()
         }

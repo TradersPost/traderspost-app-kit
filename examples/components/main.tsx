@@ -25,6 +25,8 @@ import {
 } from '@traderspost/accounts/text'
 import { Results } from '@traderspost/analytics'
 import { ChartGrid, SymbolDetails, TradingChart } from '@traderspost/chart'
+import { defineStrategy } from '@traderspost/engine'
+import { atr, cross, ema } from '@traderspost/engine/indicators'
 import {
     getOut,
     PositionActions,
@@ -90,6 +92,12 @@ import {
     ResultTotals,
 } from '@traderspost/react/analytics'
 import {
+    StrategyFields,
+    TestFields,
+    TestNotes,
+    TestProgress,
+} from '@traderspost/react/backtest'
+import {
     ChartGridView,
     ChartStage,
     ChartToolbar,
@@ -107,6 +115,7 @@ import {
     TapButtons,
     TapSwitch,
 } from '@traderspost/react/orders'
+import { Backtest } from '@traderspost/runner'
 import {
     type AnalyticsTrade,
     createClient,
@@ -216,6 +225,51 @@ watchlist.follow(accounts[0])
 const signals = new Signals()
 const results = new Results(client, { range: 'last_90_days' })
 stream.analytics(() => results.refresh())
+const averages = defineStrategy({
+    name: 'Two averages',
+    description: 'Follows the trend, and gets out when it turns or at a loss.',
+    inputs: {
+        fast: { kind: 'number', default: 9, min: 1 },
+        slow: { kind: 'number', default: 21, min: 1 },
+        sides: { kind: 'choice', default: 'both', choices: ['both', 'long'] },
+        stopLoss: { kind: 'switch', default: true, label: 'Stop loss' },
+    },
+    settings: { commission: { perOrder: 1 }, slippage: 1 },
+    start({ inputs, orders }) {
+        const fast = ema(inputs.fast)
+        const slow = ema(inputs.slow)
+        const range = atr(14)
+        const crossed = cross()
+
+        return bar => {
+            const exit = inputs.stopLoss
+                ? { stopLoss: { points: 2 * range.next(bar) } }
+                : {}
+            const went = crossed.next(
+                fast.next(bar.close),
+                slow.next(bar.close),
+            )
+            if (went === 'up') {
+                orders.enter('long', exit)
+            } else if (went === 'down' && inputs.sides === 'both') {
+                orders.enter('short', exit)
+            } else if (went === 'down') {
+                orders.close()
+            }
+        }
+    },
+})
+const backtest = new Backtest(client, {
+    strategy: averages,
+    ticker: AAPL,
+    account: null,
+    timeframe: '1h',
+    session: 'regular',
+    from: '2026-01-02',
+    to: '2026-06-30',
+    inputs: {},
+    settings: {},
+})
 const alerts = new PriceAlerts(stream, {
     onReached: reached => signals.tell(alertSignal(reached)),
 })
@@ -517,6 +571,21 @@ function Page() {
                     accounts={accounts}
                     onOpen={trade => setOpen({ kind: 'result', trade })}
                 />
+            </Part>
+            <Heading>Tests of a strategy</Heading>
+            <Part name="StrategyFields">
+                <StrategyFields test={backtest} strategies={[averages]} />
+            </Part>
+            <Part name="TestFields">
+                <TestFields test={backtest} />
+            </Part>
+            <Part name="TestNotes, TestProgress" isWide>
+                <div className="stack">
+                    <TestProgress test={backtest} />
+                    <ResultTotals results={backtest.results} />
+                    <PnlCurve results={backtest.results} />
+                    <TestNotes test={backtest} />
+                </div>
             </Part>
             <Heading>Buttons and fields</Heading>
             <Part name="Button, CloseButton, InfoButton" isWide>

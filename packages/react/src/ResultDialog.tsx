@@ -123,14 +123,17 @@ export function ResultDialog({
             ))}
             {children}
             <div className={ACTIONS}>
-                <a
-                    className={LINK}
-                    href={trade.appUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                >
-                    Open in TradersPost
-                </a>
+                {/* A trade of a test has none. */}
+                {trade.appUrl !== '' && (
+                    <a
+                        className={LINK}
+                        href={trade.appUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                    >
+                        Open in TradersPost
+                    </a>
+                )}
             </div>
         </Dialog>
     )

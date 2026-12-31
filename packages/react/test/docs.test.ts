@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test } from 'vitest'
 import * as analytics from '../src/analytics.ts'
+import * as backtest from '../src/backtest.ts'
 import * as chart from '../src/chart.ts'
 import * as parts from '../src/index.ts'
 import * as orders from '../src/orders.ts'
@@ -12,6 +13,7 @@ const components = Object.keys({
     ...orders,
     ...chart,
     ...analytics,
+    ...backtest,
 }).filter(name => /^[A-Z][a-z]/.test(name))
 
 test.each(['README.md', 'docs/components.md'])(

@@ -66,6 +66,39 @@ export interface Fill {
     text: string
 }
 
+/** A trade of a test of a strategy, as `@traderspost/engine` has it. */
+export interface TestedTrade {
+    side: 'long' | 'short'
+    quantity: number
+    entry: { time: number; price: number }
+    /** Null while it is open. */
+    exit: { time: number; price: number } | null
+    net: number
+}
+
+/** The two fills of a tested trade, or the one of its entry. */
+export function testedFills(
+    { side, quantity, entry, exit, net }: TestedTrade,
+    { amountText, priceText, moneyText }: Look = DEFAULT_LOOK,
+): Fill[] {
+    const fill = (
+        isBuy: boolean,
+        { time, price }: TestedTrade['entry'],
+        more = '',
+    ): Fill => ({
+        time,
+        price,
+        isBuy,
+        text: `${isBuy ? 'Bought' : 'Sold'} ${amountText(quantity)} @ ${priceText(price)}${more}`,
+    })
+    const made = `, ${net < 0 ? '−' : '+'}${moneyText(Math.abs(net))}`
+
+    return [
+        fill(side === 'long', entry),
+        ...(exit === null ? [] : [fill(side !== 'long', exit, made)]),
+    ]
+}
+
 export function positionLine(
     position: HeldPosition,
     profit: number | null,

@@ -13,5 +13,6 @@ export {
     NO_FILTERS,
     type Part,
     type Range,
+    type ResultSource,
     Results,
 } from './results.ts'

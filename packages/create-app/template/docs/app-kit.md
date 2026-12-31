@@ -48,10 +48,11 @@ such an app can lose real money by a mistake in it.
 | The same trades in other accounts of the same person   | `Copier`                                                                                                                                | `@traderspost/orders`       |
 | Know what a broker takes                               | `Capabilities`                                                                                                                          | `@traderspost/accounts`     |
 | Invented accounts to build and test on                 | `startMock`                                                                                                                             | `@traderspost/mock`         |
+| Show a test, with fields to change it                  | `Backtest`, with `StrategyFields`, `TestFields` and `TestNotes`, and `test.results` in the components for results                       | `@traderspost/runner`       |
 | Test a trading idea on past bars                       | `defineStrategy` and `backtest`                                                                                                         | `@traderspost/engine`       |
 | Anything else of the API                               | `client`, made with `createClient`                                                                                                      | `@traderspost/sdk`          |
 
-The components for orders are in `@traderspost/react/orders`, those for results in `@traderspost/react/analytics`, and those for a chart, as `ChartStage`, `ChartToolbar` and `SymbolDialog`, in `@traderspost/react/chart`.
+The components for orders are in `@traderspost/react/orders`, those for results in `@traderspost/react/analytics`, those for a test in `@traderspost/react/backtest`, and those for a chart, as `ChartStage`, `ChartToolbar` and `SymbolDialog`, in `@traderspost/react/chart`.
 
 ## How it fits together
 

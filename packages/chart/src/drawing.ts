@@ -6,6 +6,7 @@ import {
     type Fill,
     type Line,
     type Pill,
+    type TestedTrade,
 } from './lines.ts'
 import type { Look } from './look.ts'
 
@@ -338,6 +339,39 @@ export function drawLines(
 /** An arrow on the chart, and the fills it stands for. */
 interface Mark extends Point {
     fills: Fill[]
+}
+
+/** A line from the entry of each tested trade to its exit, in the color of what it made. */
+export function drawTested(
+    ctx: Ctx,
+    { colors }: Look,
+    trades: TestedTrade[],
+    { bars, coords, scale, bounds }: RendererLayerArgs,
+): void {
+    ctx.save()
+    ctx.lineWidth = 1.5
+    ctx.setLineDash([4, 3])
+    for (const { entry, exit, net } of trades) {
+        const from = barAt(bars, entry.time)
+        const to = exit === null ? bars.length - 1 : barAt(bars, exit.time)
+        const [start, end] = [from, to].map(at => coords.logicalToX(at))
+        if (
+            from < 0 ||
+            start === undefined ||
+            end === undefined ||
+            end < 0 ||
+            start > coords.width
+        ) {
+            continue
+        }
+        const last = exit?.price ?? bars.at(-1)?.close ?? entry.price
+        ctx.strokeStyle = net < 0 ? colors.down : colors.up
+        ctx.beginPath()
+        ctx.moveTo(start, coords.priceToY(entry.price, scale, bounds))
+        ctx.lineTo(end, coords.priceToY(last, scale, bounds))
+        ctx.stroke()
+    }
+    ctx.restore()
 }
 
 /** An arrow under the bar for what was bought in it and one above it for what was sold. Returns where they are, for the pointer. */

@@ -35,6 +35,10 @@
             "types": "./dist/analytics.d.ts",
             "default": "./dist/analytics.js"
         },
+        "./backtest": {
+            "types": "./dist/backtest.d.ts",
+            "default": "./dist/backtest.js"
+        },
         "./styles.css": "./dist/styles.css",
         "./theme.css": "./theme.css",
         "./package.json": "./package.json"
@@ -58,7 +62,9 @@
         "@traderspost/accounts": "^0.11.0",
         "@traderspost/analytics": "^0.1.0",
         "@traderspost/chart": "^0.9.0",
+        "@traderspost/engine": "^0.0.0",
         "@traderspost/orders": "^0.7.0",
+        "@traderspost/runner": "^0.0.0",
         "@traderspost/sdk": "^0.7.0",
         "react": "^19.0.0",
         "react-dom": "^19.0.0"
@@ -70,7 +76,13 @@
         "@traderspost/chart": {
             "optional": true
         },
+        "@traderspost/engine": {
+            "optional": true
+        },
         "@traderspost/orders": {
+            "optional": true
+        },
+        "@traderspost/runner": {
             "optional": true
         }
     },
@@ -83,7 +95,9 @@
         "@traderspost/accounts": "^0.11.0",
         "@traderspost/analytics": "^0.1.0",
         "@traderspost/chart": "^0.9.0",
+        "@traderspost/engine": "^0.0.0",
         "@traderspost/orders": "^0.7.0",
+        "@traderspost/runner": "^0.0.0",
         "@traderspost/sdk": "0.7.0",
         "@types/react": "19.3.4",
         "@types/react-dom": "19.3.0",

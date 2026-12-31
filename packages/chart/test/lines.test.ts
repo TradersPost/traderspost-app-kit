@@ -6,6 +6,7 @@ import {
     exitLines,
     orderLines,
     positionLine,
+    testedFills,
 } from '../src/lines.ts'
 
 const linesOf = (
@@ -94,4 +95,19 @@ test('an exit that is not set yet is a label on its side of the entry', () => {
     expect(loss).toMatchObject({ isGhost: true, price: 100, exit: null })
     // Up on the screen, as the stop loss of a sale is above it.
     expect(loss?.offset).toBeLessThan(0)
+})
+
+test('a tested trade has an arrow for its entry and one for its exit', () => {
+    const trade = {
+        side: 'short' as const,
+        quantity: 10,
+        entry: { time: 1, price: 100 },
+        exit: { time: 2, price: 95 },
+        net: 48.5,
+    }
+    expect(testedFills(trade)).toEqual([
+        { time: 1, price: 100, isBuy: false, text: 'Sold 10 @ 100.00' },
+        { time: 2, price: 95, isBuy: true, text: 'Bought 10 @ 95.00, +48.50' },
+    ])
+    expect(testedFills({ ...trade, exit: null })).toHaveLength(1)
 })

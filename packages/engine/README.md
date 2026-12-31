@@ -83,6 +83,8 @@ What a strategy has at hand:
 | `past(count)`                      | An older bar. There is no way to see a later one                                                                                        |
 | `plot(name, value)`                | A line for the chart, in `result.plots`                                                                                                 |
 
+`position`, `equity` and `index` change with every bar. Take the desk as a whole for them, `start(desk)`, and read `desk.position` when a bar has closed.
+
 An exit is a price, or `{ points }` or `{ percent }` from the price the entry got.
 
 ## How it fills

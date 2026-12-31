@@ -24,6 +24,12 @@
         },
         {
             "path": "../orders"
+        },
+        {
+            "path": "../engine"
+        },
+        {
+            "path": "../runner"
         }
     ]
 }
