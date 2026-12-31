@@ -72,6 +72,23 @@ Every script on your page can read them. Load no scripts of others next to it, s
 An app with a server can keep the tokens there instead: use `OAuth` of the
 [SDK](https://github.com/TradersPost/traderspost-typescript-sdk) for that, not this package.
 
+## An app on a phone
+
+`Session` is the same sign-in without a page. The app opens the address that `start` gives, hands the one it came back with to `finish`, and says
+where the tokens are kept. [`traderspost-mobile-demo`](https://github.com/TradersPost/traderspost-mobile-demo) does it with the keychain.
+
+```ts
+const session = new Session({
+    api,
+    appName: 'My app',
+    tab: keychain,
+    browser: storage,
+})
+const url = await session.start('com.example.app:/signed-in', LOOK_SCOPES)
+// The person comes back to com.example.app:/signed-in?code=...
+await session.finish(cameBackWith)
+```
+
 ## License
 
 [Apache 2.0](LICENSE)

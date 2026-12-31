@@ -18,6 +18,18 @@ const REFUSED: OAuthAnswer = { status: 400, body: { error: 'invalid_grant' } }
 /** This computer, as an address can name it. */
 const HERE = ['127.0.0.1', '[::1]', 'localhost']
 
+/** Whether an address is of an app on this computer: a page of it, or an app with a scheme of its own, as `com.example.app://signed-in`. */
+function isHere(address: string): boolean {
+    if (!URL.canParse(address)) {
+        return false
+    }
+    const { protocol, hostname } = new URL(address)
+
+    return ['http:', 'https:'].includes(protocol)
+        ? HERE.includes(hostname)
+        : protocol.includes('.')
+}
+
 /** A token that is always there, so that a script or a test needs no sign-in. It opens nothing but the mock. */
 export const TOKEN = 'mock-token'
 const ALL_SCOPES =
@@ -55,7 +67,7 @@ export class MockOAuth {
     /** The page that asks. Only an app on this computer is sent back to. */
     page(asked: URLSearchParams): string | null {
         const back = asked.get('redirect_uri') ?? ''
-        if (!URL.canParse(back) || !HERE.includes(new URL(back).hostname)) {
+        if (!isHere(back)) {
             return null
         }
         const scopes = (asked.get('scope') ?? '')

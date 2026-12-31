@@ -32,8 +32,8 @@ export function minMoveOf(
 
 /** What a move of 1 is worth for one of the charted symbol: as the broker says, and 1 for what is priced by the piece. Null when it is not known. */
 export function pointValueOf(
-    { ticker }: Market,
-    { pointValue }: Quote,
+    { ticker }: Pick<Market, 'ticker'>,
+    { pointValue }: Pick<Quote, 'pointValue'>,
 ): number | null {
     if (pointValue !== undefined) {
         return Number(pointValue)

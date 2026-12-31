@@ -6,5 +6,6 @@
         "lib": ["es2026", "dom", "dom.iterable"],
         "types": ["node", "vite/client"]
     },
-    "include": ["packages/*/test", "examples", "e2e", "scripts", "*.ts"]
+    "include": ["packages/*/test", "examples", "e2e", "scripts", "*.ts"],
+    "exclude": ["packages/react-native", "node_modules"]
 }

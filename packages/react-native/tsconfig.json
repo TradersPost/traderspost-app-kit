@@ -1,0 +1,22 @@
+{
+    "extends": "../../tsconfig.base.json",
+    "compilerOptions": {
+        "composite": true,
+        "rootDir": "src",
+        "outDir": "dist",
+        "declarationMap": true,
+        "sourceMap": true,
+        "tsBuildInfoFile": "node_modules/.cache/build.tsbuildinfo",
+        // Metro bundles it, and picks the `.web` files by names without an ending.
+        "module": "preserve",
+        "moduleResolution": "bundler",
+        "rewriteRelativeImportExtensions": false,
+        // The components of React Native take no `undefined` for what is left out.
+        "exactOptionalPropertyTypes": false,
+        "lib": ["es2026", "dom", "dom.iterable"],
+        "types": [],
+        "jsx": "react-jsx"
+    },
+    // It has no `references`, as those are read as for Node, where the SDK has a second set of types. The others are built before it.
+    "include": ["src"]
+}

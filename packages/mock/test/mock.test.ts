@@ -229,3 +229,20 @@ test('changes come over the stream, in order', async () => {
 
     expect(seen).toEqual(['order 1 new', 'order 2 filled', 'position 1'])
 })
+
+test('signs in to a page and an app of this computer, and to nothing else', async () => {
+    const mock = await startMock({ port: 0 })
+    const statusOf = async (redirectUri: string) => {
+        const page = new URL('/oauth/authorize', mock.url)
+        page.searchParams.set('redirect_uri', redirectUri)
+
+        return (await fetch(page)).status
+    }
+
+    expect(await statusOf('http://localhost:8899/')).toBe(200)
+    expect(await statusOf('com.example.app://signed-in')).toBe(200)
+    expect(await statusOf('https://example.com/')).toBe(400)
+    expect(await statusOf('javascript://localhost/')).toBe(400)
+    expect(await statusOf('')).toBe(400)
+    await mock.close()
+})

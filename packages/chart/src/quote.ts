@@ -7,6 +7,7 @@ import {
     type Feed,
     type Instrument,
     listedAs,
+    marketNow,
     Store,
 } from '@traderspost/accounts'
 import { changeText, priceText } from '@traderspost/accounts/text'
@@ -34,6 +35,7 @@ export class Quote extends Store {
     #asked = 0
     #closes: ChartBar[] | null = null
     #last: { price: number; at: number } | null = null
+    #assetClass: Instrument['assetClass'] | undefined
     /** What the broker said of each symbol, which stays the same. */
     #said = new Map<string, Said>()
 
@@ -50,6 +52,7 @@ export class Quote extends Store {
         const mine = ++this.#asked
         this.#closes = null
         this.#last = null
+        this.#assetClass = ticker.assetClass
         this.isLoading = true
         this.lastDay = undefined
         this.isDelayed = false
@@ -153,7 +156,10 @@ export class Quote extends Store {
         const price = this.#last?.price ?? today.close
         const { before, change, percent, way } = changeOf(
             price,
-            this.#last?.at,
+            // A price of the night is still about the day before.
+            marketNow(this.#assetClass, this.lastDay) === 'closed'
+                ? undefined
+                : this.#last?.at,
             this.#closes ?? [],
         )
         if (before === null) {

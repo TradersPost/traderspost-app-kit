@@ -8,7 +8,7 @@ import type {
 } from '@traderspost/sdk'
 import { type Account, type Instrument, idOf } from './accounts.ts'
 import { Balance } from './balance.ts'
-import type { Link, LiveStream } from './live.ts'
+import type { Link, LiveSource } from './live.ts'
 import {
     isWorking,
     keyOfPosition,
@@ -65,7 +65,7 @@ export class AccountBook extends Store {
     /** The live price of something it holds is some minutes late, as what TradersPost sends of stocks can be. */
     arePricesDelayed = false
     #client: TradersPostClient
-    #stream: LiveStream
+    #stream: LiveSource
     #hasHistory: boolean
     #stop = () => {}
     #stopQuotes: () => void
@@ -83,7 +83,7 @@ export class AccountBook extends Store {
      */
     constructor(
         client: TradersPostClient,
-        stream: LiveStream,
+        stream: LiveSource,
         quotes: Quoting = stream,
         { history = true }: { history?: boolean } = {},
     ) {

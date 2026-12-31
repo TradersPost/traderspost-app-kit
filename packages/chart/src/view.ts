@@ -3,7 +3,7 @@ import { createTheme, Vela } from '@luxalgo/vela'
 import {
     type Feed,
     isAwayNow,
-    type LiveStream,
+    type LiveSource,
     OWN_CLASSES,
     PAGE_BARS,
 } from '@traderspost/accounts'
@@ -40,7 +40,7 @@ export const LIGHT_THEME = createTheme({
 interface ChartViewOptions {
     client: TradersPostClient
     theme?: ChartTheme | undefined
-    stream: LiveStream
+    stream: LiveSource
     market: Market
     quote: Quote
     status: ChartStatus

@@ -1,5 +1,9 @@
 // @vitest-environment jsdom
-import type { StreamEvent, TradersPostClient } from '@traderspost/sdk'
+import {
+    type StreamEvent,
+    StreamReplacedError,
+    type TradersPostClient,
+} from '@traderspost/sdk'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { LiveStream } from '../src/live.ts'
 
@@ -9,6 +13,7 @@ const sdk = {
     resync: vi.fn(),
     unsubscribe: vi.fn(),
     subscribe: vi.fn(),
+    end: (_error: unknown) => {},
 }
 const client = {
     stream: () => ({
@@ -21,7 +26,10 @@ const client = {
             return { id: 1, unsubscribe: sdk.unsubscribe }
         },
         resync: sdk.resync,
-        start: () => new Promise(() => {}),
+        start: () =>
+            new Promise((_, reject) => {
+                sdk.end = reject
+            }),
     }),
 } as unknown as TradersPostClient
 
@@ -176,4 +184,15 @@ test('a broker that streams no quotes leaves them to TradersPost', async () => {
         data,
     })
     expect(onQuote).toHaveBeenCalledWith(data)
+})
+
+test('an app takes the stream back that went somewhere else, and not twice', async () => {
+    sdk.end(new StreamReplacedError('Another one took over.', 'market'))
+    await vi.waitFor(() =>
+        expect(on.link).toHaveBeenLastCalledWith('elsewhere'),
+    )
+    stream.takeBack()
+    stream.takeBack()
+
+    expect(sdk.subscribe).toHaveBeenCalledTimes(2)
 })

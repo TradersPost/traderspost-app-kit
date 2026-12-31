@@ -125,9 +125,11 @@ export const signedPercent = (percent: number | null): string =>
     percent === null
         ? ''
         : `${percent < 0 ? '−' : '+'}${Math.abs(percent).toFixed(2)}%`
-/** "A", "A and B" or "A, B and C". */
+/** "A", "A and B" or "A, B and C". The JavaScript of a phone has no `Intl.ListFormat`. */
 export const listOf = (names: string[]): string =>
-    new Intl.ListFormat('en-GB').format(names)
+    names.length < 2
+        ? names.join('')
+        : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
 export const wayOf = (profit: number | null | undefined) =>
     !profit ? '' : profit < 0 ? 'down' : 'up'
 export const sizeOf = (order: Order) =>

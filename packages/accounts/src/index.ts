@@ -13,7 +13,7 @@ export { changeOf } from './change.ts'
 export { type Choice, choiceAt } from './choosing.ts'
 export * from './errors.ts'
 export { FillWatch } from './fills.ts'
-export { type Link, LiveStream } from './live.ts'
+export { type Link, type LiveSource, LiveStream } from './live.ts'
 export { marketNow, newYork, tradesWithStocks } from './market-hours.ts'
 export { Notice } from './notice.ts'
 export {
@@ -36,7 +36,7 @@ export {
     ServerStorage,
     type ServerStorageOptions,
 } from './server-storage.ts'
-export { type Signal, Signals } from './signals.ts'
+export { type Signal, type SignalPlayer, Signals } from './signals.ts'
 export { Store } from './store.ts'
 export {
     type AppStorage,

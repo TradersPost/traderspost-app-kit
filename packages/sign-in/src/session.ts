@@ -45,13 +45,16 @@ interface Registered {
     usedAt: number
 }
 
+/** A place for texts, as `sessionStorage` is. On a phone it is one that nobody else can read. */
+export type KeyStore = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
+
 export interface SessionOptions {
     api: string
     appName: string
     /** Forgets when the tab closes, and has the tokens. */
-    tab: Storage
+    tab: KeyStore
     /** Stays, and only has the ID of the app. */
-    browser: Storage
+    browser: KeyStore
 }
 
 /** There is nobody signed in, or the sign-in ended. */
@@ -62,8 +65,8 @@ export class SignedOutError extends Error {
 export class Session {
     readonly #api: string
     readonly #appName: string
-    readonly #tab: Storage
-    readonly #browser: Storage
+    readonly #tab: KeyStore
+    readonly #browser: KeyStore
     #id = ''
     #clientId = ''
     #tokens: TokenSet | null = null
@@ -302,7 +305,7 @@ function addressOf(redirectUri: string): string {
     return address.href
 }
 
-function read<T>(storage: Storage, key: string): T | null {
+function read<T>(storage: KeyStore, key: string): T | null {
     const value = storage.getItem(key)
 
     return value === null ? null : (JSON.parse(value) as T)
