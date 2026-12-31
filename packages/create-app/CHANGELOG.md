@@ -1,5 +1,11 @@
 # @traderspost/create-app
 
+## 0.2.6
+
+### Patch Changes
+
+- The app it makes uses App Kit v0.18.0, and its guide for agents knows of strategies on live bars.
+
 ## 0.2.5
 
 ### Patch Changes
