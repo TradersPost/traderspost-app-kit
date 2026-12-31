@@ -251,8 +251,8 @@ export class LiveStream {
         return this.#want(wanted)
     }
 
-    /** Is told each time the results of Analytics changed, so that they can be read again. The sign-in needs the scope `stream:events`. Gives how to stop. */
-    analytics(onChange: () => void): () => void {
+    /** Is told each time the results of Analytics changed, so that they can be read again. `onLink` says whether it hears of them. The sign-in needs the scope `stream:events`. Gives how to stop. */
+    analytics(onChange: () => void, onLink?: (link: Link) => void): () => void {
         let wasLost = false
 
         return this.#want({
@@ -260,6 +260,7 @@ export class LiveStream {
             account: undefined,
             request: appEvents(['analytics']),
             onLink: link => {
+                onLink?.(link)
                 // What happened meanwhile is not told again.
                 if (link === 'live') {
                     if (wasLost) {

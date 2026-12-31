@@ -23,6 +23,7 @@ import {
     fillSignal,
     priceOrNone,
 } from '@traderspost/accounts/text'
+import { Results } from '@traderspost/analytics'
 import { ChartGrid, SymbolDetails, TradingChart } from '@traderspost/chart'
 import {
     getOut,
@@ -77,6 +78,18 @@ import {
     WatchlistPanel,
 } from '@traderspost/react'
 import {
+    BreakdownBars,
+    HourBars,
+    MetricList,
+    PnlCalendar,
+    PnlCurve,
+    QualityNote,
+    ResultDialog,
+    ResultFilters,
+    ResultsTable,
+    ResultTotals,
+} from '@traderspost/react/analytics'
+import {
     ChartGridView,
     ChartStage,
     ChartToolbar,
@@ -94,7 +107,12 @@ import {
     TapButtons,
     TapSwitch,
 } from '@traderspost/react/orders'
-import { createClient, type Order, Scope } from '@traderspost/sdk'
+import {
+    type AnalyticsTrade,
+    createClient,
+    type Order,
+    Scope,
+} from '@traderspost/sdk'
 import { type ReactNode, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
@@ -196,6 +214,8 @@ const watchlist = new Watchlist(client, stream, {
 })
 watchlist.follow(accounts[0])
 const signals = new Signals()
+const results = new Results(client, { range: 'last_90_days' })
+stream.analytics(() => results.refresh())
 const alerts = new PriceAlerts(stream, {
     onReached: reached => signals.tell(alertSignal(reached)),
 })
@@ -239,6 +259,7 @@ type Open =
     | { kind: 'symbol'; details: SymbolDetails }
     | { kind: 'order' | 'edit'; order: Order }
     | { kind: 'menu'; menu: Menu }
+    | { kind: 'result'; trade: AnalyticsTrade }
     | { kind: 'flatten' | 'dialog' | 'alert' }
 
 function Page() {
@@ -467,6 +488,36 @@ function Page() {
                     <Button onClick={showSymbol}>Symbol</Button>
                 </div>
             </Part>
+            <Heading>Results</Heading>
+            <Part name="ResultFilters" isWide>
+                <ResultFilters results={results} accounts={accounts} />
+            </Part>
+            <Part name="ResultTotals, QualityNote" isWide>
+                <ResultTotals results={results} />
+                <QualityNote results={results} accounts={accounts} />
+            </Part>
+            <Part name="PnlCurve" isWide>
+                <PnlCurve results={results} />
+            </Part>
+            <Part name="PnlCalendar">
+                <PnlCalendar results={results} />
+            </Part>
+            <Part name="BreakdownBars">
+                <BreakdownBars results={results} accounts={accounts} />
+            </Part>
+            <Part name="HourBars">
+                <HourBars results={results} />
+            </Part>
+            <Part name="MetricList" isWide>
+                <MetricList results={results} />
+            </Part>
+            <Part name="ResultsTable, ResultDialog" isWide>
+                <ResultsTable
+                    results={results}
+                    accounts={accounts}
+                    onOpen={trade => setOpen({ kind: 'result', trade })}
+                />
+            </Part>
             <Heading>Buttons and fields</Heading>
             <Part name="Button, CloseButton, InfoButton" isWide>
                 <div className="row">
@@ -594,6 +645,15 @@ function Page() {
                     book={book}
                     trader={trader}
                     capabilities={capabilities}
+                    onClose={close}
+                />
+            )}
+            {open?.kind === 'result' && (
+                <ResultDialog
+                    trade={open.trade}
+                    account={accounts.find(
+                        ({ id }) => id === open.trade.connectionAccountId,
+                    )}
                     onClose={close}
                 />
             )}

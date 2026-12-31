@@ -1490,3 +1490,488 @@ button:is(.tp-main, .tp-danger):hover:enabled {
         translate: 0 8px;
     }
 }
+
+/* The results of Analytics. What is read again is dimmed, and stays as large. */
+.tp-result-part {
+    transition: opacity 0.15s;
+}
+.tp-result-part[aria-busy="true"]:not(:has([data-pending])) {
+    opacity: 0.5;
+}
+.tp-result-none {
+    display: grid;
+    gap: 10px;
+    place-content: center;
+    justify-items: center;
+    min-height: 96px;
+    margin: 0;
+    text-align: center;
+    color: var(--tp-muted, #8e9dac);
+}
+.tp-result-none p {
+    margin: 0;
+}
+.tp-result-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 190px));
+    gap: 8px;
+}
+.tp-result-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.tp-result-chips {
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+}
+.tp-result-chips button {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 4px 10px 4px 12px;
+    border: 1px solid var(--tp-accent, #33a5f2);
+    border-radius: 99px;
+    font: inherit;
+    font-size: 13px;
+    color: var(--tp-text, #f3f6f8);
+    background: none;
+    cursor: pointer;
+}
+.tp-result-chips button::after {
+    content: "×" / "";
+    color: var(--tp-muted, #8e9dac);
+}
+.tp-result-totals {
+    font-variant-numeric: tabular-nums;
+}
+.tp-result-title {
+    margin: 0;
+    color: var(--tp-muted, #8e9dac);
+}
+.tp-result-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 36px;
+    margin: 0;
+}
+.tp-result-metrics dt {
+    font-size: 13px;
+    color: var(--tp-muted, #8e9dac);
+}
+.tp-result-metrics dd {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 650;
+}
+@media (max-width: 640px) {
+    .tp-result-fields {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .tp-result-metrics {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px 12px;
+    }
+}
+
+/* The amounts are beside the line, and the days below it. */
+.tp-curve {
+    display: grid;
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) 62px;
+    height: var(--tp-curve-height, 300px);
+    margin: 0;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--tp-muted, #8e9dac);
+}
+.tp-curve.tp-result-none {
+    grid-template: none;
+    font-size: inherit;
+}
+.tp-curve-plot {
+    position: relative;
+    touch-action: pan-y;
+    cursor: crosshair;
+}
+.tp-curve svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+.tp-curve line {
+    stroke: var(--tp-line, #233644);
+    vector-effect: non-scaling-stroke;
+}
+.tp-curve line[data-zero] {
+    stroke: var(--tp-edge, #3a5468);
+}
+.tp-curve polyline {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+.tp-curve polygon {
+    fill: currentColor;
+    opacity: 0.12;
+}
+.tp-curve-ticks {
+    position: relative;
+}
+.tp-curve-ticks span {
+    position: absolute;
+    left: 10px;
+    translate: 0 -50%;
+    white-space: nowrap;
+}
+.tp-curve figcaption {
+    display: flex;
+    justify-content: space-between;
+    padding-top: 8px;
+}
+.tp-curve-cross {
+    position: absolute;
+    inset: 0 auto;
+    width: 1px;
+    background: var(--tp-muted, #8e9dac);
+    pointer-events: none;
+}
+.tp-curve-dot {
+    position: absolute;
+    width: 9px;
+    height: 9px;
+    margin: -4.5px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 0 2px var(--tp-page, #0e141a);
+    pointer-events: none;
+}
+.tp-curve-note {
+    position: absolute;
+    z-index: 1;
+    top: 8px;
+    margin: 0 12px;
+    padding: 8px 12px;
+    border: 1px solid var(--tp-line, #233644);
+    border-radius: 8px;
+    background: var(--tp-raised, #151f27);
+    box-shadow: 0 8px 24px var(--tp-shadow, #0008);
+    font-size: 13px;
+    white-space: nowrap;
+    pointer-events: none;
+}
+.tp-curve-note[data-end="left"] {
+    translate: calc(-100% - 24px) 0;
+}
+.tp-curve-note dd {
+    margin: 0;
+}
+.tp-curve-note dt + dd {
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.tp-month-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    margin-bottom: 10px;
+}
+.tp-month-head :is(h3, p) {
+    margin: 0;
+}
+.tp-month-head h3 {
+    min-width: 9.5em;
+    font-size: 16px;
+}
+.tp-month-head p {
+    margin-left: auto;
+    color: var(--tp-muted, #8e9dac);
+    font-variant-numeric: tabular-nums;
+}
+.tp-month {
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 4px;
+    margin: 0 -4px;
+    width: calc(100% + 8px);
+    font-variant-numeric: tabular-nums;
+}
+.tp-month th {
+    padding: 0 0 2px;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--tp-muted, #8e9dac);
+}
+.tp-month td {
+    height: 68px;
+    padding: 0;
+}
+.tp-month-day {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 5px 7px;
+    border: 1px solid var(--tp-line, #233644);
+    border-radius: 8px;
+    font: inherit;
+    font-size: 12px;
+    text-align: left;
+    white-space: nowrap;
+    color: var(--tp-muted, #8e9dac);
+    background: none;
+}
+button.tp-month-day {
+    color: var(--tp-text, #f3f6f8);
+    background: color-mix(
+        in srgb,
+        var(--tp-day, transparent) var(--tp-much),
+        transparent
+    );
+    border-color: transparent;
+    cursor: pointer;
+}
+.tp-month-day[data-result="up"] {
+    --tp-day: var(--tp-up, #089981);
+}
+.tp-month-day[data-result="down"] {
+    --tp-day: var(--tp-down, #f23645);
+}
+.tp-month-day[data-result="even"] {
+    --tp-day: var(--tp-muted, #8e9dac);
+}
+button.tp-month-day:is(:hover, [aria-pressed="true"]) {
+    border-color: var(--tp-text, #f3f6f8);
+}
+.tp-month-day strong {
+    margin-top: auto;
+    font-size: 14px;
+    line-height: 1.2;
+}
+.tp-month-day small {
+    font-size: 12px;
+}
+.tp-month-week {
+    text-align: right;
+    vertical-align: middle;
+}
+.tp-month-week :is(strong, small) {
+    display: block;
+}
+.tp-month-week small {
+    font-size: 12px;
+    color: var(--tp-muted, #8e9dac);
+}
+@media (max-width: 640px) {
+    .tp-month {
+        border-spacing: 2px;
+        margin: 0 -2px;
+        width: calc(100% + 4px);
+    }
+    .tp-month td {
+        height: 54px;
+    }
+    .tp-month-day {
+        padding: 3px 4px;
+        font-size: 11px;
+        border-radius: 6px;
+    }
+    .tp-month-day strong {
+        font-size: 11px;
+        letter-spacing: -0.03em;
+    }
+    /* The amount is enough where there is no room. */
+    .tp-month-day small {
+        display: none;
+    }
+    .tp-month :is(th:last-child, .tp-month-week) {
+        display: none;
+    }
+}
+
+/* From the middle: what was made to the right, and what was lost to the left. */
+.tp-bars {
+    display: grid;
+    grid-template-columns: minmax(0, max-content) auto minmax(80px, 1fr) auto;
+    margin: 8px 0;
+    padding: 0;
+    list-style: none;
+    font-variant-numeric: tabular-nums;
+}
+.tp-bars li {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    column-gap: 14px;
+    align-items: center;
+    min-height: 36px;
+    border-bottom: 1px solid var(--tp-line, #233644);
+}
+.tp-bars small {
+    font-size: 12px;
+    color: var(--tp-muted, #8e9dac);
+    white-space: nowrap;
+}
+.tp-bars strong {
+    text-align: right;
+    font-weight: 650;
+}
+.tp-bars-name {
+    overflow: hidden;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font: inherit;
+    font-weight: 650;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: inherit;
+    background: none;
+}
+button.tp-bars-name {
+    cursor: pointer;
+}
+button.tp-bars-name:hover {
+    text-decoration: underline;
+}
+.tp-bars-plot {
+    position: relative;
+    height: 14px;
+}
+/* Where nothing is made or lost. */
+.tp-bars-plot::before {
+    content: "";
+    position: absolute;
+    inset: -11px auto -11px var(--tp-zero, 0%);
+    width: 1px;
+    background: var(--tp-line, #233644);
+}
+.tp-bars-plot i {
+    position: absolute;
+    inset: 0 auto 0 var(--tp-zero, 0%);
+    border-radius: 0 4px 4px 0;
+    background: currentColor;
+}
+.tp-bars-plot i[data-way="down"] {
+    inset: 0 calc(100% - var(--tp-zero, 0%)) 0 auto;
+    border-radius: 4px 0 0 4px;
+}
+@media (max-width: 640px) {
+    .tp-bars {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .tp-bars li {
+        padding: 8px 0;
+        row-gap: 4px;
+    }
+    .tp-bars small {
+        text-align: right;
+    }
+}
+
+.tp-hours {
+    display: flex;
+    gap: 2px;
+    height: 200px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.tp-hours li {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    text-align: center;
+}
+.tp-hours-plot {
+    position: relative;
+    flex: 1;
+}
+.tp-hours li:hover {
+    background: var(--tp-raised, #15212a);
+}
+.tp-hours-plot::before {
+    content: "";
+    position: absolute;
+    top: var(--tp-zero, 100%);
+    right: -2px;
+    left: 0;
+    height: 1px;
+    background: var(--tp-edge, #3a5468);
+}
+.tp-hours-plot i {
+    position: absolute;
+    right: 12%;
+    bottom: calc(100% - var(--tp-zero, 100%));
+    left: 12%;
+    max-width: 48px;
+    margin: 0 auto;
+    border-radius: 4px 4px 0 0;
+    background: currentColor;
+}
+.tp-hours-plot i[data-way="down"] {
+    top: var(--tp-zero, 100%);
+    bottom: auto;
+    border-radius: 0 0 4px 4px;
+}
+.tp-hours small {
+    font-size: 11px;
+    color: var(--tp-muted, #8e9dac);
+    white-space: nowrap;
+}
+/* Every third is enough where the names would touch. */
+@media (max-width: 640px) {
+    .tp-hours li:not(:nth-child(3n + 1)) small {
+        visibility: hidden;
+    }
+}
+
+.tp-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 24px 40px;
+}
+.tp-metrics h3 {
+    margin: 0;
+    font-size: 14px;
+}
+.tp-metrics .tp-details > div {
+    padding: 6px 0;
+}
+.tp-result-day {
+    margin: 0 0 8px;
+}
+.tp-result-scroll {
+    overflow-x: auto;
+}
+.tp-result-more.tp-result-more {
+    display: block;
+    margin: 16px auto 0;
+}
+.tp-quality {
+    color: var(--tp-muted, #8e9dac);
+    font-size: 13px;
+}
+.tp-quality summary {
+    width: fit-content;
+    cursor: pointer;
+}
+.tp-quality ul {
+    display: grid;
+    gap: 4px;
+    margin: 8px 0 0;
+    padding-left: 18px;
+}

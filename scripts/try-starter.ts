@@ -8,6 +8,7 @@ import { join, resolve } from 'node:path'
 const root = resolve(import.meta.dirname, '..')
 const PACKAGES = [
     'accounts',
+    'analytics',
     'chart',
     'orders',
     'react',

@@ -31,6 +31,10 @@
             "types": "./dist/chart.d.ts",
             "default": "./dist/chart.js"
         },
+        "./analytics": {
+            "types": "./dist/analytics.d.ts",
+            "default": "./dist/analytics.js"
+        },
         "./styles.css": "./dist/styles.css",
         "./theme.css": "./theme.css",
         "./package.json": "./package.json"
@@ -52,6 +56,7 @@
     },
     "peerDependencies": {
         "@traderspost/accounts": "^0.10.0",
+        "@traderspost/analytics": "^0.0.0",
         "@traderspost/chart": "^0.8.0",
         "@traderspost/orders": "^0.6.3",
         "@traderspost/sdk": "^0.6.0",
@@ -59,6 +64,9 @@
         "react-dom": "^19.0.0"
     },
     "peerDependenciesMeta": {
+        "@traderspost/analytics": {
+            "optional": true
+        },
         "@traderspost/chart": {
             "optional": true
         },
@@ -73,6 +81,7 @@
         "@testing-library/react": "16.3.3",
         "@testing-library/user-event": "14.6.15",
         "@traderspost/accounts": "^0.10.0",
+        "@traderspost/analytics": "^0.0.0",
         "@traderspost/chart": "^0.8.0",
         "@traderspost/orders": "^0.6.3",
         "@traderspost/sdk": "0.6.0",

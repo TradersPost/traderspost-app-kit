@@ -196,3 +196,20 @@ test('an app takes the stream back that went somewhere else, and not twice', asy
 
     expect(sdk.subscribe).toHaveBeenCalledTimes(2)
 })
+
+test('new results are told, and those of a time without a connection when it is back', () => {
+    const onChange = vi.fn()
+    const onLink = vi.fn()
+    stream.analytics(onChange, onLink)
+    const events = { endpoint: 'events', context: {} }
+    say({ ...events, type: 'subscribed' })
+    expect(onLink).toHaveBeenLastCalledWith('live')
+    expect(onChange).not.toHaveBeenCalled()
+    say({ ...events, type: 'app.event', channel: 'analytics' })
+    expect(onChange).toHaveBeenCalledTimes(1)
+
+    say({ ...events, type: 'stream.reconnecting' })
+    expect(onLink).toHaveBeenLastCalledWith('lost')
+    say({ ...events, type: 'subscribed' })
+    expect(onChange).toHaveBeenCalledTimes(2)
+})

@@ -17,6 +17,9 @@
             "path": "../accounts"
         },
         {
+            "path": "../analytics"
+        },
+        {
             "path": "../chart"
         },
         {

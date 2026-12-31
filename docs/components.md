@@ -14,11 +14,12 @@ npm run example:components
 - **[Positions and accounts](#positions-and-accounts):** [`PositionsTable`](#positionstable), [`OpenOrdersTable`](#openorderstable), [`PastOrdersTable`](#pastorderstable), [`Table`](#table), [`BalanceStrip`](#balancestrip), [`Totals`](#totals), [`PositionCard`](#positioncard), [`AccountMenu`](#accountmenu), [`AccountLine`](#accountline-accountname-accountnames), [`AccountName`](#accountline-accountname-accountnames), [`AccountNames`](#accountline-accountname-accountnames)
 - **[Market](#market):** [`ChartStage`](#chartstage), [`ChartToolbar`](#charttoolbar-shortcutdialog), [`ShortcutDialog`](#charttoolbar-shortcutdialog), [`IndicatorDialog`](#indicatordialog), [`CompareDialog`](#comparedialog), [`ReplayBar`](#replaybar), [`ChartGridView`](#chartgridview-gridswitch), [`GridSwitch`](#chartgridview-gridswitch), [`SymbolDialog`](#symboldialog), [`SymbolPicker`](#symbolpicker), [`ChainDialog`](#chaindialog), [`WatchlistPanel`](#watchlistpanel)
 - **[Alerts and sounds](#alerts-and-sounds):** [`AlertDialog`](#alertdialog), [`SignalToasts`](#signaltoasts), [`SignalSettings`](#signalsettings)
+- **[Results](#results):** [`ResultFilters`](#resultfilters), [`ResultTotals`](#resulttotals-qualitynote), [`QualityNote`](#resulttotals-qualitynote), [`PnlCurve`](#pnlcurve), [`PnlCalendar`](#pnlcalendar), [`BreakdownBars`](#breakdownbars), [`HourBars`](#hourbars), [`MetricList`](#metriclist), [`ResultsTable`](#resultstable-resultdialog), [`ResultDialog`](#resultstable-resultdialog)
 - **[The page](#the-page):** [`SignInPage`](#signinpage), [`WaitingPage`](#waitingpage), [`TopBar`](#topbar-statuslight), [`StatusLight`](#topbar-statuslight), [`Logo`](#logo-brokerlogo), [`BrokerLogo`](#logo-brokerlogo), [`Theme`](#theme-themeswitch), [`ThemeSwitch`](#theme-themeswitch), [`SettingsButton`](#settingsbutton)
 - **[Buttons, fields and dialogs](#buttons-fields-and-dialogs):** [`Button`](#button-closebutton-infobutton), [`CloseButton`](#button-closebutton-infobutton), [`InfoButton`](#button-closebutton-infobutton), [`NumberField`](#numberfield-selectfield-check), [`SelectField`](#numberfield-selectfield-check), [`Check`](#numberfield-selectfield-check), [`Segments`](#segments-sidechoice), [`SideChoice`](#segments-sidechoice), [`Dialog`](#dialog-orderhead-figures-details), [`OrderHead`](#dialog-orderhead-figures-details), [`Figures`](#dialog-orderhead-figures-details), [`Details`](#dialog-orderhead-figures-details), [`Profit`](#profit-status-sidebadge-pending), [`Status`](#profit-status-sidebadge-pending), [`SideBadge`](#profit-status-sidebadge-pending), [`Pending`](#profit-status-sidebadge-pending)
 
-What `book`, `ticket`, `trader` and the others are is in the READMEs of [`accounts`](../packages/accounts), [`orders`](../packages/orders) and
-[`chart`](../packages/chart). Colors, your own look and other frameworks: see [Your own look](../packages/react/README.md#your-own-look).
+What `book`, `ticket`, `trader` and the others are is in the READMEs of [`accounts`](../packages/accounts), [`orders`](../packages/orders),
+[`analytics`](../packages/analytics) and [`chart`](../packages/chart). Colors, your own look and other frameworks: see [Your own look](../packages/react/README.md#your-own-look).
 
 ## Orders
 
@@ -447,6 +448,94 @@ One of eight voices can say "Order filled" in place of the sound: the person hea
 
 ```tsx
 ;<SignalSettings signals={signals} />
+```
+
+## Results
+
+How somebody traded, from TradersPost Analytics. All are from `@traderspost/react/analytics` and draw one `Results`, so a filter that is chosen in one
+changes all of them.
+
+### ResultFilters
+
+Whose results, of when and of what. Each filter that is on can be taken off, also one that was chosen in a chart.
+
+<img src="components/result-filters.png" width="900" alt="ResultFilters">
+
+```tsx
+;<ResultFilters results={results} accounts={accounts} />
+```
+
+### ResultTotals, QualityNote
+
+What was made, large, with the numbers most people look at first. `QualityNote` says what is missing from them, and is empty when nothing is.
+
+<img src="components/result-totals.png" width="900" alt="ResultTotals, QualityNote">
+
+```tsx
+<ResultTotals results={results} />
+<QualityNote results={results} accounts={accounts} />
+```
+
+### PnlCurve
+
+The profit adding up, day by day. The pointer or the arrow keys show a day, what it made, and how far it was below the highest.
+
+<img src="components/pnl-curve.png" width="900" alt="PnlCurve">
+
+```tsx
+;<PnlCurve results={results} />
+```
+
+### PnlCalendar
+
+A month with what each day and week made. A click on a day shows its trades in `ResultsTable`.
+
+<img src="components/pnl-calendar.png" width="620" alt="PnlCalendar">
+
+```tsx
+;<PnlCalendar results={results} />
+```
+
+### BreakdownBars
+
+What each symbol, strategy, account or asset class made. A click on one shows only its trades everywhere.
+
+<img src="components/breakdown-bars.png" width="620" alt="BreakdownBars">
+
+```tsx
+;<BreakdownBars results={results} accounts={accounts} />
+```
+
+### HourBars
+
+What was made by the hour at which trades were entered.
+
+<img src="components/hour-bars.png" width="620" alt="HourBars">
+
+```tsx
+;<HourBars results={results} />
+```
+
+### MetricList
+
+Every number: results, wins and losses, risk, and how it was traded.
+
+<img src="components/metric-list.png" width="900" alt="MetricList">
+
+```tsx
+;<MetricList results={results} />
+```
+
+### ResultsTable, ResultDialog
+
+The trades, a page at a time, and one of them with its entry and exit, costs and strategy.
+
+<img src="components/results-table.png" width="900" alt="ResultsTable">
+<img src="components/result-dialog.png" width="480" alt="ResultDialog">
+
+```tsx
+<ResultsTable results={results} accounts={accounts} onOpen={setTrade} />
+<ResultDialog trade={trade} account={account} onClose={close} />
 ```
 
 ## The page

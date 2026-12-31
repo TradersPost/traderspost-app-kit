@@ -12,8 +12,8 @@
         "node": ">=24"
     },
     "scripts": {
-        "build": "tsc -b packages/accounts packages/chart packages/orders packages/react packages/sign-in packages/vite packages/mock packages/create-app && tsc -b packages/react-native && npm run build:css -w packages/react",
-        "clean": "tsc -b --clean packages/accounts packages/chart packages/orders packages/react packages/sign-in packages/vite packages/mock packages/create-app packages/react-native",
+        "build": "tsc -b packages/accounts packages/analytics packages/chart packages/orders packages/react packages/sign-in packages/vite packages/mock packages/create-app && tsc -b packages/react-native && npm run build:css -w packages/react",
+        "clean": "tsc -b --clean packages/accounts packages/analytics packages/chart packages/orders packages/react packages/sign-in packages/vite packages/mock packages/create-app packages/react-native",
         "lint": "biome check .",
         "format": "biome check --write .",
         "typecheck": "npm run build && tsc -p tsconfig.json && tsc -p packages/react-native/test",

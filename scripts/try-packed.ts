@@ -14,6 +14,7 @@ import { join, resolve } from 'node:path'
 const root = resolve(import.meta.dirname, '..')
 const PACKAGES = [
     'accounts',
+    'analytics',
     'chart',
     'orders',
     'react',
@@ -57,12 +58,15 @@ try {
         join(project, 'types.ts'),
         `import { Store } from '@traderspost/accounts'
 import { orderText } from '@traderspost/accounts/text'
+import { Results } from '@traderspost/analytics'
+import { resultText } from '@traderspost/analytics/text'
 import { TIMEFRAMES, TradingChart } from '@traderspost/chart'
 import { marketText } from '@traderspost/chart/text'
 import { startMock } from '@traderspost/mock'
 import { QuickTrader, Trader } from '@traderspost/orders'
 import { reviewOf } from '@traderspost/orders/text'
 import { useStore } from '@traderspost/react'
+import { PnlCurve } from '@traderspost/react/analytics'
 import { ChartStage } from '@traderspost/react/chart'
 import { OrderForm, ReviewDialog } from '@traderspost/react/orders'
 import { SignIn } from '@traderspost/sign-in'
@@ -73,6 +77,12 @@ import { traderspost } from '@traderspost/vite'
 export const store: number = new Store()
 // @ts-expect-error
 export const text: number = orderText
+// @ts-expect-error
+export const results: number = Results
+// @ts-expect-error
+export const result: number = resultText
+// @ts-expect-error
+export const curve: number = PnlCurve
 // @ts-expect-error
 export const chart: number = TradingChart
 // @ts-expect-error

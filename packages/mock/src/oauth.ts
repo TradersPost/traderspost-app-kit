@@ -33,7 +33,7 @@ function isHere(address: string): boolean {
 /** A token that is always there, so that a script or a test needs no sign-in. It opens nothing but the mock. */
 export const TOKEN = 'mock-token'
 const ALL_SCOPES =
-    'read:account read:trading write:trading:paper write:trading:live stream:market stream:trading'
+    'read:account read:trading read:analytics write:trading:paper write:trading:live stream:market stream:trading stream:events'
 
 export class MockOAuth {
     #issuer: string
