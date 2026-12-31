@@ -1,5 +1,11 @@
 # @traderspost/create-app
 
+## 0.2.3
+
+### Patch Changes
+
+- A new app gets the mock with the new sign-in page.
+
 ## 0.2.2
 
 ### Patch Changes

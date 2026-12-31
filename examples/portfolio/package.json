@@ -7,7 +7,7 @@
     },
     "dependencies": {
         "@traderspost/accounts": "^0.10.0",
-        "@traderspost/mock": "^0.4.0",
+        "@traderspost/mock": "^0.4.1",
         "@traderspost/sdk": "0.7.0"
     }
 }
