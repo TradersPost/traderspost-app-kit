@@ -13,7 +13,7 @@ An npm workspace of TypeScript packages for trading apps on TradersPost. Each is
 | `packages/orders/`       | The rules of an order form, and orders that are confirmed and sent once. Needs `accounts`                                               |
 | `packages/react/`        | The parts most apps need, for React. Needs `accounts`, and `orders` or `chart` only for the parts in `src/orders.ts` and `src/chart.ts` |
 | `packages/react-native/` | The same for apps on iPhone, Android and the Mac, with Expo. Each part in the `exports` needs only its own packages                     |
-| `packages/sign-in/`      | The sign-in of a page in the browser. Needs only the SDK                                                                                |
+| `packages/sign-in/`      | The sign-in of a page in the browser, and in `src/node.ts` that of a program and the gate for paper accounts. Needs only the SDK        |
 | `packages/vite/`         | A Vite plugin: the content security policy and the address of an app. Needs none of the others                                          |
 | `packages/mock/`         | A pretend API. Needs none of the others                                                                                                 |
 | `packages/create-app/`   | The command that makes an app, the app itself in `template/`, and in there `docs/app-kit.md`, the guide for the agents of customers     |
@@ -50,9 +50,12 @@ A package uses the built files of another one: `npm run build` first when you ru
 5. **A price is that of the last trade.** Not the middle, the bid or the ask.
 6. **The SDK client comes from the app.** No package makes one or reads the environment. Only `sign-in` keeps tokens, and only in the tab.
    `AppSignIn` of `react-native` is the exception: it makes the client of an app, and has the tokens in the keychain of the phone. The web view of its chart never gets one.
+   `ProgramSignIn` of `sign-in/node` is the other: it has them in the keychain of the Mac, or where the program says.
 7. **A refresh token is sent once.** `sign-in` removes it from the tab before it sends it. Sending one twice ends the whole sign-in. No token is ever
    written to the console, not even in an error.
-8. **Keep the Vela mark on the chart** and the `NOTICE` files. Its license asks for both.
+8. **`PaperGate` refuses what it does not know.** Only an account that TradersPost says is paper gets an order. A new endpoint stays refused until it is
+   known that nothing in it can touch real money, and nothing that lets a program trade past the gate is given out.
+9. **Keep the Vela mark on the chart** and the `NOTICE` files. Its license asks for both.
 
 ## Between the packages
 
