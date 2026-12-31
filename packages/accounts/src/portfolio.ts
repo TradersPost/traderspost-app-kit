@@ -2,7 +2,7 @@ import type { Order, TradersPostClient, TradingMode } from '@traderspost/sdk'
 import type { Account } from './accounts.ts'
 import type { Worth } from './balance.ts'
 import { AccountBook, type HeldPosition } from './book.ts'
-import type { LiveStream } from './live.ts'
+import type { LiveSource } from './live.ts'
 import { keyOfPosition, orderTime } from './orders.ts'
 import { SharedQuotes } from './quotes.ts'
 import { Store } from './store.ts'
@@ -52,7 +52,7 @@ export class Portfolio extends Store {
     /** With `{ history: false }` the orders that are over are not read: a read less at the broker of each account. */
     constructor(
         client: TradersPostClient,
-        stream: LiveStream,
+        stream: LiveSource,
         accounts: Account[],
         options: { history?: boolean } = {},
     ) {

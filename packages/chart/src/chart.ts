@@ -3,7 +3,7 @@ import type {
     Account,
     AccountBook,
     Instrument,
-    LiveStream,
+    LiveSource,
 } from '@traderspost/accounts'
 import type { TradersPostClient } from '@traderspost/sdk'
 import { DEFAULT_LOOK, LIGHT_LOOK, type Look } from './look.ts'
@@ -16,7 +16,7 @@ import { type ChartTheme, ChartView, DARK_THEME, LIGHT_THEME } from './view.ts'
 
 export interface TradingChartOptions extends ChartToolsOptions {
     client: TradersPostClient
-    stream: LiveStream
+    stream: LiveSource
     /** The orders and positions that are drawn. The chart has it follow the account that is charted. */
     book: AccountBook
     account: Account

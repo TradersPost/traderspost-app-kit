@@ -7,7 +7,7 @@ import {
     type Feed,
     History,
     LateError,
-    type LiveStream,
+    type LiveSource,
 } from '@traderspost/accounts'
 import type {
     BarSessionChoice,
@@ -49,7 +49,7 @@ export interface ChartProvider extends DataProvider {
 /** A feed of bars in one kind of stock hours. */
 export function providerOf(
     client: TradersPostClient,
-    stream: LiveStream,
+    stream: LiveSource,
     feed: Feed,
     session: BarSessionChoice,
     {

@@ -26,6 +26,12 @@ type Channel = 'bars' | 'quotes' | 'orders'
 
 const START_AGAIN_MS = 5_000
 
+/** What a book or a chart needs of a stream. An app whose chart is in a web view gives it one that passes on what its own stream says. */
+export type LiveSource = Pick<
+    LiveStream,
+    'charting' | 'trading' | 'bars' | 'quotes' | 'quotesOf' | 'trades'
+>
+
 interface Wanted {
     request: SubscriptionRequest
     /** The account the messages are of, or undefined for TradersPost's own data. */
@@ -68,6 +74,14 @@ export class LiveStream {
         this.charting = with_('bars')
         this.trading = with_('orders')
         this.#quoting = with_('quotes')
+    }
+
+    /** Takes the stream back from where it went. A page does so by itself when the person returns to it; an app on a phone calls it when it is opened again. */
+    takeBack(): void {
+        if (this.#isElsewhere) {
+            this.#isElsewhere = false
+            this.#start()
+        }
     }
 
     /** The live bars of a symbol. Gives how to stop. */
@@ -319,14 +333,9 @@ export class LiveStream {
             this.#isElsewhere = true
             this.#tellAll('elsewhere')
             // Not in Node, which has no window to return to.
-            globalThis.addEventListener?.(
-                'focus',
-                () => {
-                    this.#isElsewhere = false
-                    this.#start()
-                },
-                { once: true },
-            )
+            globalThis.addEventListener?.('focus', () => this.takeBack(), {
+                once: true,
+            })
         } else if (error instanceof StreamSubscriptionRefusedError) {
             const refused = [...this.#wanted].find(
                 ({ handle }) => handle?.id === error.subscriptionId,

@@ -56,5 +56,8 @@ test('money has its currency, and a dash is not zero', () => {
     expect(profitIn(null, 'USD')).toBe('–')
     expect(signedPercent(-1.234)).toBe('−1.23%')
     expect(signedPercent(null)).toBe('')
+    expect(listOf([])).toBe('')
+    expect(listOf(['A'])).toBe('A')
+    expect(listOf(['A', 'B'])).toBe('A and B')
     expect(listOf(['A', 'B', 'C'])).toBe('A, B and C')
 })

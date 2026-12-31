@@ -1,9 +1,9 @@
 import type { Quote } from '@traderspost/sdk'
 import type { AccountBook } from './book.ts'
-import type { LiveStream } from './live.ts'
+import type { LiveSource } from './live.ts'
 
 /** Where live quotes come from: the stream, or something in front of it. */
-export type Quoting = Pick<LiveStream, 'quotes'>
+export type Quoting = Pick<LiveSource, 'quotes'>
 
 /**
  * What a position is worth by a quote: its last trade, as in TradersPost itself. Null when nothing was traded: a bid or an ask is no price
@@ -78,14 +78,14 @@ interface Asked {
  * allows only so many, and ten accounts often hold the same future.
  */
 export class SharedQuotes implements Quoting {
-    #stream: LiveStream
+    #stream: LiveSource
     #asked = new Set<Asked>()
     #last = new Map<string, Quote>()
     /** How to stop each subscription, by its symbols. */
     #open = new Map<string, () => void>()
     #isWaiting = false
 
-    constructor(stream: LiveStream) {
+    constructor(stream: LiveSource) {
         this.#stream = stream
     }
 
