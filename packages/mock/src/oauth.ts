@@ -1,5 +1,6 @@
 // The sign-in of the mock: the same steps as at TradersPost, with a page that only asks to allow or to refuse. There is no password.
 import { createHash, randomUUID } from 'node:crypto'
+import { signInPage } from './page.ts'
 
 interface Grant {
     scope: string
@@ -88,13 +89,11 @@ export class MockOAuth {
             return url.href.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
         }
 
-        return `<!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Mock sign-in</title>
-<style>body{font:16px/1.5 system-ui;max-width:26em;margin:15vh auto;padding:0 1em}a{display:inline-block;margin-right:1em}</style>
-<h1>Mock sign-in</h1>
-<p>This page is part of a mock that runs on this computer. It is not TradersPost, and there is no account and no password.</p>
-<p>The app asks for:</p><ul>${scopes.map(scope => `<li><code>${scope}</code></li>`).join('')}</ul>
-<p><a href="${link({ code })}">Allow</a> <a href="${link({ error: 'access_denied' })}">Refuse</a></p></html>`
+        return signInPage({
+            scopes,
+            allow: link({ code }),
+            refuse: link({ error: 'access_denied' }),
+        })
     }
 
     token(sent: URLSearchParams): OAuthAnswer {
