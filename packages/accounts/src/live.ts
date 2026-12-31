@@ -42,6 +42,8 @@ interface Wanted {
     link: Link
     /** The subscription it is in. One for orders is shared by the accounts that were asked for together. */
     handle: StreamSubscription | null
+    /** Whether TradersPost took it. What feeds it can still be down. */
+    isTaken: boolean
     /** Whether it was refused together with others, and is asked for by itself now. */
     isAlone: boolean
     onLink: (link: Link) => void
@@ -223,7 +225,7 @@ export class LiveStream {
                 on.missed()
             }
         }
-        const wanted: Omit<Wanted, 'link' | 'isAlone'> = {
+        const wanted: Omit<Wanted, 'isTaken' | 'link' | 'isAlone'> = {
             endpoint: 'trading',
             account,
             request: { channels: ['orders', 'positions'], accounts: [account] },
@@ -275,10 +277,13 @@ export class LiveStream {
         })
     }
 
-    #want(asked: Omit<Wanted, 'link' | 'handle' | 'isAlone'>): () => void {
+    #want(
+        asked: Omit<Wanted, 'isTaken' | 'link' | 'handle' | 'isAlone'>,
+    ): () => void {
         const wanted: Wanted = Object.assign(asked, {
             link: 'connecting' as Link,
             handle: null,
+            isTaken: false,
             isAlone: false,
         })
         this.#wanted.add(wanted)
@@ -377,10 +382,13 @@ export class LiveStream {
                 this.#refuse(refused, error.message)
             }
             this.#start()
-        } else if (!(error instanceof AuthenticationError)) {
-            console.error(error)
+        } else {
             this.#tellAll('lost')
-            setTimeout(() => this.#start(), START_AGAIN_MS)
+            // Without a sign-in there is nothing to try again.
+            if (!(error instanceof AuthenticationError)) {
+                console.error(error)
+                setTimeout(() => this.#start(), START_AGAIN_MS)
+            }
         }
     }
 
@@ -405,6 +413,9 @@ export class LiveStream {
     }
 
     #tell(wanted: Wanted, link: Link): void {
+        if (link !== 'connecting') {
+            wanted.isTaken = link === 'live'
+        }
         if (wanted.link !== link) {
             wanted.link = link
             wanted.onLink(link)
@@ -440,11 +451,10 @@ export class LiveStream {
                 }
                 break
             case 'status': {
-                // How the broker's own stream stands, which can take a moment to open.
+                // How the stream of the broker or of TradersPost itself stands, which can take a moment to open.
                 const { state } = event.data.status
                 for (const wanted of all) {
                     if (
-                        wanted.account !== undefined &&
                         wanted.account === event.context.connectionAccountId &&
                         wanted.request.channels.some(
                             channel => channel === event.channel,
@@ -466,9 +476,7 @@ export class LiveStream {
             case 'error': {
                 // Nor does this say it: subscriptions are answered in turn, so it is the first one without an answer.
                 const refused = all.find(
-                    ({ link, handle }) =>
-                        handle !== null &&
-                        ['connecting', 'lost'].includes(link),
+                    ({ isTaken, handle }) => handle !== null && !isTaken,
                 )
                 if (refused === undefined) {
                     console.error(event.message)

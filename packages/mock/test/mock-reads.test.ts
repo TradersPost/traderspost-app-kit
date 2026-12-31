@@ -25,6 +25,32 @@ const post = (path: string, body: object = {}) =>
         body: JSON.stringify(body),
     })
 
+test('takes a signal once, and lists it', async () => {
+    const [strategy] = (await client.strategies.list()).data
+    const signal = {
+        body: {
+            strategyId: strategy?.id ?? '',
+            payload: { ticker: 'AAPL', action: 'exit' as const },
+        },
+        idempotencyKey: 'one',
+    }
+    const before = (await client.signals.list()).data.length
+    const { valid, plan } = await client.signals.previewSubmit({
+        body: signal.body,
+    })
+    expect(valid).toBe(true)
+    expect(plan?.subscriptionModes).toEqual(['paper'])
+    const { signalId } = await client.signals.submit(signal)
+    expect((await client.signals.submit(signal)).signalId).toBe(signalId)
+    const { data } = await client.signals.list()
+    expect(data).toHaveLength(before + 1)
+    expect(data[0]).toMatchObject({ id: signalId, action: 'exit' })
+    const wrong = await client.signals.previewSubmit({
+        body: { ...signal.body, payload: { ticker: 'NOPE', action: 'buy' } },
+    })
+    expect(wrong).toMatchObject({ valid: false, plan: null })
+})
+
 test('answers what is made with a 201, and a preview with a 200', async () => {
     const order = {
         symbol: 'BTC-USD',

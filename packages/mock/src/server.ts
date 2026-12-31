@@ -29,7 +29,7 @@ import {
     strikesOf,
 } from './market.ts'
 import { MockOAuth, TOKEN } from './oauth.ts'
-import { strategiesOf } from './strategies.ts'
+import { planOf, problemOfSignal, strategiesOf } from './strategies.ts'
 import { CUSTOMER, MockStreams, type StreamedAccount } from './stream.ts'
 
 const HOST = '127.0.0.1'
@@ -416,6 +416,9 @@ class Api {
         if (call.method === 'POST' && group === 'streaming') {
             return this.#session()
         }
+        if (call.method === 'POST' && group === 'signals' && id === '') {
+            return this.#signal(call)
+        }
         if (call.method !== 'GET') {
             throw notInMock(call)
         }
@@ -461,6 +464,51 @@ class Api {
             default:
                 throw notInMock(call)
         }
+    }
+
+    /** Takes a signal and shows it in the list. It makes no order here. */
+    #signal(call: Call): unknown {
+        const { body, scopes, key } = call
+        const { strategies, subscriptions } = this.#automation
+        const payload = Object(body.payload) as Record<string, unknown>
+        const isDry = isDryRun(call)
+        const [subscription] = subscriptions
+        const mode = subscription?.mode ?? 'paper'
+        if (!scopes.includes(`write:trading:${mode}`)) {
+            throw new Problem(
+                403,
+                'insufficient_scope',
+                `This app may not trade in ${mode} accounts.`,
+            )
+        }
+        const strategy = only(
+            strategies.find(one => one.id === body.strategy_id),
+        )
+        const problem = problemOfSignal(payload, strategy.tickers)
+        if (isDry) {
+            return preview({
+                valid: problem === null,
+                errors: problem === null ? [] : [problem],
+                payload,
+                plan:
+                    problem === null
+                        ? planOf(strategy, subscription, payload)
+                        : null,
+            })
+        }
+        if (problem !== null) {
+            throw new Problem(422, 'invalid_payload', problem.description)
+        }
+        const done = this.#done.get(key ?? '')
+        if (done !== undefined) {
+            return done
+        }
+        const result = submitted(this.#automation.take(payload))
+        if (key !== undefined) {
+            this.#done.set(key, structuredClone(result))
+        }
+
+        return result
     }
 
     #results(what: string, [id]: string[], call: Call): unknown {

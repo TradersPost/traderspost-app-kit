@@ -1,13 +1,11 @@
 import {
     type Account,
     type Instrument,
-    listedAs,
     Store,
     type Timeframe,
 } from '@traderspost/accounts'
 import { type ResultSource, Results } from '@traderspost/analytics'
 import {
-    type Instrument as Asset,
     backtestInPieces,
     clockIn,
     type InputValue,
@@ -23,6 +21,7 @@ import type {
     TradersPostClient,
 } from '@traderspost/sdk'
 import { TestedAnalytics } from './analytics.ts'
+import { AssetReader } from './asset.ts'
 import { BarReader, isOfDays } from './bars.ts'
 
 /** What is tried, and on what. */
@@ -44,13 +43,8 @@ export interface Plan {
 }
 
 const DAY = 86_400_000
-/** The step of a quantity, where it is not a whole one. */
-const COIN_STEP = 0.000001
 /** What a future needs in the account for its value. Brokers ask for more or less, and change it. */
 const FUTURES_MARGIN = 0.1
-
-/** The contract does not say what a move of it is worth, and a result without that would be wrong. */
-export class UnknownValueError extends Error {}
 
 /** The settings a run has: what was chosen, then those of the strategy, then the usual ones for what is traded. */
 export function settingsOf({
@@ -99,9 +93,8 @@ export class Backtest extends Store {
     result: Result | null = null
     error: unknown = null
     readonly results: Results
-    #client: TradersPostClient
     #reader: BarReader
-    #assets = new Map<string, Asset>()
+    #assets: AssetReader
     #tested: TestedAnalytics | null = null
     #first = Promise.withResolvers<TestedAnalytics>()
     #run = new AbortController()
@@ -109,8 +102,8 @@ export class Backtest extends Store {
 
     constructor(client: TradersPostClient, plan: Plan) {
         super()
-        this.#client = client
         this.#reader = new BarReader(client)
+        this.#assets = new AssetReader(client)
         this.plan = plan
         const { from, to } = plan
         this.#range = `${from} ${to}`
@@ -171,7 +164,7 @@ export class Backtest extends Store {
         this.#set({ state: 'reading', progress: 0, error: null })
         try {
             const [asset, bars] = await Promise.all([
-                this.#assetOf(ticker),
+                this.#assets.read(ticker),
                 this.#reader.read(
                     {
                         ticker,
@@ -252,32 +245,6 @@ export class Backtest extends Store {
             listTrades: async asked => (await now()).listTrades(asked),
             getTrade: async asked => (await now()).getTrade(asked),
         }
-    }
-
-    async #assetOf(ticker: Instrument): Promise<Asset> {
-        const { symbol, assetClass } = ticker
-        const key = `${assetClass} ${symbol}`
-        const known = this.#assets.get(key)
-        if (known !== undefined) {
-            return known
-        }
-        const listed = await listedAs(this.#client, ticker)
-        if (assetClass === 'futures' && listed?.pointValue == null) {
-            throw new UnknownValueError(
-                `TradersPost does not say what a point of ${symbol} is worth.`,
-            )
-        }
-        const asset = {
-            symbol,
-            minMove: Number(
-                listed?.minMove ?? (assetClass === 'forex' ? 0.00001 : 0.01),
-            ),
-            pointValue: Number(listed?.pointValue ?? 1),
-            quantityStep: assetClass === 'crypto' ? COIN_STEP : 1,
-        }
-        this.#assets.set(key, asset)
-
-        return asset
     }
 }
 
