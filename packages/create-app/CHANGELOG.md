@@ -4,6 +4,7 @@
 
 ### Patch Changes
 
+- `@traderspost/sign-in/node` is new, for scripts, bots and desktop apps. `ProgramSignIn` signs a program in through the browser and keeps the sign-in in the keychain of the Mac. `PaperGate` lets a program use your accounts and trade only in those that are paper.
 - 7790398: `@traderspost/analytics` is new: how somebody traded, from TradersPost Analytics, with filters, a calendar and every trade. `@traderspost/react/analytics` draws it: `ResultFilters`, `ResultTotals`, `PnlCurve`, `PnlCalendar`, `BreakdownBars`, `HourBars`, `MetricList`, `ResultsTable`, `ResultDialog` and `QualityNote`. `stream.analytics` tells when the results changed. The mock has the results of 200 days, and `addResult` adds one. It now refuses a read without the scope the API asks for.
 
 ## 0.2.3

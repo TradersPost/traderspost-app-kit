@@ -4,6 +4,7 @@
 
 ### Minor Changes
 
+- `@traderspost/sign-in/node` is new, for scripts, bots and desktop apps. `ProgramSignIn` signs a program in through the browser and keeps the sign-in in the keychain of the Mac. `PaperGate` lets a program use your accounts and trade only in those that are paper.
 - Needs `@traderspost/sdk` 0.7.0, whose live stream has messages of a new shape.
 
 ## 0.3.0
