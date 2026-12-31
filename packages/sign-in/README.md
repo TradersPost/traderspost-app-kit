@@ -89,6 +89,67 @@ const url = await session.start('com.example.app:/signed-in', LOOK_SCOPES)
 await session.finish(cameBackWith)
 ```
 
+## A program on a computer
+
+A script, a bot or a desktop app signs in with `@traderspost/sign-in/node`. It opens TradersPost in the browser of the person, and waits until
+they come back from there. The program never sees their password.
+
+```ts
+import { createClient } from '@traderspost/sdk'
+import { LOOK_SCOPES } from '@traderspost/sign-in'
+import { ProgramSignIn } from '@traderspost/sign-in/node'
+
+const signIn = new ProgramSignIn({ appName: 'My bot' })
+if (!signIn.isSignedIn && (await signIn.start(LOOK_SCOPES)) !== 'signed-in') {
+    throw new Error('Sign in to TradersPost first.')
+}
+const client = createClient(signIn.clientOptions)
+```
+
+| Option    | What it is                                                                                                                     |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `appName` | The name the person sees when they allow your program, and later in their account                                              |
+| `store`   | Where the sign-in is kept. Default: the keychain of the Mac. On Windows and Linux you have to give one, as there is no default |
+| `open`    | Shows the person a page. Default: opens it in their browser. The browser has to be on the same computer                        |
+| `api`     | Another API, such as [`@traderspost/mock`](https://github.com/TradersPost/traderspost-app-kit/tree/main/packages/mock)         |
+
+- `start` gives `'signed-in'`, `'refused'` when the person did not allow it, or `'failed'`, also when nobody came back in ten minutes. `cancel()`
+  stops waiting, and `end()` signs out at TradersPost too.
+- With `store: memory()` the sign-in is gone when the program ends. Do not keep it in a file that others can read.
+- **Two copies of a program need a sign-in each.** They would both renew the same one, and that ends it. Give each a name:
+  `store: keychain('second')`.
+
+## Only paper accounts
+
+`PaperGate` is for a program that you do not trust with real money, such as a bot that you are still testing or one that an AI wrote. It is a small
+server on your computer between the program and TradersPost. The program gets the address of the gate and a key that only works there, and never
+your token.
+
+```ts
+import { PaperGate } from '@traderspost/sign-in/node'
+
+const gate = new PaperGate({ token: () => signIn.token() })
+const baseUrl = await gate.listen()
+
+// In the program:
+const client = createClient({ baseUrl, token: gate.key })
+```
+
+| Through the gate                                  |                                                   |
+| ------------------------------------------------- | ------------------------------------------------- |
+| Reading, prices and live streams                  | Yes                                               |
+| Orders and positions in a paper account           | Yes                                               |
+| Orders and positions in any other account         | No, also when it is not known what the account is |
+| The address of a webhook                          | No: whoever has it can trade past the gate        |
+| Signals, strategies, settings and everything else | Only reading                                      |
+
+What it refuses is a `403` with the code `paper_only`. It asks TradersPost what an account is before the first order there.
+
+**Ask for paper trading only, too:** `tradeScopes(false)`. Then TradersPost itself refuses orders with real money.
+
+The gate only guards what goes through it. It does not lock up a program that runs as you: one that is out to do harm could look for your files and
+your other sign-ins. Run such a program in a sandbox that only reaches the gate.
+
 ## License
 
 [Apache 2.0](LICENSE)

@@ -66,6 +66,7 @@ import { useStore } from '@traderspost/react'
 import { ChartStage } from '@traderspost/react/chart'
 import { OrderForm, ReviewDialog } from '@traderspost/react/orders'
 import { SignIn } from '@traderspost/sign-in'
+import { PaperGate } from '@traderspost/sign-in/node'
 import { traderspost } from '@traderspost/vite'
 
 // Types that did not resolve would allow anything.
@@ -75,6 +76,8 @@ export const store: number = new Store()
 export const text: number = orderText
 // @ts-expect-error
 export const chart: number = TradingChart
+// @ts-expect-error
+export const gate: number = PaperGate
 // @ts-expect-error
 export const trader: number = Trader
 // @ts-expect-error

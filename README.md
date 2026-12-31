@@ -64,7 +64,7 @@ Build and test against `@traderspost/mock`, never against a live account.
 | [`@traderspost/orders`](packages/orders)             | The rules of an order form, orders that are sent once, one-tap trading, a copier        |
 | [`@traderspost/react`](packages/react)               | The components for React: order form, option chain, tables, dialogs, sign-in page       |
 | [`@traderspost/react-native`](packages/react-native) | The components for apps on iPhone, Android and the Mac: menu, sheets, order form, chart |
-| [`@traderspost/sign-in`](packages/sign-in)           | "Sign in to TradersPost" for a page in the browser, without a server or secret          |
+| [`@traderspost/sign-in`](packages/sign-in)           | "Sign in to TradersPost" for a page or a program, and a gate for paper accounts only    |
 | [`@traderspost/vite`](packages/vite)                 | The build of a page that has tokens in it: a content security policy and more           |
 | [`@traderspost/mock`](packages/mock)                 | A pretend TradersPost API with invented accounts, to build against and to test          |
 | [`@traderspost/create-app`](packages/create-app)     | The command that makes an app to start from, with the guide for agents                  |

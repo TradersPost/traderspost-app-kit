@@ -8,7 +8,7 @@
         "sourceMap": true,
         "tsBuildInfoFile": "node_modules/.cache/build.tsbuildinfo",
         "lib": ["es2026", "dom", "dom.iterable"],
-        "types": []
+        "types": ["node"]
     },
     "include": ["src"]
 }
