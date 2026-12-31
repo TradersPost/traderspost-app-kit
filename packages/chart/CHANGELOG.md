@@ -1,5 +1,17 @@
 # @traderspost/chart
 
+## 0.9.0
+
+### Minor Changes
+
+- Needs `@traderspost/sdk` 0.7.0, whose live stream has messages of a new shape.
+
+### Patch Changes
+
+- Updated dependencies [7790398]
+- Updated dependencies [a413b84]
+    - @traderspost/accounts@0.11.0
+
 ## 0.8.0
 
 ### Minor Changes

@@ -1,5 +1,22 @@
 # @traderspost/react-native
 
+## 0.2.0
+
+### Minor Changes
+
+- Needs `@traderspost/sdk` 0.7.0, whose live stream has messages of a new shape.
+
+### Patch Changes
+
+- Updated dependencies [7790398]
+- Updated dependencies
+- Updated dependencies [a413b84]
+    - @traderspost/accounts@0.11.0
+    - @traderspost/react@0.8.0
+    - @traderspost/chart@0.9.0
+    - @traderspost/orders@0.7.0
+    - @traderspost/sign-in@0.4.0
+
 ## 0.1.0
 
 ### Minor Changes

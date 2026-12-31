@@ -40,6 +40,7 @@ never break, such as sending an order twice.
 | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
 | [Chart demo](https://github.com/TradersPost/traderspost-chart-demo)               | A chart with your trades on it, an order form and option chains            |
 | [Portfolio demo](https://github.com/TradersPost/traderspost-portfolio-demo)       | All accounts on one page. It only looks, and cannot trade                  |
+| [Analytics demo](https://github.com/TradersPost/traderspost-analytics-demo)       | How you trade: results, a calendar and every trade. It cannot trade        |
 | [Scalping demo](https://github.com/TradersPost/traderspost-scalping-demo)         | Large buttons that trade at one tap                                        |
 | [Copier demo](https://github.com/TradersPost/traderspost-copier-demo)             | The same trades in several accounts of your own                            |
 | [React Native demo](https://github.com/TradersPost/traderspost-react-native-demo) | The chart demo and the portfolio as an app for iPhone, Android and the Mac |

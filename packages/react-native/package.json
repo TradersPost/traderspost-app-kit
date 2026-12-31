@@ -1,6 +1,6 @@
 {
     "name": "@traderspost/react-native",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "description": "React Native parts for trading apps on TradersPost: order form, option chain, live chart, watchlist, sheets, menu and sign-in for iPhone, Android and Mac",
     "keywords": [
         "traderspost",
@@ -65,12 +65,12 @@
         "access": "public"
     },
     "peerDependencies": {
-        "@traderspost/accounts": "^0.10.0",
-        "@traderspost/chart": "^0.8.0",
-        "@traderspost/orders": "^0.6.3",
-        "@traderspost/react": "^0.7.0",
+        "@traderspost/accounts": "^0.11.0",
+        "@traderspost/chart": "^0.9.0",
+        "@traderspost/orders": "^0.7.0",
+        "@traderspost/react": "^0.8.0",
         "@traderspost/sdk": "^0.7.0",
-        "@traderspost/sign-in": "^0.3.0",
+        "@traderspost/sign-in": "^0.4.0",
         "expo": ">=58",
         "expo-audio": "*",
         "expo-crypto": "*",
@@ -126,12 +126,12 @@
         }
     },
     "devDependencies": {
-        "@traderspost/accounts": "^0.10.0",
-        "@traderspost/chart": "^0.8.0",
-        "@traderspost/orders": "^0.6.3",
-        "@traderspost/react": "^0.7.0",
+        "@traderspost/accounts": "^0.11.0",
+        "@traderspost/chart": "^0.9.0",
+        "@traderspost/orders": "^0.7.0",
+        "@traderspost/react": "^0.8.0",
         "@traderspost/sdk": "0.7.0",
-        "@traderspost/sign-in": "^0.3.0",
+        "@traderspost/sign-in": "^0.4.0",
         "@types/react": "19.3.4",
         "expo": "~58.1.5",
         "expo-audio": "~58.0.12",

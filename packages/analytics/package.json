@@ -1,6 +1,6 @@
 {
     "name": "@traderspost/analytics",
-    "version": "0.0.0",
+    "version": "0.1.0",
     "description": "How a trader did: the results of TradersPost Analytics, with filters, a calendar and every trade",
     "keywords": [
         "traderspost",
@@ -41,11 +41,11 @@
         "access": "public"
     },
     "peerDependencies": {
-        "@traderspost/accounts": "^0.10.0",
+        "@traderspost/accounts": "^0.11.0",
         "@traderspost/sdk": "^0.7.0"
     },
     "devDependencies": {
-        "@traderspost/accounts": "^0.10.0",
+        "@traderspost/accounts": "^0.11.0",
         "@traderspost/sdk": "0.7.0"
     }
 }

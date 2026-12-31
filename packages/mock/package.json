@@ -1,6 +1,6 @@
 {
     "name": "@traderspost/mock",
-    "version": "0.4.1",
+    "version": "0.5.0",
     "description": "A pretend TradersPost API with invented accounts, for building and testing trading apps",
     "keywords": [
         "traderspost",

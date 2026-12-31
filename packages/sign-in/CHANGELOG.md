@@ -1,5 +1,11 @@
 # @traderspost/sign-in
 
+## 0.4.0
+
+### Minor Changes
+
+- Needs `@traderspost/sdk` 0.7.0, whose live stream has messages of a new shape.
+
 ## 0.3.0
 
 ### Minor Changes
