@@ -198,121 +198,163 @@ const cost = (name: string, amount: string | null): Metric => ({
     value: amount === null ? UNKNOWN : resultText(amount).slice(1),
 })
 
+/** An average, a rate or the largest of no trades is not known. The API answers zero for some of them. */
+function knownOf(metrics: AnalyticsMetrics): AnalyticsMetrics {
+    const { tradeCount, winCount, lossCount } = metrics
+    const of = <T>(count: number | null, value: T) =>
+        count === 0 ? null : value
+
+    return {
+        ...metrics,
+        winRate: of(tradeCount, metrics.winRate),
+        avgPnl: of(tradeCount, metrics.avgPnl),
+        expectancy: of(tradeCount, metrics.expectancy),
+        avgWin: of(winCount, metrics.avgWin),
+        largestWin: of(winCount, metrics.largestWin),
+        avgLoss: of(lossCount, metrics.avgLoss),
+        largestLoss: of(lossCount, metrics.largestLoss),
+    }
+}
+
 /** The few numbers to judge by, next to the profit. */
-export const mainMetrics = (metrics: AnalyticsMetrics): Metric[] => [
-    { name: 'Win rate', value: rateText(metrics.winRate) },
-    { name: 'Profit factor', value: ratioText(metrics.profitFactor) },
-    money('Average win', metrics.avgWin),
-    money('Average loss', metrics.avgLoss),
-    cost('Max drawdown', metrics.maxDrawdown),
-    { name: 'Trades', value: amountText(metrics.tradeCount) },
-]
+export const mainMetrics = (all: AnalyticsMetrics): Metric[] => {
+    const metrics = knownOf(all)
+
+    return [
+        { name: 'Win rate', value: rateText(metrics.winRate) },
+        { name: 'Profit factor', value: ratioText(metrics.profitFactor) },
+        money('Average win', metrics.avgWin),
+        money('Average loss', metrics.avgLoss),
+        cost('Max drawdown', metrics.maxDrawdown),
+        { name: 'Trades', value: amountText(metrics.tradeCount) },
+    ]
+}
 
 /** Every metric, by what it is about. */
 export const allMetrics = (
-    metrics: AnalyticsMetrics,
-): { name: string; metrics: Metric[] }[] => [
-    {
-        name: 'Results',
-        metrics: [
-            money('Net P&L', metrics.netPnl),
-            money('Gross P&L', metrics.grossPnl),
-            cost('Fees', metrics.totalFees),
-            money('Average trade', metrics.avgPnl),
-            money('Expectancy', metrics.expectancy),
-            { name: 'Profit factor', value: ratioText(metrics.profitFactor) },
-            {
-                name: 'Average R',
-                value:
-                    metrics.avgRMultiple === null
-                        ? UNKNOWN
-                        : `${ratioText(metrics.avgRMultiple)}R`,
-            },
-        ],
-    },
-    {
-        name: 'Wins and losses',
-        metrics: [
-            {
-                name: 'Won',
-                value: countText(metrics.winCount, metrics.winRate),
-            },
-            {
-                name: 'Lost',
-                value: countText(metrics.lossCount, metrics.lossRate),
-            },
-            {
-                name: 'Broke even',
-                value: countText(metrics.breakevenCount, metrics.breakevenRate),
-            },
-            money('Largest win', metrics.largestWin),
-            money('Largest loss', metrics.largestLoss),
-            {
-                name: 'Most wins in a row',
-                value: amountOrNone(metrics.maxConsecutiveWins),
-            },
-            {
-                name: 'Most losses in a row',
-                value: amountOrNone(metrics.maxConsecutiveLosses),
-            },
-        ],
-    },
-    {
-        name: 'Risk',
-        metrics: [
-            cost('Max drawdown', metrics.maxDrawdown),
-            {
-                name: 'Longest drawdown',
-                value: durationText(metrics.maxDrawdownDurationSeconds),
-            },
-            {
-                name: 'Recovery factor',
-                value: ratioText(metrics.recoveryFactor),
-            },
-            {
-                name: 'Sharpe ratio, per trade',
-                value: ratioText(metrics.sharpeRatio),
-            },
-            {
-                name: 'Sortino ratio, per trade',
-                value: ratioText(metrics.sortinoRatio),
-            },
-            cost('Standard deviation', metrics.netPnlStddev),
-        ],
-    },
-    {
-        name: 'How it was traded',
-        metrics: [
-            { name: 'Long trades', value: amountText(metrics.longCount) },
-            { name: 'Short trades', value: amountText(metrics.shortCount) },
-            {
-                name: 'Average time in a trade',
-                value: durationText(metrics.avgDurationSeconds),
-            },
-            {
-                name: 'Longest trade',
-                value: durationText(metrics.maxDurationSeconds),
-            },
-            { name: 'Best hour', value: hourOrNone(metrics.bestTradingHour) },
-            { name: 'Worst hour', value: hourOrNone(metrics.worstTradingHour) },
-            {
-                name: 'Best symbol',
-                value: metrics.mostProfitableSymbol ?? UNKNOWN,
-            },
-            {
-                name: 'Worst symbol',
-                value: metrics.leastProfitableSymbol ?? UNKNOWN,
-            },
-        ],
-    },
-]
+    all: AnalyticsMetrics,
+): { name: string; metrics: Metric[] }[] => {
+    const metrics = knownOf(all)
+
+    return [
+        {
+            name: 'Results',
+            metrics: [
+                money('Net P&L', metrics.netPnl),
+                money('Gross P&L', metrics.grossPnl),
+                cost('Fees', metrics.totalFees),
+                money('Average trade', metrics.avgPnl),
+                money('Expectancy', metrics.expectancy),
+                {
+                    name: 'Profit factor',
+                    value: ratioText(metrics.profitFactor),
+                },
+                {
+                    name: 'Average R',
+                    value:
+                        metrics.avgRMultiple === null
+                            ? UNKNOWN
+                            : `${ratioText(metrics.avgRMultiple)}R`,
+                },
+            ],
+        },
+        {
+            name: 'Wins and losses',
+            metrics: [
+                {
+                    name: 'Won',
+                    value: countText(metrics.winCount, metrics.winRate),
+                },
+                {
+                    name: 'Lost',
+                    value: countText(metrics.lossCount, metrics.lossRate),
+                },
+                {
+                    name: 'Broke even',
+                    value: countText(
+                        metrics.breakevenCount,
+                        metrics.breakevenRate,
+                    ),
+                },
+                money('Largest win', metrics.largestWin),
+                money('Largest loss', metrics.largestLoss),
+                {
+                    name: 'Most wins in a row',
+                    value: amountOrNone(metrics.maxConsecutiveWins),
+                },
+                {
+                    name: 'Most losses in a row',
+                    value: amountOrNone(metrics.maxConsecutiveLosses),
+                },
+            ],
+        },
+        {
+            name: 'Risk',
+            metrics: [
+                cost('Max drawdown', metrics.maxDrawdown),
+                {
+                    name: 'Longest drawdown',
+                    value: durationText(metrics.maxDrawdownDurationSeconds),
+                },
+                {
+                    name: 'Recovery factor',
+                    value: ratioText(metrics.recoveryFactor),
+                },
+                {
+                    name: 'Sharpe ratio, per trade',
+                    value: ratioText(metrics.sharpeRatio),
+                },
+                {
+                    name: 'Sortino ratio, per trade',
+                    value: ratioText(metrics.sortinoRatio),
+                },
+                cost('Standard deviation', metrics.netPnlStddev),
+            ],
+        },
+        {
+            name: 'How it was traded',
+            metrics: [
+                { name: 'Long trades', value: amountText(metrics.longCount) },
+                { name: 'Short trades', value: amountText(metrics.shortCount) },
+                {
+                    name: 'Average time in a trade',
+                    value: durationText(metrics.avgDurationSeconds),
+                },
+                {
+                    name: 'Longest trade',
+                    value: durationText(metrics.maxDurationSeconds),
+                },
+                {
+                    name: 'Best hour',
+                    value: hourOrNone(metrics.bestTradingHour),
+                },
+                {
+                    name: 'Worst hour',
+                    value: hourOrNone(metrics.worstTradingHour),
+                },
+                {
+                    name: 'Best symbol',
+                    value: metrics.mostProfitableSymbol ?? UNKNOWN,
+                },
+                {
+                    name: 'Worst symbol',
+                    value: metrics.leastProfitableSymbol ?? UNKNOWN,
+                },
+            ],
+        },
+    ]
+}
 
 const amountOrNone = (amount: number | null) =>
     amount === null ? UNKNOWN : amountText(amount)
 const hourOrNone = (hour: number | null) =>
     hour === null ? UNKNOWN : hourText(hour)
 const countText = (count: number | null, rate: string | null) =>
-    count === null ? UNKNOWN : `${amountText(count)} (${rateText(rate)})`
+    count === null
+        ? UNKNOWN
+        : count === 0
+          ? '0'
+          : `${amountText(count)} (${rateText(rate)})`
 
 /** Why a trade has no result, or empty when it has one. */
 export const unknownText = ({
