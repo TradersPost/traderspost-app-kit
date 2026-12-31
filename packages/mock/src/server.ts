@@ -364,6 +364,24 @@ function read(
     return page(items.filter(fits))
 }
 
+/** The scope to read each of them. All others are `read:trading`, also the list of the accounts. */
+const READ_SCOPES: Record<string, string> = {
+    account: 'read:account',
+    brokers: 'read:account',
+    analytics: 'read:analytics',
+}
+
+function mustRead(group: string | undefined, scopes: string[]): void {
+    const scope = READ_SCOPES[group ?? ''] ?? 'read:trading'
+    if (!scopes.includes(scope)) {
+        throw new Problem(
+            403,
+            'insufficient_scope',
+            `This credential needs the ${scope} scope for this request.`,
+        )
+    }
+}
+
 class Api {
     readonly analytics: MockAnalytics
     #accounts: StreamedAccount[]
@@ -389,6 +407,9 @@ class Api {
     call(call: Call): unknown {
         const [group, id = '', ...rest] = call.path
         const { query } = call
+        if (call.method === 'GET') {
+            mustRead(group, call.scopes)
+        }
         if (group === 'connection-accounts' && rest.length > 0) {
             return this.#inAccount(this.#account(id), rest, call)
         }
@@ -443,14 +464,7 @@ class Api {
     }
 
     #results(what: string, [id]: string[], call: Call): unknown {
-        const { query, scopes } = call
-        if (!scopes.includes('read:analytics')) {
-            throw new Problem(
-                403,
-                'insufficient_scope',
-                'This app may not read Analytics.',
-            )
-        }
+        const { query } = call
         switch (what) {
             case 'summary':
                 return this.analytics.summary(query)

@@ -154,6 +154,18 @@ test('live trading needs a permission of its own', async () => {
     expect((await client.orders.create(order)).order.id).not.toBeNull()
 })
 
+test('reading needs the scope the API asks for, which for the list of accounts is that of trading', async () => {
+    const app = await signIn([Scope.ReadAccount, Scope.ReadAnalytics])
+
+    await expect(app.connectionAccounts.list()).rejects.toMatchObject({
+        status: 403,
+        message:
+            'This credential needs the read:trading scope for this request.',
+    })
+    expect((await app.brokers.list()).data.length).toBeGreaterThan(0)
+    await app.analytics.getSummary()
+})
+
 test('a test brings accounts of its own', async () => {
     const own = await startMock({
         accounts: [

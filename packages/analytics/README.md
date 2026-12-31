@@ -22,7 +22,7 @@ results.onChange(() => {
 results.choose({ symbol: 'NQH2027', side: 'buy' })
 ```
 
-The token needs the scope `read:analytics`. TradersPost works out the results from the fills at the brokers, and nothing is added up here.
+The token needs the scope `read:analytics`, and `read:trading` for the list of the accounts. TradersPost works out the results from the fills at the brokers, and nothing is added up here.
 
 To see new trades, let the live stream tell of them. That needs the scope `stream:events`:
 
