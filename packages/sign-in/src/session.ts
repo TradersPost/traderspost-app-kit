@@ -110,7 +110,9 @@ export class Session {
     }
 
     /** Starts a sign-in and gives the page of TradersPost to send the person to. */
-    async start(redirectUri: string, scopes: Scope[]): Promise<string> {
+    async start(home: string, scopes: Scope[]): Promise<string> {
+        // Written the way it is registered: TradersPost takes an address with and without the last slash for two.
+        const redirectUri = new URL(home).href
         const metadata = await new OAuth({ baseUrl: this.#api }).discover()
         const clientId = await this.#register(redirectUri)
         const { url, state, codeVerifier } = await new OAuth(
