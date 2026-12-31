@@ -31,6 +31,24 @@ test('the line has zero in it, and says how far it is below its highest', () => 
     expect(points[1]?.y).toBeGreaterThan(zero)
 })
 
+test('days and hours without trades take the room they had', () => {
+    const xOf = (...periods: string[]) =>
+        curveOf(
+            periods.map(period => point(period, 1, 1)),
+            1_000,
+            100,
+        ).points.map(({ x }) => Math.round(x))
+
+    expect(xOf('2026-11-23', '2026-12-30')).toEqual([26, 1_000])
+    expect(
+        xOf(
+            '2026-01-05 10:00:00',
+            '2026-01-05 11:00:00',
+            '2026-01-05 14:00:00',
+        ),
+    ).toEqual([200, 400, 1_000])
+})
+
 test('bars share one zero, and use all the room there is', () => {
     const { zero, sizeOf } = scaleOf([300, -100])
 

@@ -61,13 +61,9 @@ function Line({
     ].join(' ')
     const look = ({ clientX, currentTarget }: PointerEvent) => {
         const { left, width } = currentTarget.getBoundingClientRect()
-        const part = (clientX - left) / width
-        setAt(
-            Math.min(
-                points.length - 1,
-                Math.max(0, Math.round(part * points.length) - 1),
-            ),
-        )
+        const x = ((clientX - left) / width) * WIDTH
+        const far = points.map(point => Math.abs(point.x - x))
+        setAt(far.indexOf(Math.min(...far)))
     }
     const press = (event: KeyboardEvent) => {
         const by = { ArrowLeft: -1, ArrowRight: 1 }[event.key]
@@ -140,7 +136,18 @@ function Line({
                 ))}
             </div>
             <figcaption aria-hidden="true">
-                <span>{periodText(points[0]?.point.period ?? '')}</span>
+                {/* Under its point, but not under the last one. */}
+                <span
+                    style={
+                        last > 0
+                            ? {
+                                  marginLeft: `min(${(100 * (points[0]?.x ?? 0)) / WIDTH}%, 60%)`,
+                              }
+                            : undefined
+                    }
+                >
+                    {periodText(points[0]?.point.period ?? '')}
+                </span>
                 {last > 0 && (
                     <span>{periodText(points[last]?.point.period ?? '')}</span>
                 )}

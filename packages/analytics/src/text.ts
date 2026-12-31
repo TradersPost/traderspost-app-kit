@@ -82,8 +82,13 @@ export function shortResult(amount: number): string {
 export const rateText = (rate: string | null): string =>
     rate === null ? UNKNOWN : `${(100 * Number(rate)).toFixed(1)}%`
 
+/** With next to nothing lost, a ratio is a number of millions that says no more than this. */
 const ratioText = (ratio: string | null) =>
-    ratio === null ? UNKNOWN : Number(ratio).toFixed(2)
+    ratio === null
+        ? UNKNOWN
+        : Number(ratio) > 1_000
+          ? 'Over 1,000'
+          : Number(ratio).toFixed(2)
 
 /** Seconds as the two largest parts of them: 1h 5m. */
 export function durationText(seconds: string | number | null): string {

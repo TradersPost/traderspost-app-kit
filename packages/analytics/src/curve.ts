@@ -19,6 +19,13 @@ export interface Curve {
     ticks: { value: number; y: number }[]
 }
 
+const HOUR = 3_600_000
+const DAY = 24 * HOUR
+
+/** A day, or an hour on a clock. Only what is between two of them counts, so the time zone does not. */
+const timeOf = (period: string) =>
+    Date.parse(period.length > 10 ? `${period.replace(' ', 'T')}Z` : period)
+
 /** For bars of what was made and lost from one zero: where that is and how long each bar is, in percent of the room there is. */
 export function scaleOf(values: number[]): {
     /** From the end of the losses. */
@@ -34,7 +41,7 @@ export function scaleOf(values: number[]): {
     }
 }
 
-/** The line of the profit in a picture of this size. It starts at zero, before the first trade. */
+/** The line of the profit in a picture of this size. It starts at zero, one day or hour before the first trade, and days without trades take the room they had. */
 export function curveOf(
     points: AnalyticsCumulativePnlPoint[],
     width: number,
@@ -45,6 +52,10 @@ export function curveOf(
     const high = values[0] ?? 1
     const low = values.at(-1) ?? 0
     const yOf = (value: number) => ((high - value) / (high - low)) * height
+    const times = points.map(({ period }) => timeOf(period))
+    const unit = (points[0]?.period.length ?? 0) > 10 ? HOUR : DAY
+    const start = (times[0] ?? 0) - unit
+    const span = (times.at(-1) ?? 0) - start
     let peak = 0
 
     return {
@@ -53,7 +64,7 @@ export function curveOf(
             peak = Math.max(peak, total)
 
             return {
-                x: ((index + 1) / points.length) * width,
+                x: (((times[index] ?? 0) - start) / span) * width,
                 y: yOf(total),
                 total,
                 below: total - peak,
