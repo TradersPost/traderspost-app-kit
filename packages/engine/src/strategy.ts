@@ -1,4 +1,11 @@
-import type { Bar, Instrument, Orders, Position, Settings } from './types.ts'
+import type {
+    Bar,
+    Instrument,
+    Orders,
+    Position,
+    Settings,
+    Trade,
+} from './types.ts'
 
 export interface NumberInput {
     kind: 'number'
@@ -37,7 +44,7 @@ export type ValuesOf<Asked extends Inputs> = {
     [Name in keyof Asked]: ValueOf<Asked[Name]>
 }
 
-/** What a strategy has at hand while it runs. There is no way to see a bar that has not come yet. `position`, `equity` and `index` change with every bar, so read them from the desk each time. */
+/** What a strategy has at hand while it runs. There is no way to see a bar that has not come yet. `position`, `equity` and the others that are not a function change with every bar, so read them from the desk each time. */
 export interface Desk<Values = Record<string, InputValue>> {
     readonly inputs: Values
     readonly instrument: Instrument
@@ -47,6 +54,12 @@ export interface Desk<Values = Record<string, InputValue>> {
     readonly equity: number
     /** How many bars there were before this one. */
     readonly index: number
+    /** Those that are closed, the oldest first. */
+    readonly trades: readonly Trade[]
+    /** Those that are open, as if they were closed at the last price. */
+    readonly open: readonly Trade[]
+    /** The ids of the orders that wait. */
+    readonly waiting: readonly string[]
     /** An older bar: `past(1)` is the one before. Undefined before the first. */
     past(count: number): Bar | undefined
     /** Draws a line with this name. `NaN` leaves a gap. */

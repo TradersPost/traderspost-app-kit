@@ -46,6 +46,8 @@ export interface Settings {
     entries: number
     /** What part of the value of a position the account must have: 1 is all of it, 0.1 a tenth, 0 is not checked. */
     margin: number
+    /** What happens to an entry the account cannot pay for. It is made smaller, or there is a margin call: it is refused when it is given, and when the money runs out later, a part of the position is closed. */
+    shortOfMoney: 'smaller' | 'margin call'
     /** An order is filled from the open of the next bar on, or already at the close of the bar that gave it. */
     fillAt: 'next open' | 'close'
     /** An exit of one entry closes that one, or the oldest that is open. */
@@ -74,14 +76,21 @@ export interface EntryOrder extends Exit {
     size?: Size
     limit?: number
     stop?: number
+    group?: Group
 }
 
 export interface ExitOrder extends Exit {
     id?: string
     /** The id of the entry it gets out of. Left out, it is the whole position. */
     entry?: string
-    /** Left out, it is all of it. */
-    quantity?: number
+    /** Left out, it is all of it. A percentage is one of what the entry bought, whatever is left of that. */
+    quantity?: number | { percent: number }
+}
+
+/** When one order of a group fills, the others are canceled, or get smaller by as much. */
+export interface Group {
+    name: string
+    onFill: 'cancel' | 'reduce'
 }
 
 export interface PlainOrder {
@@ -90,14 +99,15 @@ export interface PlainOrder {
     quantity: number
     limit?: number
     stop?: number
-    /** When one order of a group fills, the others are canceled, or get smaller by as much. */
-    group?: { name: string; then: 'cancel' | 'reduce' }
+    group?: Group
 }
 
 export interface CloseOrder {
     id?: string
     entry?: string
-    quantity?: number
+    quantity?: number | { percent: number }
+    /** At the close of this bar, not at the next open. */
+    now?: boolean
 }
 
 export interface Position {

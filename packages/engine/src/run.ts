@@ -25,6 +25,7 @@ export const SETTINGS: Settings = {
     slippage: 0,
     entries: 1,
     margin: 1,
+    shortOfMoney: 'smaller',
     fillAt: 'next open',
     closes: 'oldest first',
 }
@@ -131,6 +132,15 @@ export class Run {
             },
             get index() {
                 return now('index', bars.length - 1)
+            },
+            get trades() {
+                return now('trades', simulator.trades)
+            },
+            get open() {
+                return now('open', simulator.open)
+            },
+            get waiting() {
+                return now('waiting', simulator.waiting)
             },
             past: count => bars[bars.length - 1 - count],
             plot: (name, value) => {
