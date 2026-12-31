@@ -96,7 +96,7 @@ test('the inputs of the strategy change the test', async () => {
 test('the settings change the test', async () => {
     const user = userEvent.setup()
     render(<TestFields test={backtest} />)
-    const [sized] = screen.getAllByLabelText('Counted in')
+    const [sized] = screen.getAllByLabelText('In')
     if (sized === undefined) {
         throw new Error('No size.')
     }

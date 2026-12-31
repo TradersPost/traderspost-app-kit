@@ -211,3 +211,18 @@ test('the words', () => {
         '2 orders not filled, as the size came to less than one.',
     ])
 })
+
+test('before the first result there are no numbers, not even zeros', async () => {
+    const one = new Backtest(client, plan)
+    expect(one.results.filters.range).toEqual({
+        from: plan.from,
+        to: plan.to,
+    })
+    await new Promise(resolve => setTimeout(resolve))
+    expect(one.results.summary.now).toBeNull()
+    await done(one)
+    await vi.waitFor(() =>
+        expect(one.results.summary.now?.metrics.tradeCount).toBeGreaterThan(0),
+    )
+    one.close()
+})

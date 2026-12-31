@@ -17,9 +17,9 @@ const TIMEFRAMES: [Timeframe, string][] = [
     ['1w', '1 week'],
 ]
 const SIZES = [
-    ['percentOfEquity', '% of the account'],
-    ['quantity', 'Units each time'],
-    ['cash', 'Dollars each time'],
+    ['percentOfEquity', '% of account'],
+    ['quantity', 'units'],
+    ['cash', 'dollars'],
 ] as const
 /** What each kind starts with, as 100 % is not 100 contracts. */
 const FIRST_SIZES: Record<string, Size> = {
@@ -28,9 +28,9 @@ const FIRST_SIZES: Record<string, Size> = {
     cash: { cash: 10_000 },
 }
 const COMMISSIONS = [
-    ['percent', '% of the value'],
-    ['perUnit', 'Dollars per unit'],
-    ['perOrder', 'Dollars per order'],
+    ['percent', '% of value'],
+    ['perUnit', '$ per unit'],
+    ['perOrder', '$ per order'],
 ] as const
 
 /** The only entry of an object that has one. */
@@ -103,7 +103,7 @@ export function TestFields({
                     }
                 />
                 <SelectField
-                    label="Counted in"
+                    label="In"
                     value={sizeKind}
                     options={SIZES}
                     onChange={({ target }) => {
@@ -127,7 +127,7 @@ export function TestFields({
                     }
                 />
                 <SelectField
-                    label="Counted in"
+                    label="In"
                     value={costKind}
                     options={COMMISSIONS}
                     onChange={({ target }) =>

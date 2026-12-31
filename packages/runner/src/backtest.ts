@@ -10,7 +10,6 @@ import {
     type Instrument as Asset,
     backtestInPieces,
     clockIn,
-    INSTRUMENT,
     type InputValue,
     type Result,
     SETTINGS,
@@ -104,15 +103,21 @@ export class Backtest extends Store {
     #reader: BarReader
     #assets = new Map<string, Asset>()
     #tested: TestedAnalytics | null = null
+    #first = Promise.withResolvers<TestedAnalytics>()
     #run = new AbortController()
-    #range = ''
+    #range: string
 
     constructor(client: TradersPostClient, plan: Plan) {
         super()
         this.#client = client
         this.#reader = new BarReader(client)
         this.plan = plan
-        this.results = new Results({ analytics: this.#answers() })
+        const { from, to } = plan
+        this.#range = `${from} ${to}`
+        this.results = new Results(
+            { analytics: this.#answers() },
+            { range: { from, to } },
+        )
         this.run()
     }
 
@@ -199,6 +204,7 @@ export class Backtest extends Store {
                 assetClass: ticker.assetClass as AssetClass,
                 timezone,
             })
+            this.#first.resolve(this.#tested)
             this.#show(plan)
             this.#set({ state: 'ready', progress: 1 })
         } catch (error) {
@@ -233,17 +239,18 @@ export class Backtest extends Store {
         this.results.choose({ range: { from, to } })
     }
 
-    /** What is asked before the first result is answered with nothing. */
+    /** What is asked before the first result waits for it. */
     #answers(): ResultSource['analytics'] {
-        const now = () => this.#tested ?? NOTHING
+        const now = async () => this.#tested ?? this.#first.promise
 
         return {
-            getSummary: asked => now().getSummary(asked),
-            getCumulativePnl: asked => now().getCumulativePnl(asked),
-            getCalendar: asked => now().getCalendar(asked),
-            getBreakdown: asked => now().getBreakdown(asked),
-            listTrades: asked => now().listTrades(asked),
-            getTrade: asked => now().getTrade(asked),
+            getSummary: async asked => (await now()).getSummary(asked),
+            getCumulativePnl: async asked =>
+                (await now()).getCumulativePnl(asked),
+            getCalendar: async asked => (await now()).getCalendar(asked),
+            getBreakdown: async asked => (await now()).getBreakdown(asked),
+            listTrades: async asked => (await now()).listTrades(asked),
+            getTrade: async asked => (await now()).getTrade(asked),
         }
     }
 
@@ -276,8 +283,3 @@ export class Backtest extends Store {
 
 const nextDay = (day: string): string =>
     new Date(Date.parse(day) + DAY).toISOString().slice(0, 10)
-
-const NOTHING = new TestedAnalytics(
-    { strategy: '', instrument: { symbol: '', ...INSTRUMENT }, trades: [] },
-    { assetClass: 'us_equity', timezone: 'UTC' },
-)

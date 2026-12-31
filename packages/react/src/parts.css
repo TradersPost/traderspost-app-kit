@@ -1990,8 +1990,13 @@ button.tp-bars-name:hover {
 }
 .tp-test-pair {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    /* One below the other where a date would not fit. */
+    grid-template-columns: repeat(auto-fit, minmax(min(128px, 100%), 1fr));
     gap: 12px;
+}
+.tp-test-pair > * {
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
 }
 .tp-test-notes {
     display: grid;
