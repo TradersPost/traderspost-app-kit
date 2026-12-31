@@ -6,6 +6,7 @@ import type {
     EntryOrder,
     ExitOrder,
     Fill,
+    Group,
     Instrument,
     Level,
     OrderSide,
@@ -24,6 +25,8 @@ import type {
 interface Lot {
     id: string
     quantity: number
+    /** What the entry bought. */
+    bought: number
     price: number
     time: number
     index: number
@@ -45,13 +48,13 @@ interface Waiting extends Base {
     quantity: number
     limit: number | undefined
     stop: number | undefined
-    group: PlainOrder['group']
+    group: Group | undefined
 }
 
 interface Leaving extends Base {
     kind: 'exit' | 'close'
     entry: string | undefined
-    quantity: number | undefined
+    quantity: ExitOrder['quantity']
     takeProfit: Level | undefined
     stopLoss: Level | undefined
     trail: Trail | undefined
@@ -176,6 +179,7 @@ export class Simulator implements Orders {
             size = this.#settings.size,
             limit,
             stop,
+            group,
             ...exit
         }: EntryOrder = {},
     ): void {
@@ -190,13 +194,25 @@ export class Simulator implements Orders {
 
             return
         }
+        if (
+            this.#settings.shortOfMoney === 'margin call' &&
+            this.#affordable(
+                quantity,
+                this.position.side === side ? 0 : 1,
+                limit ?? stop ?? this.#price,
+            ) < quantity
+        ) {
+            this.#refuse(id, 'not enough money')
+
+            return
+        }
         this.#add({
             id,
             kind: 'entry',
             side: sideOf(side),
             quantity,
             ...this.#pricesOf({ limit, stop }),
-            group: undefined,
+            group,
         })
         if (
             exit.takeProfit !== undefined ||
@@ -235,7 +251,7 @@ export class Simulator implements Orders {
         })
     }
 
-    close({ id = 'close', entry, quantity }: CloseOrder = {}): void {
+    close({ id = 'close', entry, quantity, now }: CloseOrder = {}): void {
         if (this.#lotsOf(entry).length === 0) {
             return
         }
@@ -250,6 +266,10 @@ export class Simulator implements Orders {
             best: undefined,
             isBound: true,
         })
+        const order = this.#orders.at(-1)
+        if (now === true && order !== undefined) {
+            this.#fill(order, { price: this.#price, does: 'market' })
+        }
     }
 
     send({ id, side, quantity: asked, limit, stop, group }: PlainOrder): void {
@@ -321,6 +341,27 @@ export class Simulator implements Orders {
             }
         }
         this.#moveTo(to)
+        this.#callMargin()
+    }
+
+    /** Closes a part of the position when the account no longer has the margin for it: four times what is missing. */
+    #callMargin(): void {
+        const { margin, shortOfMoney } = this.#settings
+        const there = this.#quantityOf(this.#lots)
+        if (shortOfMoney !== 'margin call' || margin === 0 || there === 0) {
+            return
+        }
+        const { pointValue, quantityStep } = this.#instrument
+        const each = this.#price * pointValue
+        const missing = there * each * margin - this.#equityAt(this.#price)
+        const cover = downToStep(missing / margin / each, quantityStep)
+        if (cover > 0) {
+            this.close({
+                id: 'margin call',
+                quantity: Math.min(there, 4 * cover),
+                now: true,
+            })
+        }
     }
 
     /** What the price meets first. Of two at the same price, a market order comes before one that waits, then the older one. */
@@ -455,7 +496,7 @@ export class Simulator implements Orders {
         let opening = 0
         if (isLeaving(order)) {
             const there = this.#quantityOf(this.#lotsOf(order.entry))
-            closing = Math.min(order.quantity ?? there, there)
+            closing = this.#leavingOf(order, there)
         } else if (order.kind === 'entry') {
             closing = opposite
             opening = order.quantity
@@ -469,7 +510,10 @@ export class Simulator implements Orders {
             closing = Math.min(opposite, order.quantity)
             opening = clean(order.quantity - closing)
         }
-        const affordable = this.#affordable(opening, closing, price)
+        const affordable =
+            this.#settings.shortOfMoney === 'smaller'
+                ? this.#affordable(opening, closing, price)
+                : opening
         if (affordable < opening) {
             this.#refuse(order.id, 'not enough money')
             opening = affordable
@@ -499,6 +543,7 @@ export class Simulator implements Orders {
                 this.#lots.push({
                     id: order.id,
                     quantity: opening,
+                    bought: opening,
                     price,
                     time: this.#time,
                     index: this.#index,
@@ -520,17 +565,44 @@ export class Simulator implements Orders {
         this.#moveTo(this.#price)
     }
 
-    #tellGroup(
-        { name, then }: NonNullable<PlainOrder['group']>,
-        filled: number,
-    ): void {
+    /** How much an exit gets out of. What older exits of a part are for is theirs. */
+    #leavingOf(order: Leaving, there: number): number {
+        const partOf = ({ quantity, entry }: Leaving): number | undefined =>
+            typeof quantity === 'object'
+                ? downToStep(
+                      (sum(this.#lotsOf(entry).map(({ bought }) => bought)) *
+                          quantity.percent) /
+                          100,
+                      this.#instrument.quantityStep,
+                  )
+                : quantity
+        const others =
+            order.kind === 'close'
+                ? 0
+                : sum(
+                      this.#orders.map(one =>
+                          one.kind === 'exit' &&
+                          one.entry === order.entry &&
+                          one.turn < order.turn
+                              ? (partOf(one) ?? 0)
+                              : 0,
+                      ),
+                  )
+
+        return Math.max(
+            0,
+            Math.min(partOf(order) ?? there, clean(there - others)),
+        )
+    }
+
+    #tellGroup({ name, onFill }: Group, filled: number): void {
         this.#orders = this.#orders.flatMap(order => {
             if (isLeaving(order) || order.group?.name !== name) {
                 return [order]
             }
             const quantity = clean(order.quantity - filled)
 
-            return then === 'cancel' || quantity <= 0
+            return onFill === 'cancel' || quantity <= 0
                 ? []
                 : [{ ...order, quantity }]
         })

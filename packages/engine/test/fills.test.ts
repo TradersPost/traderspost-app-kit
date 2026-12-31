@@ -403,12 +403,12 @@ describe('money', () => {
 })
 
 describe('plain orders', () => {
-    const inGroup = (then: 'cancel' | 'reduce') =>
+    const inGroup = (onFill: 'cancel' | 'reduce') =>
         run(
             {
                 0: ({ orders }) => orders.enter('long'),
                 1: ({ orders }) => {
-                    const group = { name: 'out', then }
+                    const group = { name: 'out', onFill }
                     orders.send({
                         id: 'profit',
                         side: 'sell',

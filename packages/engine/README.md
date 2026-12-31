@@ -83,7 +83,7 @@ What a strategy has at hand:
 | `past(count)`                      | An older bar. There is no way to see a later one                                                                                        |
 | `plot(name, value)`                | A line for the chart, in `result.plots`                                                                                                 |
 
-`position`, `equity` and `index` change with every bar. Take the desk as a whole for them, `start(desk)`, and read `desk.position` when a bar has closed.
+`position`, `equity`, `index`, `trades`, `open` and `waiting` change with every bar. Take the desk as a whole for them, `start(desk)`, and read `desk.position` when a bar has closed.
 
 An exit is a price, or `{ points }` or `{ percent }` from the price the entry got.
 
@@ -96,6 +96,9 @@ A bar does not tell how the price moved inside of it, so every backtest has to g
 - A limit order fills when the price touches it, at its price or a better one. In a real market, others may have been in front.
 - A market or a stop order gets `slippage` steps less than it met. After a gap, a stop fills at the open.
 - An entry is made smaller when the account cannot pay for it, with `margin` as the part it has to have. `result.refusals` says so.
+  With `shortOfMoney: 'margin call'` it is refused instead, and when the money runs out later, four times what is missing is closed.
+- An exit of a part, as `quantity: 5` or `{ percent: 50 }` of what the entry bought, keeps that part for itself. The exits given after it get out of the rest.
+- `orders.close({ now: true })` fills at the close of the same bar.
 - A run ends when nothing is left.
 
 `orders.enter` and the others say nothing back, as nothing has happened yet when they are called. Look at `position` at the next bar.
