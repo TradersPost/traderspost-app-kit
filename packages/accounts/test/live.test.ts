@@ -41,16 +41,16 @@ const on = {
     missed: vi.fn(),
     link: vi.fn(),
 }
-const say = (event: Record<string, unknown>) =>
+const say = (event: Record<string, unknown>, account = 'one') =>
     sdk.say({
         endpoint: 'trading',
-        connectionAccountId: 'one',
+        context: { connectionAccountId: account },
         ...event,
     } as unknown as StreamEvent)
 const snapshot = (parts: Record<string, unknown>) =>
     say({
         type: 'snapshot',
-        stream: 'orders',
+        channel: 'orders',
         seq: 5,
         part: 1,
         parts: 1,
@@ -71,18 +71,18 @@ beforeEach(async () => {
 })
 
 test('a snapshot in parts is told when it is whole', () => {
-    snapshot({ parts: 2, data: ['a'] })
+    snapshot({ parts: 2, data: { orders: ['a'] } })
     expect(on.orders).not.toHaveBeenCalled()
-    snapshot({ part: 2, parts: 2, data: ['b'] })
+    snapshot({ part: 2, parts: 2, data: { orders: ['b'] } })
 
     expect(on.orders).toHaveBeenCalledWith(['a', 'b'])
 })
 
 test('a number that was skipped is a change that was missed', () => {
-    snapshot({ data: [] })
-    say({ type: 'order', seq: 6, order: 'six' })
+    snapshot({ data: { orders: [] } })
+    say({ type: 'order', seq: 6, data: { order: 'six' } })
     expect(on.missed).not.toHaveBeenCalled()
-    say({ type: 'order', seq: 8, order: 'eight' })
+    say({ type: 'order', seq: 8, data: { order: 'eight' } })
 
     expect(on.order).toHaveBeenCalledTimes(2)
     expect(on.missed).toHaveBeenCalledTimes(1)
@@ -90,22 +90,22 @@ test('a number that was skipped is a change that was missed', () => {
 })
 
 test('orders and positions are numbered on their own', () => {
-    snapshot({ data: [] })
-    snapshot({ stream: 'positions', seq: 40, data: [] })
-    say({ type: 'order', seq: 6, order: {} })
-    say({ type: 'position', seq: 41, position: {} })
+    snapshot({ data: { orders: [] } })
+    snapshot({ channel: 'positions', seq: 40, data: { positions: [] } })
+    say({ type: 'order', seq: 6, data: { order: {} } })
+    say({ type: 'position', seq: 41, data: { position: {} } })
 
     expect(on.missed).not.toHaveBeenCalled()
 })
 
 test('what is of another account is not told', () => {
-    say({ type: 'order', seq: 1, order: {}, connectionAccountId: 'two' })
+    say({ type: 'order', seq: 1, data: { order: {} } }, 'two')
 
     expect(on.order).not.toHaveBeenCalled()
 })
 
 test('a connection that is lost and back starts to count anew', () => {
-    snapshot({ data: [] })
+    snapshot({ data: { orders: [] } })
     say({ type: 'stream.reconnecting' })
     expect(on.link).toHaveBeenLastCalledWith('lost')
     say({
@@ -113,7 +113,7 @@ test('a connection that is lost and back starts to count anew', () => {
         accounts: [{ connectionAccountId: 'one', state: 'active' }],
     })
     expect(on.link).toHaveBeenLastCalledWith('live')
-    say({ type: 'order', seq: 90, order: {} })
+    say({ type: 'order', seq: 90, data: { order: {} } })
 
     expect(on.missed).not.toHaveBeenCalled()
 })
@@ -131,7 +131,7 @@ test('accounts that are asked for together share one subscription', async () => 
         channels: ['orders', 'positions'],
         accounts: ['one', 'two'],
     })
-    say({ type: 'order', seq: 1, order: 'of two', connectionAccountId: 'two' })
+    say({ type: 'order', seq: 1, data: { order: 'of two' } }, 'two')
     expect(on.order).not.toHaveBeenCalled()
     expect(other.order).toHaveBeenCalledWith('of two')
 
@@ -176,14 +176,14 @@ test('a broker that streams no quotes leaves them to TradersPost', async () => {
             symbols: ['ESH2027'],
         }),
     )
-    const data = { symbol: 'ESH2027', last: '7469' }
+    const quote = { symbol: 'ESH2027', last: '7469' }
     sdk.say({
         endpoint: 'market',
         type: 'quote',
-        source: { source: 'traderspost' },
-        data,
+        context: { source: 'traderspost' },
+        data: { quote },
     })
-    expect(onQuote).toHaveBeenCalledWith(data)
+    expect(onQuote).toHaveBeenCalledWith(quote)
 })
 
 test('an app takes the stream back that went somewhere else, and not twice', async () => {

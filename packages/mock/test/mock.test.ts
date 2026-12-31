@@ -217,7 +217,9 @@ test('changes come over the stream, in order', async () => {
                     quantity: '1',
                 })
             } else if (event.type === 'order') {
-                seen.push(`${event.type} ${event.seq} ${event.order.status}`)
+                seen.push(
+                    `${event.type} ${event.seq} ${event.data.order.status}`,
+                )
             } else if (event.type === 'position') {
                 seen.push(`${event.type} ${event.seq}`)
                 resolve()

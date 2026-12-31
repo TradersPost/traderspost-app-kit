@@ -42,6 +42,8 @@ portfolio.onChange(() => {
 })
 ```
 
+`stream.analytics(() => results.refresh())` tells when the results of [`@traderspost/analytics`](../analytics) changed, and needs the scope `stream:events`.
+
 The token needs the scopes `read:account`, `read:trading`, `stream:market` and `stream:trading`.
 
 ## What is in it
