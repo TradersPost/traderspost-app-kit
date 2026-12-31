@@ -9,9 +9,10 @@ An npm workspace of TypeScript packages for trading apps on TradersPost. Each is
 | Folder                   | What is in it                                                                                                                           |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `packages/accounts/`     | Live positions, orders, profit and balances. Needs only the SDK                                                                         |
+| `packages/analytics/`    | The results of TradersPost Analytics. Needs `accounts`                                                                                  |
 | `packages/chart/`        | The chart and the trades on it. Needs `accounts` and Vela                                                                               |
 | `packages/orders/`       | The rules of an order form, and orders that are confirmed and sent once. Needs `accounts`                                               |
-| `packages/react/`        | The parts most apps need, for React. Needs `accounts`, and `orders` or `chart` only for the parts in `src/orders.ts` and `src/chart.ts` |
+| `packages/react/`        | The parts most apps need, for React. Needs `accounts`, and `orders`, `chart` or `analytics` only for the parts in the file of that name |
 | `packages/react-native/` | The same for apps on iPhone, Android and the Mac, with Expo. Each part in the `exports` needs only its own packages                     |
 | `packages/sign-in/`      | The sign-in of a page in the browser, and in `src/node.ts` that of a program and the gate for paper accounts. Needs only the SDK        |
 | `packages/vite/`         | A Vite plugin: the content security policy and the address of an app. Needs none of the others                                          |
@@ -60,14 +61,14 @@ A package uses the built files of another one: `npm run build` first when you ru
 ## Between the packages
 
 - A package uses only what the `index.ts` of another one exports. What is not exported there can change at any time.
-- `accounts` knows nothing of a chart, `chart` and `orders` nothing of each other or of `react`, and `sign-in`, `vite` and `mock` nothing of the others.
-  What `react` has for `orders` and `chart` is only in `@traderspost/react/orders` and `@traderspost/react/chart`, so that an app without them does not need them.
-- The rules give facts, such as `{ reason: 'small', loses: 3 }`. English is only in the `text.ts` of `accounts`, `orders` and `chart` and what those export, which an app can leave out.
+- `accounts` knows nothing of a chart, `analytics`, `chart` and `orders` nothing of each other or of `react`, and `sign-in`, `vite` and `mock` nothing of the others.
+  What `react` has for each of the three is only in `@traderspost/react/orders`, `@traderspost/react/chart` and `@traderspost/react/analytics`, so that an app without one of them does not need it.
+- The rules give facts, such as `{ reason: 'small', loses: 3 }`. English is only in the `text.ts` of `accounts`, `analytics`, `orders` and `chart` and what those export, which an app can leave out.
   The messages of errors are English too.
 - The SDK, Vela and `accounts` are peer dependencies: two copies of them in one app would not recognize each other's errors and plugins.
 - No React outside of `react` and `react-native`, and no CSS outside of `react`. What changes is a `Store`, and the app draws it as it likes. Colors and formats are options.
 - `react` has the components of a trading app. Where they are on the page is the app's. A component only draws: what it shows and what a key does is in
-  `accounts`, `orders` or `chart`, without React, so that another framework can use it.
+  `accounts`, `analytics`, `orders` or `chart`, without React, so that another framework can use it.
 - `react-native` is bundled by Metro, so its imports have no ending, and a file with `.web` in its name is the one for a browser. It is tried out in
   [traderspost-react-native-demo](https://github.com/TradersPost/traderspost-react-native-demo), on a phone and on a Mac, not by `test:packed`.
 - The styles of `react` are Tailwind with the prefix `tp:`, built into `dist/styles.css`, and `src/parts.css` with classes that start with `tp-`. All of it

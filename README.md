@@ -40,6 +40,7 @@ never break, such as sending an order twice.
 | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
 | [Chart demo](https://github.com/TradersPost/traderspost-chart-demo)               | A chart with your trades on it, an order form and option chains            |
 | [Portfolio demo](https://github.com/TradersPost/traderspost-portfolio-demo)       | All accounts on one page. It only looks, and cannot trade                  |
+| [Analytics demo](https://github.com/TradersPost/traderspost-analytics-demo)       | How you trade: results, a calendar and every trade. It cannot trade        |
 | [Scalping demo](https://github.com/TradersPost/traderspost-scalping-demo)         | Large buttons that trade at one tap                                        |
 | [Copier demo](https://github.com/TradersPost/traderspost-copier-demo)             | The same trades in several accounts of your own                            |
 | [React Native demo](https://github.com/TradersPost/traderspost-react-native-demo) | The chart demo and the portfolio as an app for iPhone, Android and the Mac |
@@ -61,6 +62,7 @@ Build and test against `@traderspost/mock`, never against a live account.
 | ---------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | [`@traderspost/accounts`](packages/accounts)         | Keeps the positions, orders, profit and balances of one or all accounts, live           |
 | [`@traderspost/chart`](packages/chart)               | A live chart that shows them, with orders that can be dragged                           |
+| [`@traderspost/analytics`](packages/analytics)       | How somebody traded: metrics, the line of the profit, a calendar and every trade        |
 | [`@traderspost/orders`](packages/orders)             | The rules of an order form, orders that are sent once, one-tap trading, a copier        |
 | [`@traderspost/react`](packages/react)               | The components for React: order form, option chain, tables, dialogs, sign-in page       |
 | [`@traderspost/react-native`](packages/react-native) | The components for apps on iPhone, Android and the Mac: menu, sheets, order form, chart |
@@ -88,6 +90,7 @@ and `react-native` need React, and only `vite` needs Vite.
 - **Positions and accounts:** `PositionsTable`, `OpenOrdersTable`, `PastOrdersTable`, `Table`, `BalanceStrip`, `Totals`, `PositionCard`, `AccountMenu`, `AccountLine`, `AccountName`, `AccountNames`
 - **Market:** `ChartStage`, `ChartToolbar`, `IndicatorDialog`, `CompareDialog`, `ReplayBar`, `ShortcutDialog`, `ChartGridView`, `GridSwitch`, `SymbolDialog`, `SymbolPicker`, `ChainDialog`, `WatchlistPanel`
 - **Alerts and sounds:** `AlertDialog`, `SignalToasts`, `SignalSettings`
+- **Results:** `ResultFilters`, `ResultTotals`, `QualityNote`, `PnlCurve`, `PnlCalendar`, `BreakdownBars`, `HourBars`, `MetricList`, `ResultsTable`, `ResultDialog`
 - **The page:** `SignInPage`, `WaitingPage`, `TopBar`, `StatusLight`, `BrokerArc`, `Logo`, `BrokerLogo`, `Theme`, `ThemeSwitch`, `SettingsButton`
 - **For iPhone, Android and the Mac:** [`@traderspost/react-native`](packages/react-native/README.md#the-components) has the same parts for phones
 - **Buttons, fields and dialogs:** `Button`, `CloseButton`, `InfoButton`, `NumberField`, `SelectField`, `Check`, `Segments`, `SideChoice`, `Dialog`, `OrderHead`, `SideBadge`, `Figures`, `Details`, `Profit`, `Status`, `Pending`

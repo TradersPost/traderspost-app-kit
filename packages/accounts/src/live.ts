@@ -1,7 +1,9 @@
 // The live stream of the SDK, shared by everything on the page: bars and quotes, and the orders and positions of the account that is shown.
 // The SDK connects, connects again after a drop and subscribes again by itself. What is added here is who gets which message.
 import {
+    type AppEventsSubscriptionRequest,
     AuthenticationError,
+    appEvents,
     type BarSessionChoice,
     type BarTimeframe,
     type Order,
@@ -33,10 +35,10 @@ export type LiveSource = Pick<
 >
 
 interface Wanted {
-    request: SubscriptionRequest
+    request: SubscriptionRequest | AppEventsSubscriptionRequest
     /** The account the messages are of, or undefined for TradersPost's own data. */
     account: string | undefined
-    endpoint: 'market' | 'trading'
+    endpoint: 'market' | 'trading' | 'events'
     link: Link
     /** The subscription it is in. One for orders is shared by the accounts that were asked for together. */
     handle: StreamSubscription | null
@@ -113,13 +115,16 @@ export class LiveStream {
             },
             onLink,
             take: event => {
+                if (event.type !== 'bar') {
+                    return
+                }
+                const { bar } = event.data
                 if (
-                    event.type === 'bar' &&
-                    event.data.symbol === symbol &&
-                    event.data.timeframe === timeframe &&
-                    ['continuous', session].includes(event.data.session)
+                    bar.symbol === symbol &&
+                    bar.timeframe === timeframe &&
+                    ['continuous', session].includes(bar.session)
                 ) {
-                    onBar(event.data)
+                    onBar(bar)
                 }
             },
         })
@@ -166,9 +171,9 @@ export class LiveStream {
             take: event => {
                 if (
                     event.type === 'quote' &&
-                    symbols.includes(event.data.symbol)
+                    symbols.includes(event.data.quote.symbol)
                 ) {
-                    onQuote(event.data)
+                    onQuote(event.data.quote)
                 }
             },
         })
@@ -190,13 +195,17 @@ export class LiveStream {
         const seqs = new Map<string, number>()
         let parts: (Order | Position)[] = []
         const snapshot = (event: SnapshotMessage) => {
-            parts =
-                event.part === 1 ? [...event.data] : [...parts, ...event.data]
+            const { orders = [], positions = [] } = event.data
+            parts = [
+                ...(event.part === 1 ? [] : parts),
+                ...orders,
+                ...positions,
+            ]
             if (event.part !== event.parts) {
                 return
             }
-            seqs.set(event.stream, event.seq)
-            if (event.stream === 'orders') {
+            seqs.set(event.channel, event.seq)
+            if (event.channel === 'orders') {
                 on.orders(parts as Order[])
             } else {
                 on.positions(parts as Position[])
@@ -206,9 +215,9 @@ export class LiveStream {
             }
         }
         /** A number that was skipped is a change that was missed. */
-        const inOrder = (stream: string, seq = 0) => {
-            const last = seqs.get(stream)
-            seqs.set(stream, seq)
+        const inOrder = (channel: string, seq = 0) => {
+            const last = seqs.get(channel)
+            seqs.set(channel, seq)
             if (last !== undefined && seq > last + 1) {
                 this.#stream?.resync(wanted.handle ?? undefined, account)
                 on.missed()
@@ -231,15 +240,39 @@ export class LiveStream {
                     snapshot(event)
                 } else if (event.type === 'order') {
                     inOrder('orders', event.seq)
-                    on.order(event.order)
+                    on.order(event.data.order)
                 } else if (event.type === 'position') {
                     inOrder('positions', event.seq)
-                    on.position(event.position)
+                    on.position(event.data.position)
                 }
             },
         }
 
         return this.#want(wanted)
+    }
+
+    /** Is told each time the results of Analytics changed, so that they can be read again. `onLink` says whether it hears of them. The sign-in needs the scope `stream:events`. Gives how to stop. */
+    analytics(onChange: () => void, onLink?: (link: Link) => void): () => void {
+        let wasLost = false
+
+        return this.#want({
+            endpoint: 'events',
+            account: undefined,
+            request: appEvents(['analytics']),
+            onLink: link => {
+                onLink?.(link)
+                // What happened meanwhile is not told again.
+                if (link === 'live') {
+                    if (wasLost) {
+                        onChange()
+                    }
+                    wasLost = false
+                } else if (link !== 'connecting') {
+                    wasLost = true
+                }
+            },
+            take: onChange,
+        })
     }
 
     #want(asked: Omit<Wanted, 'link' | 'handle' | 'isAlone'>): () => void {
@@ -406,21 +439,22 @@ export class LiveStream {
                     }
                 }
                 break
-            case 'account.status':
+            case 'status': {
                 // How the broker's own stream stands, which can take a moment to open.
+                const { state } = event.data.status
                 for (const wanted of all) {
                     if (
-                        wanted.account === event.connectionAccountId &&
-                        (event.channel === undefined ||
-                            wanted.request.channels.some(
-                                channel => channel === event.channel,
-                            ))
+                        wanted.account !== undefined &&
+                        wanted.account === event.context.connectionAccountId &&
+                        wanted.request.channels.some(
+                            channel => channel === event.channel,
+                        )
                     ) {
                         this.#tell(
                             wanted,
-                            event.state === 'open'
+                            state === 'open'
                                 ? 'live'
-                                : event.state === 'closed' &&
+                                : state === 'closed' &&
                                     wanted.endpoint === 'trading'
                                   ? 'refused'
                                   : 'connecting',
@@ -428,6 +462,7 @@ export class LiveStream {
                     }
                 }
                 break
+            }
             case 'error': {
                 // Nor does this say it: subscriptions are answered in turn, so it is the first one without an answer.
                 const refused = all.find(
@@ -447,17 +482,22 @@ export class LiveStream {
             case 'bar':
             case 'quote':
                 for (const wanted of all) {
-                    if (wanted.account === event.source.connectionAccountId) {
+                    if (wanted.account === event.context.connectionAccountId) {
                         this.#tell(wanted, 'live')
                         wanted.take(event)
                     }
+                }
+                break
+            case 'app.event':
+                for (const wanted of all) {
+                    wanted.take(event)
                 }
                 break
             case 'snapshot':
             case 'order':
             case 'position':
                 for (const wanted of all) {
-                    if (wanted.account === event.connectionAccountId) {
+                    if (wanted.account === event.context.connectionAccountId) {
                         wanted.take(event)
                     }
                 }

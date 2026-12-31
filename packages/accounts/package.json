@@ -1,6 +1,6 @@
 {
     "name": "@traderspost/accounts",
-    "version": "0.10.0",
+    "version": "0.11.0",
     "description": "Live positions, orders, profit and balances of TradersPost accounts",
     "keywords": [
         "traderspost",
@@ -41,9 +41,9 @@
         "access": "public"
     },
     "peerDependencies": {
-        "@traderspost/sdk": "^0.6.0"
+        "@traderspost/sdk": "^0.7.0"
     },
     "devDependencies": {
-        "@traderspost/sdk": "0.6.0"
+        "@traderspost/sdk": "0.7.0"
     }
 }

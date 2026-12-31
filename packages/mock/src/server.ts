@@ -6,6 +6,7 @@ import {
     type ServerResponse,
 } from 'node:http'
 import type { AddressInfo } from 'node:net'
+import { MockAnalytics, WrongFilter } from './analytics.ts'
 import { MockBroker, type MockOrder, Refused, type Start } from './broker.ts'
 import {
     ALPACA,
@@ -29,7 +30,7 @@ import {
 } from './market.ts'
 import { MockOAuth, TOKEN } from './oauth.ts'
 import { strategiesOf } from './strategies.ts'
-import { MockStreams, type StreamedAccount } from './stream.ts'
+import { CUSTOMER, MockStreams, type StreamedAccount } from './stream.ts'
 
 const HOST = '127.0.0.1'
 
@@ -93,6 +94,8 @@ export interface Mock {
     accounts: StreamedAccount[]
     /** The first account at a broker. */
     at: (broker: string) => StreamedAccount
+    /** One more result in Analytics, of a trade that closed just now in the first account at a broker. The stream tells of it. */
+    addResult: (broker: string) => void
     close: () => Promise<void>
 }
 
@@ -186,7 +189,12 @@ export async function startMock({
         }
         const { pathname, searchParams } = new URL(request.url ?? '/', url)
         const text = await bodyOf(request)
-        if (pathname.startsWith('/.well-known/oauth-authorization-server')) {
+        if (pathname === '/favicon.ico') {
+            // A browser asks for it at the sign-in, without a token.
+            response.writeHead(204).end()
+        } else if (
+            pathname.startsWith('/.well-known/oauth-authorization-server')
+        ) {
             json(200, oauth.metadata)
         } else if (pathname === '/oauth/register') {
             json(201, { client_id: 'mock-client', ...JSON.parse(text) })
@@ -253,6 +261,10 @@ export async function startMock({
         token: TOKEN,
         accounts,
         at,
+        addResult: broker => {
+            api.analytics.add(at(broker))
+            streams.analyticsChanged()
+        },
         close: () => close(server, streams),
     }
 }
@@ -276,6 +288,9 @@ async function bodyOf(request: IncomingMessage): Promise<string> {
 function problemOf(error: unknown): Problem {
     if (error instanceof Problem) {
         return error
+    }
+    if (error instanceof WrongFilter) {
+        return new Problem(422, 'validation_failed', error.message, error.field)
     }
     if (error instanceof Refused) {
         return new Problem(422, 'order_rejected', error.message, error.field)
@@ -326,7 +341,11 @@ const FILTERS: Record<string, string> = {
 }
 
 /** One of them when an id is asked for, or else those that fit the filters. A filter by what the items do not have is left out. */
-function read(items: { id: string }[], id: string, query: URLSearchParams) {
+function read(
+    items: readonly { id: string }[],
+    id: string,
+    query: URLSearchParams,
+) {
     if (id !== '') {
         return only(items.find(one => one.id === id))
     }
@@ -345,7 +364,26 @@ function read(items: { id: string }[], id: string, query: URLSearchParams) {
     return page(items.filter(fits))
 }
 
+/** The scope to read each of them. All others are `read:trading`, also the list of the accounts. */
+const READ_SCOPES: Record<string, string> = {
+    account: 'read:account',
+    brokers: 'read:account',
+    analytics: 'read:analytics',
+}
+
+function mustRead(group: string | undefined, scopes: string[]): void {
+    const scope = READ_SCOPES[group ?? ''] ?? 'read:trading'
+    if (!scopes.includes(scope)) {
+        throw new Problem(
+            403,
+            'insufficient_scope',
+            `This credential needs the ${scope} scope for this request.`,
+        )
+    }
+}
+
 class Api {
+    readonly analytics: MockAnalytics
     #accounts: StreamedAccount[]
     #streams: MockStreams
     #url: string
@@ -362,11 +400,16 @@ class Api {
         this.#streams = streams
         this.#url = url
         this.#automation = strategiesOf(accounts, BROKERS, url)
+        const [strategy] = this.#automation.strategies
+        this.analytics = new MockAnalytics(accounts, strategy, url)
     }
 
     call(call: Call): unknown {
         const [group, id = '', ...rest] = call.path
         const { query } = call
+        if (call.method === 'GET') {
+            mustRead(group, call.scopes)
+        }
         if (group === 'connection-accounts' && rest.length > 0) {
             return this.#inAccount(this.#account(id), rest, call)
         }
@@ -375,6 +418,9 @@ class Api {
         }
         if (call.method !== 'GET') {
             throw notInMock(call)
+        }
+        if (group === 'analytics') {
+            return this.#results(id, rest, call)
         }
         const { strategies, webhook, subscriptions, signals, trades } =
             this.#automation
@@ -417,6 +463,26 @@ class Api {
         }
     }
 
+    #results(what: string, [id]: string[], call: Call): unknown {
+        const { query } = call
+        switch (what) {
+            case 'summary':
+                return this.analytics.summary(query)
+            case 'cumulative-pnl':
+                return this.analytics.cumulative(query)
+            case 'calendar':
+                return this.analytics.calendar(query)
+            case 'breakdown':
+                return this.analytics.breakdown(query)
+            case 'trades':
+                return id === undefined
+                    ? this.analytics.trades(query)
+                    : only(this.analytics.trade(id))
+            default:
+                throw notInMock(call)
+        }
+    }
+
     #account(id: string): StreamedAccount {
         return only(this.#accounts.find(one => one.id === id))
     }
@@ -433,6 +499,7 @@ class Api {
             endpoints: {
                 market: endpoint('market'),
                 trading: endpoint('trading'),
+                events: endpoint('events'),
             },
             accounts: this.#accounts.map(({ id, mode, slug, name }) => ({
                 connection_account_id: id,
@@ -443,7 +510,7 @@ class Api {
                 channels: channelsOf(slug),
             })),
             limits: {
-                max_connections: 2,
+                max_connections: 3,
                 max_subscriptions: 25,
                 max_symbols: 100,
                 max_message_bytes: 16_384,
@@ -815,7 +882,7 @@ const brokerOf = ({ id, slug, name, orderTypes }: MockBrokerInfo) => ({
 
 /** The customer. */
 const ACCOUNT = {
-    id: '00000000-0000-4000-b000-000000000001',
+    id: CUSTOMER,
     name: 'Mock account',
     status: 'paid',
     timezone: 'America/New_York',

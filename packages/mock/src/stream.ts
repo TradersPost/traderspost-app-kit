@@ -9,6 +9,8 @@ import { barNow, listingOf, quoteOf } from './market.ts'
 
 const PROTOCOL = 'traderspost.v1'
 const HOUR = 3_600_000
+/** The id of the TradersPost account. */
+export const CUSTOMER = '00000000-0000-4000-b000-000000000001'
 
 interface Subscription {
     id: string
@@ -92,10 +94,11 @@ export class MockStreams {
         const stream = change.type === 'order' ? 'orders' : 'positions'
         const seq = this.#seqOf(account.id, stream) + 1
         this.#seqs.set(`${account.id} ${stream}`, seq)
+        const event = change.type === 'order' ? change.event : null
         const data =
             change.type === 'order'
-                ? { event: change.event, data: change.order }
-                : { data: { ...change.position, closed: change.closed } }
+                ? { order: change.order, fill: fillOf(change) }
+                : { position: { ...change.position, closed: change.closed } }
         for (const client of this.#clients) {
             for (const one of client.subscriptions.values()) {
                 if (
@@ -104,12 +107,26 @@ export class MockStreams {
                 ) {
                     say(client, {
                         type: change.type,
-                        stream,
+                        ...eventOf(one.id, stream, contextOf(account), event),
                         seq,
-                        subscriptions: [one.id],
-                        connection_account_id: account.id,
-                        mode: account.mode,
-                        ...data,
+                        data,
+                    })
+                }
+            }
+        }
+    }
+
+    /** Tells that the results of Analytics are not what they were. It does not say what changed. */
+    analyticsChanged(): void {
+        for (const client of this.#clients) {
+            for (const { id, channels } of client.subscriptions.values()) {
+                if (channels.includes('analytics')) {
+                    const context = { account_id: CUSTOMER }
+                    say(client, {
+                        type: 'analytics',
+                        ...eventOf(id, 'analytics', context, 'updated'),
+                        event_id: randomUUID(),
+                        data: { analytics: { id: CUSTOMER } },
                     })
                 }
             }
@@ -227,15 +244,12 @@ export class MockStreams {
                 ) {
                     say(client, {
                         type: 'snapshot',
-                        stream,
+                        ...eventOf(id, stream, contextOf(account)),
                         reason,
-                        subscription_id: id,
-                        connection_account_id: account.id,
-                        mode: account.mode,
                         seq: this.#seqOf(account.id, stream),
                         part: 1,
                         parts: 1,
-                        data: account.broker[stream](),
+                        data: { [stream]: account.broker[stream]() },
                     })
                 }
             }
@@ -256,14 +270,9 @@ export class MockStreams {
     #market(client: Client, subscription: Subscription): void {
         const { id, channels, accounts, sources, symbols, timeframe } =
             subscription
-        const [account] = accounts
-        const envelope = {
-            subscriptions: [id],
-            source:
-                account === undefined
-                    ? { source: sources[0] }
-                    : { connection_account_id: account },
-        }
+        const account = this.#accounts.find(one => one.id === accounts[0])
+        const context =
+            account === undefined ? { source: sources[0] } : contextOf(account)
         for (const symbol of symbols) {
             const listing = listingOf(symbol)
             if (listing === undefined) {
@@ -272,8 +281,8 @@ export class MockStreams {
             if (channels.includes('quotes')) {
                 say(client, {
                     type: 'quote',
-                    ...envelope,
-                    data: quoteOf(symbol),
+                    ...eventOf(id, 'quotes', context),
+                    data: { quote: quoteOf(symbol) },
                 })
             }
             const bar = channels.includes('bars')
@@ -286,13 +295,48 @@ export class MockStreams {
                         : 'continuous'
                 say(client, {
                     type: 'bar',
-                    ...envelope,
-                    data: { symbol, timeframe, session, closed: false, ...bar },
+                    ...eventOf(id, 'bars', context),
+                    data: {
+                        bar: {
+                            symbol,
+                            timeframe,
+                            session,
+                            closed: false,
+                            ...bar,
+                        },
+                    },
                 })
             }
         }
     }
 }
+
+/** What filled, or null when the change was something else. Here an order fills at once. */
+const fillOf = ({ event, order }: Extract<Change, { type: 'order' }>) =>
+    event === 'filled'
+        ? { quantity: order.filled_quantity, price: order.average_fill_price }
+        : null
+
+const contextOf = ({ id, mode, slug }: StreamedAccount) => ({
+    connection_account_id: id,
+    mode,
+    broker_slug: slug,
+    platform_broker_slug: slug,
+})
+
+/** What every message about something that happened has. */
+const eventOf = (
+    subscription: string,
+    channel: string,
+    context: Message,
+    event: string | null = null,
+) => ({
+    subscriptions: [subscription],
+    context,
+    channel,
+    event,
+    occurred_at: new Date().toISOString(),
+})
 
 function say({ socket }: Client, message: Message): void {
     socket.send(JSON.stringify({ ts: new Date().toISOString(), ...message }))

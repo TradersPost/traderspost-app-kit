@@ -149,7 +149,7 @@ export function strategiesOf(
     }
     if (account === undefined) {
         return {
-            strategies: [strategy],
+            strategies: [strategy] as const,
             webhook,
             subscriptions: [],
             signals: [],
@@ -158,7 +158,7 @@ export function strategiesOf(
     }
 
     return {
-        strategies: [strategy],
+        strategies: [strategy] as const,
         webhook,
         subscriptions: [
             {

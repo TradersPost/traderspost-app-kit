@@ -1,6 +1,6 @@
 {
     "name": "@traderspost/react",
-    "version": "0.7.0",
+    "version": "0.8.0",
     "description": "React parts for apps on TradersPost: the sign-in page, the account menu, the symbol search, dialogs, totals and a hook for live data",
     "keywords": [
         "traderspost",
@@ -31,6 +31,10 @@
             "types": "./dist/chart.d.ts",
             "default": "./dist/chart.js"
         },
+        "./analytics": {
+            "types": "./dist/analytics.d.ts",
+            "default": "./dist/analytics.js"
+        },
         "./styles.css": "./dist/styles.css",
         "./theme.css": "./theme.css",
         "./package.json": "./package.json"
@@ -51,14 +55,18 @@
         "access": "public"
     },
     "peerDependencies": {
-        "@traderspost/accounts": "^0.10.0",
-        "@traderspost/chart": "^0.8.0",
-        "@traderspost/orders": "^0.6.3",
-        "@traderspost/sdk": "^0.6.0",
+        "@traderspost/accounts": "^0.11.0",
+        "@traderspost/analytics": "^0.1.0",
+        "@traderspost/chart": "^0.9.0",
+        "@traderspost/orders": "^0.7.0",
+        "@traderspost/sdk": "^0.7.0",
         "react": "^19.0.0",
         "react-dom": "^19.0.0"
     },
     "peerDependenciesMeta": {
+        "@traderspost/analytics": {
+            "optional": true
+        },
         "@traderspost/chart": {
             "optional": true
         },
@@ -72,10 +80,11 @@
         "@testing-library/dom": "10.4.2",
         "@testing-library/react": "16.3.3",
         "@testing-library/user-event": "14.6.15",
-        "@traderspost/accounts": "^0.10.0",
-        "@traderspost/chart": "^0.8.0",
-        "@traderspost/orders": "^0.6.3",
-        "@traderspost/sdk": "0.6.0",
+        "@traderspost/accounts": "^0.11.0",
+        "@traderspost/analytics": "^0.1.0",
+        "@traderspost/chart": "^0.9.0",
+        "@traderspost/orders": "^0.7.0",
+        "@traderspost/sdk": "0.7.0",
         "@types/react": "19.3.4",
         "@types/react-dom": "19.3.0",
         "react": "19.3.1",

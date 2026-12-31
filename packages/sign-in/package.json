@@ -1,6 +1,6 @@
 {
     "name": "@traderspost/sign-in",
-    "version": "0.3.0",
+    "version": "0.4.0",
     "description": "Sign in to TradersPost from a page in the browser or a program, without a server or a secret",
     "keywords": [
         "traderspost",
@@ -40,10 +40,10 @@
         "access": "public"
     },
     "peerDependencies": {
-        "@traderspost/sdk": "^0.6.0"
+        "@traderspost/sdk": "^0.7.0"
     },
     "devDependencies": {
-        "@traderspost/sdk": "0.6.0",
+        "@traderspost/sdk": "0.7.0",
         "@types/node": "26.6.12"
     }
 }
