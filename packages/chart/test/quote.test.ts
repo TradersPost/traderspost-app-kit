@@ -1,5 +1,5 @@
 import type { TradersPostClient } from '@traderspost/sdk'
-import { beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { ACCOUNT } from '../../accounts/test/orders.ts'
 import { Quote } from '../src/quote.ts'
 
@@ -22,6 +22,8 @@ beforeEach(() => {
         data: [{ name: 'MNQH2027', minMove: '0.25', pointValue: '2' }],
     })
 })
+
+afterEach(() => void vi.useRealTimers())
 
 test('knows the step of a contract when the broker has no quotes', async () => {
     quote.mockRejectedValue(new Error('This broker does not support quotes.'))
@@ -67,4 +69,35 @@ test('asks the broker for the step of a symbol once', async () => {
     }
 
     expect(quote).toHaveBeenCalledTimes(2)
+})
+
+test.each([
+    ['at night', '2027-01-06T05:30:00Z', '+5.00 (+5.00%)'],
+    ['before the market opens', '2027-01-06T13:00:00Z', '+0.00 (+0.00%)'],
+])('goes by the right close for a price %s', async (_, now, change) => {
+    vi.useFakeTimers({ now: new Date(now), toFake: ['Date'] })
+    quote.mockResolvedValue({})
+    const day = { open: '100', high: '105', low: '100', volume: '1' }
+    bars.mockResolvedValue({
+        data: [
+            { ...day, time: new Date('2027-01-04T05:00:00Z'), close: '100' },
+            { ...day, time: new Date('2027-01-05T05:00:00Z'), close: '105' },
+        ],
+    })
+    const charted = new Quote(client)
+    await charted.load(ACCOUNT, FEED, {
+        symbol: 'AAPL',
+        assetClass: 'us_equity',
+        about: '',
+    })
+    charted.traded({
+        time: Date.now(),
+        open: 105,
+        high: 105,
+        low: 105,
+        close: 105,
+        volume: 1,
+    })
+
+    expect(charted.text?.change).toBe(change)
 })

@@ -8,6 +8,9 @@ import type { Order } from '@traderspost/sdk'
 import type { Draft, DraftPrice } from './draft.ts'
 import { type Colors, DEFAULT_LOOK, type Look } from './look.ts'
 
+/** Says that a line can be moved. The second character keeps an iPhone from drawing it as an emoji. */
+const MOVES = '\u2195\uFE0E '
+
 export const FONT = '12px ui-sans-serif, system-ui, sans-serif'
 /** The arrow of a fill, and how far it stays from its bar. */
 export const ARROW = { width: 10, height: 9, gap: 5 }
@@ -165,7 +168,7 @@ export function orderLines(
                 color: isProfit ? 'up' : isLoss ? 'down' : 'order',
                 exit: order.id === null || !canTrade ? null : { order },
                 handle: canEdit(field) ? { order, field } : null,
-                text: `${canEdit(field) ? '↕ ' : ''}${nameOf(kind)} @ ${priceText(price)}`,
+                text: `${canEdit(field) ? MOVES : ''}${nameOf(kind)} @ ${priceText(price)}`,
                 profit:
                     isProfit || (isLoss && kind === 'stop')
                         ? profitPill(profitAt(Number(price)), look)
@@ -196,7 +199,7 @@ export const entryLines = (
                       color: 'order',
                       exit: { draft: name },
                       handle: { draft: name, step, between: roomOf(draft) },
-                      text: `↕ New ${draft.side} ${name} @ ${priceText(price)}`,
+                      text: `${MOVES}New ${draft.side} ${name} @ ${priceText(price)}`,
                       profit: null,
                   },
               ]
@@ -240,8 +243,8 @@ export function exitLines(
             handle: { draft: name, isUp, entry: draft.entry, step },
             text:
                 price === null
-                    ? `↕ Add ${title}`
-                    : `↕ New ${title} @ ${look.priceText(price)}`,
+                    ? `${MOVES}Add ${title}`
+                    : `${MOVES}New ${title} @ ${look.priceText(price)}`,
             profit:
                 price === null || draft.quantity === null
                     ? null
