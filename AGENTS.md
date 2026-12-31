@@ -6,18 +6,19 @@ For AI coding tools and for people. Apps with real money are built on these pack
 
 An npm workspace of TypeScript packages for trading apps on TradersPost. Each is published to npm by itself, with a version of its own.
 
-| Folder                 | What is in it                                                                                                                           |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/accounts/`   | Live positions, orders, profit and balances. Needs only the SDK                                                                         |
-| `packages/chart/`      | The chart and the trades on it. Needs `accounts` and Vela                                                                               |
-| `packages/orders/`     | The rules of an order form, and orders that are confirmed and sent once. Needs `accounts`                                               |
-| `packages/react/`      | The parts most apps need, for React. Needs `accounts`, and `orders` or `chart` only for the parts in `src/orders.ts` and `src/chart.ts` |
-| `packages/sign-in/`    | The sign-in of a page in the browser. Needs only the SDK                                                                                |
-| `packages/vite/`       | A Vite plugin: the content security policy and the address of an app. Needs none of the others                                          |
-| `packages/mock/`       | A pretend API. Needs none of the others                                                                                                 |
-| `packages/create-app/` | The command that makes an app, the app itself in `template/`, and in there `docs/app-kit.md`, the guide for the agents of customers     |
-| `examples/`            | The smallest use of each, on the mock                                                                                                   |
-| `e2e/`                 | Browser tests of the chart and the sign-in (Playwright). Unit tests are in the `test/` of each package                                  |
+| Folder                   | What is in it                                                                                                                           |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/accounts/`     | Live positions, orders, profit and balances. Needs only the SDK                                                                         |
+| `packages/chart/`        | The chart and the trades on it. Needs `accounts` and Vela                                                                               |
+| `packages/orders/`       | The rules of an order form, and orders that are confirmed and sent once. Needs `accounts`                                               |
+| `packages/react/`        | The parts most apps need, for React. Needs `accounts`, and `orders` or `chart` only for the parts in `src/orders.ts` and `src/chart.ts` |
+| `packages/react-native/` | The same for apps on iPhone, Android and the Mac, with Expo. Each part in the `exports` needs only its own packages                     |
+| `packages/sign-in/`      | The sign-in of a page in the browser. Needs only the SDK                                                                                |
+| `packages/vite/`         | A Vite plugin: the content security policy and the address of an app. Needs none of the others                                          |
+| `packages/mock/`         | A pretend API. Needs none of the others                                                                                                 |
+| `packages/create-app/`   | The command that makes an app, the app itself in `template/`, and in there `docs/app-kit.md`, the guide for the agents of customers     |
+| `examples/`              | The smallest use of each, on the mock                                                                                                   |
+| `e2e/`                   | Browser tests of the chart and the sign-in (Playwright). Unit tests are in the `test/` of each package                                  |
 
 ## Commands
 
@@ -48,6 +49,7 @@ A package uses the built files of another one: `npm run build` first when you ru
 4. **No polling** of orders, positions, balances or prices. They are read once, then the stream tells of changes.
 5. **A price is that of the last trade.** Not the middle, the bid or the ask.
 6. **The SDK client comes from the app.** No package makes one or reads the environment. Only `sign-in` keeps tokens, and only in the tab.
+   `AppSignIn` of `react-native` is the exception: it makes the client of an app, and has the tokens in the keychain of the phone. The web view of its chart never gets one.
 7. **A refresh token is sent once.** `sign-in` removes it from the tab before it sends it. Sending one twice ends the whole sign-in. No token is ever
    written to the console, not even in an error.
 8. **Keep the Vela mark on the chart** and the `NOTICE` files. Its license asks for both.
@@ -60,9 +62,11 @@ A package uses the built files of another one: `npm run build` first when you ru
 - The rules give facts, such as `{ reason: 'small', loses: 3 }`. English is only in the `text.ts` of `accounts`, `orders` and `chart` and what those export, which an app can leave out.
   The messages of errors are English too.
 - The SDK, Vela and `accounts` are peer dependencies: two copies of them in one app would not recognize each other's errors and plugins.
-- No React and no CSS outside of `react`. What changes is a `Store`, and the app draws it as it likes. Colors and formats are options.
+- No React outside of `react` and `react-native`, and no CSS outside of `react`. What changes is a `Store`, and the app draws it as it likes. Colors and formats are options.
 - `react` has the components of a trading app. Where they are on the page is the app's. A component only draws: what it shows and what a key does is in
   `accounts`, `orders` or `chart`, without React, so that another framework can use it.
+- `react-native` is bundled by Metro, so its imports have no ending, and a file with `.web` in its name is the one for a browser. It is tried out in
+  [traderspost-react-native-demo](https://github.com/TradersPost/traderspost-react-native-demo), on a phone and on a Mac, not by `test:packed`.
 - The styles of `react` are Tailwind with the prefix `tp:`, built into `dist/styles.css`, and `src/parts.css` with classes that start with `tp-`. All of it
   is in the layer `components`, so that an app wins. Never put two classes for the same thing on one element: which one wins is not their order in the
   markup. Colors are variables with a fallback. A new component goes into `examples/components`,
@@ -73,7 +77,7 @@ A package uses the built files of another one: `npm run build` first when you ru
 - Types are strict. No `any`, no `!`: check, or throw with a message that says what is wrong.
 - Prices and quantities come as text in the API. Keep the text for what is sent, and use numbers only to draw and to estimate.
 - What a broker takes comes from its capabilities. Do not write rules for one broker.
-- Nothing runs when a package is imported, so that an app only gets what it uses.
+- Nothing runs when a package is imported, so that an app only gets what it uses. Only `@traderspost/react-native/setup` is there for what it does.
 - A change of behavior comes with a test. When a package starts to use another endpoint, add it to the mock too.
 - What an app sees of a package is in its README. Change both together.
 - What an agent needs to know to build with the kit is in `packages/create-app/template/docs/app-kit.md`. Change it when a part is added or renamed.

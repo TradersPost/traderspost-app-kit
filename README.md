@@ -56,19 +56,20 @@ Build and test against `@traderspost/mock`, never against a live account.
 
 ## The packages
 
-| Package                                          | What it does                                                                      |
-| ------------------------------------------------ | --------------------------------------------------------------------------------- |
-| [`@traderspost/accounts`](packages/accounts)     | Keeps the positions, orders, profit and balances of one or all accounts, live     |
-| [`@traderspost/chart`](packages/chart)           | A live chart that shows them, with orders that can be dragged                     |
-| [`@traderspost/orders`](packages/orders)         | The rules of an order form, orders that are sent once, one-tap trading, a copier  |
-| [`@traderspost/react`](packages/react)           | The components for React: order form, option chain, tables, dialogs, sign-in page |
-| [`@traderspost/sign-in`](packages/sign-in)       | "Sign in to TradersPost" for a page in the browser, without a server or secret    |
-| [`@traderspost/vite`](packages/vite)             | The build of a page that has tokens in it: a content security policy and more     |
-| [`@traderspost/mock`](packages/mock)             | A pretend TradersPost API with invented accounts, to build against and to test    |
-| [`@traderspost/create-app`](packages/create-app) | The command that makes an app to start from, with the guide for agents            |
+| Package                                              | What it does                                                                            |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| [`@traderspost/accounts`](packages/accounts)         | Keeps the positions, orders, profit and balances of one or all accounts, live           |
+| [`@traderspost/chart`](packages/chart)               | A live chart that shows them, with orders that can be dragged                           |
+| [`@traderspost/orders`](packages/orders)             | The rules of an order form, orders that are sent once, one-tap trading, a copier        |
+| [`@traderspost/react`](packages/react)               | The components for React: order form, option chain, tables, dialogs, sign-in page       |
+| [`@traderspost/react-native`](packages/react-native) | The components for apps on iPhone, Android and the Mac: menu, sheets, order form, chart |
+| [`@traderspost/sign-in`](packages/sign-in)           | "Sign in to TradersPost" for a page in the browser, without a server or secret          |
+| [`@traderspost/vite`](packages/vite)                 | The build of a page that has tokens in it: a content security policy and more           |
+| [`@traderspost/mock`](packages/mock)                 | A pretend TradersPost API with invented accounts, to build against and to test          |
+| [`@traderspost/create-app`](packages/create-app)     | The command that makes an app to start from, with the guide for agents                  |
 
 They build on the [TradersPost TypeScript SDK](https://github.com/TradersPost/traderspost-typescript-sdk), which calls the API. Only `react`
-needs React, and only `vite` needs Vite.
+and `react-native` need React, and only `vite` needs Vite.
 
 ## The components
 
@@ -87,6 +88,7 @@ needs React, and only `vite` needs Vite.
 - **Market:** `ChartStage`, `ChartToolbar`, `IndicatorDialog`, `CompareDialog`, `ReplayBar`, `ShortcutDialog`, `ChartGridView`, `GridSwitch`, `SymbolDialog`, `SymbolPicker`, `ChainDialog`, `WatchlistPanel`
 - **Alerts and sounds:** `AlertDialog`, `SignalToasts`, `SignalSettings`
 - **The page:** `SignInPage`, `WaitingPage`, `TopBar`, `StatusLight`, `BrokerArc`, `Logo`, `BrokerLogo`, `Theme`, `ThemeSwitch`, `SettingsButton`
+- **For iPhone, Android and the Mac:** [`@traderspost/react-native`](packages/react-native/README.md#the-components) has the same parts for phones
 - **Buttons, fields and dialogs:** `Button`, `CloseButton`, `InfoButton`, `NumberField`, `SelectField`, `Check`, `Segments`, `SideChoice`, `Dialog`, `OrderHead`, `SideBadge`, `Figures`, `Details`, `Profit`, `Status`, `Pending`
 
 > **Not trading advice.** The kit shows accounts and tells your app what a person wants to do. An order is only sent after your

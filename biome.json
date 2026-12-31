@@ -38,6 +38,27 @@
             }
         }
     },
+    "overrides": [
+        {
+            "includes": ["packages/react-native/**"],
+            "linter": {
+                "rules": {
+                    "correctness": {
+                        "noReactNativeRawText": {
+                            "level": "error",
+                            "options": { "skip": ["Words", "Empty", "Heading"] }
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "includes": ["packages/react-native/src/ChartPage.tsx"],
+            "linter": {
+                "rules": { "correctness": { "noReactNativeRawText": "off" } }
+            }
+        }
+    ],
     "assist": {
         "actions": {
             "source": {
