@@ -63,6 +63,7 @@ Build and test against `@traderspost/mock`, never against a live account.
 | [`@traderspost/accounts`](packages/accounts)         | Keeps the positions, orders, profit and balances of one or all accounts, live           |
 | [`@traderspost/chart`](packages/chart)               | A live chart that shows them, with orders that can be dragged                           |
 | [`@traderspost/analytics`](packages/analytics)       | How somebody traded: metrics, the line of the profit, a calendar and every trade        |
+| [`@traderspost/engine`](packages/engine)             | Runs a strategy on past bars or new ones, with simulated orders and fills               |
 | [`@traderspost/orders`](packages/orders)             | The rules of an order form, orders that are sent once, one-tap trading, a copier        |
 | [`@traderspost/react`](packages/react)               | The components for React: order form, option chain, tables, dialogs, sign-in page       |
 | [`@traderspost/react-native`](packages/react-native) | The components for apps on iPhone, Android and the Mac: menu, sheets, order form, chart |

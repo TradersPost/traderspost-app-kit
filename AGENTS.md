@@ -10,6 +10,7 @@ An npm workspace of TypeScript packages for trading apps on TradersPost. Each is
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `packages/accounts/`     | Live positions, orders, profit and balances. Needs only the SDK                                                                         |
 | `packages/analytics/`    | The results of TradersPost Analytics. Needs `accounts`                                                                                  |
+| `packages/engine/`       | Runs a strategy on bars, with simulated orders. Needs nothing, not even the SDK                                                         |
 | `packages/chart/`        | The chart and the trades on it. Needs `accounts` and Vela                                                                               |
 | `packages/orders/`       | The rules of an order form, and orders that are confirmed and sent once. Needs `accounts`                                               |
 | `packages/react/`        | The parts most apps need, for React. Needs `accounts`, and `orders`, `chart` or `analytics` only for the parts in the file of that name |
@@ -61,6 +62,7 @@ A package uses the built files of another one: `npm run build` first when you ru
 ## Between the packages
 
 - A package uses only what the `index.ts` of another one exports. What is not exported there can change at any time.
+- `engine` knows nothing of any other package, calls nothing and reads no clock, so that the same bars always give the same result. Its orders are simulated.
 - `accounts` knows nothing of a chart, `analytics`, `chart` and `orders` nothing of each other or of `react`, and `sign-in`, `vite` and `mock` nothing of the others.
   What `react` has for each of the three is only in `@traderspost/react/orders`, `@traderspost/react/chart` and `@traderspost/react/analytics`, so that an app without one of them does not need it.
 - The rules give facts, such as `{ reason: 'small', loses: 3 }`. English is only in the `text.ts` of `accounts`, `analytics`, `orders` and `chart` and what those export, which an app can leave out.
