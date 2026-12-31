@@ -9,7 +9,7 @@
     "dependencies": {
         "@luxalgo/vela": "0.11.7",
         "@traderspost/accounts": "^0.11.1",
-        "@traderspost/chart": "^0.10.0",
+        "@traderspost/chart": "^0.10.1",
         "@traderspost/mock": "^0.6.0",
         "@traderspost/sdk": "0.7.0"
     }

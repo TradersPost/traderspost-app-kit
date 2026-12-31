@@ -1,5 +1,11 @@
 # @traderspost/create-app
 
+## 0.2.8
+
+### Patch Changes
+
+- 13685f2: The docs and the guide for agents link to `@traderspost/indicators`, a package of its own with the expected move, the VIX term structure and In Play.
+
 ## 0.2.7
 
 ### Patch Changes
