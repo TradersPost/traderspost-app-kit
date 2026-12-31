@@ -13,7 +13,7 @@
         "@traderspost/mock": "^0.4.0",
         "@traderspost/orders": "^0.6.3",
         "@traderspost/react": "^0.7.0",
-        "@traderspost/sdk": "0.6.0",
+        "@traderspost/sdk": "0.7.0",
         "react": "19.3.1",
         "react-dom": "19.3.1"
     }

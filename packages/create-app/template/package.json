@@ -23,7 +23,7 @@
         "@traderspost/chart": "https://github.com/TradersPost/traderspost-app-kit/releases/download/v0.15.0/traderspost-chart-0.8.0.tgz",
         "@traderspost/orders": "https://github.com/TradersPost/traderspost-app-kit/releases/download/v0.15.0/traderspost-orders-0.6.3.tgz",
         "@traderspost/react": "https://github.com/TradersPost/traderspost-app-kit/releases/download/v0.15.0/traderspost-react-0.7.0.tgz",
-        "@traderspost/sdk": "0.6.0",
+        "@traderspost/sdk": "0.7.0",
         "@traderspost/sign-in": "https://github.com/TradersPost/traderspost-app-kit/releases/download/v0.15.0/traderspost-sign-in-0.3.0.tgz",
         "react": "19.3.1",
         "react-dom": "19.3.1"

@@ -42,7 +42,7 @@
         "ws": "^8.23.4"
     },
     "devDependencies": {
-        "@traderspost/sdk": "0.6.0",
+        "@traderspost/sdk": "0.7.0",
         "@types/ws": "8.18.2"
     }
 }

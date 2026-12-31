@@ -36,9 +36,9 @@
         "access": "public"
     },
     "peerDependencies": {
-        "@traderspost/sdk": "^0.6.0"
+        "@traderspost/sdk": "^0.7.0"
     },
     "devDependencies": {
-        "@traderspost/sdk": "0.6.0"
+        "@traderspost/sdk": "0.7.0"
     }
 }
