@@ -67,6 +67,8 @@ The components for orders are in `@traderspost/react/orders`, those for results 
 - Watchlists, alerts, the theme, indicators and drawings are remembered in the browser. All of it goes through one place, so one `setStorage`
   moves it to a server. The tokens of the sign-in are not part of it, and never go there.
 - A chart that replays shows the past: trade at `chart.quote`, which stays the price of now.
+- The expected move from the VIX or the VXN, the VIX term structure and In Play are in `@traderspost/indicators`, a package of its own. Install and
+  add it as [its README](https://github.com/TradersPost/traderspost-indicators#in-a-traderspost-app) says, and do not write them again.
 - Pine scripts need an engine under the AGPL, which binds the whole app to that license. Ask the person before you add it.
 - Words are in the `/text` of a package, as in `@traderspost/orders/text`. Use those before you write your own.
 - Colors are variables such as `--tp-accent` and `--tp-up`. Set them in your CSS. Your styles win over those of the kit.

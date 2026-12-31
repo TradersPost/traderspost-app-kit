@@ -71,6 +71,13 @@ tools.replay.pick() // The next click on the chart says where it starts.
 - **Marks on the time axis,** as earnings and dividends: give `marksOf: async ticker => [...]`, from a source of your own. TradersPost has no such data yet.
 - `tools.vela` is Vela's own chart, for anything that is not here.
 
+### More indicators
+
+[`@traderspost/indicators`](https://github.com/TradersPost/traderspost-indicators) adds three to the list: the expected move from the VIX or the VXN, the VIX term
+structure, and In Play. It is a package of its own, and its README says
+[how to add it to an app](https://github.com/TradersPost/traderspost-indicators#in-a-traderspost-app). The first two need the daily closes of Cboe, which the server of your app
+passes on to the page.
+
 ### Pine scripts
 
 The kit has no engine for them. The one of LuxAlgo, `@luxalgo/vela-pinets`, is under the AGPL: **an app that uses it has to offer its own source code
