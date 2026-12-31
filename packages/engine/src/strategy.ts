@@ -37,7 +37,7 @@ export type ValuesOf<Asked extends Inputs> = {
     [Name in keyof Asked]: ValueOf<Asked[Name]>
 }
 
-/** What a strategy has at hand while it runs. There is no way to see a bar that has not come yet. */
+/** What a strategy has at hand while it runs. There is no way to see a bar that has not come yet. `position`, `equity` and `index` change with every bar, so read them from the desk each time. */
 export interface Desk<Values = Record<string, InputValue>> {
     readonly inputs: Values
     readonly instrument: Instrument

@@ -19,6 +19,7 @@ export {
     type GridChart,
     type GridLayout,
 } from './grid.ts'
+export type { TestedTrade } from './lines.ts'
 export { readLink, writeLink } from './link.ts'
 export { type Colors, DEFAULT_LOOK, LIGHT_LOOK, type Look } from './look.ts'
 export { type Chosen, Market, TIMEFRAMES } from './market.ts'

@@ -1,6 +1,6 @@
 {
     "name": "@traderspost/engine",
-    "version": "0.0.0",
+    "version": "0.1.0",
     "description": "Runs a trading strategy on past bars and on new ones, with simulated orders and fills",
     "keywords": [
         "traderspost",

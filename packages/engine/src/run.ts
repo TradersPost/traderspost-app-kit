@@ -12,6 +12,7 @@ import type {
     EquityPoint,
     Fill,
     Instrument,
+    Orders,
     Result,
     Settings,
     Trade,
@@ -53,15 +54,24 @@ export interface Step {
     equity: number
 }
 
-const nothing = () => {}
-/** Before the first day of a run, a strategy can give orders, and nobody takes them. */
-const NO_ORDERS = {
-    enter: nothing,
-    exit: nothing,
-    close: nothing,
-    send: nothing,
-    cancel: nothing,
-    cancelAll: nothing,
+/** The orders of a strategy, which can keep them from the start. Before the first day of a run it can give some, and nobody takes them. */
+function gated(orders: Orders, isTrading: () => boolean): Orders {
+    const when =
+        <Given extends unknown[]>(send: (...given: Given) => void) =>
+        (...given: Given) => {
+            if (isTrading()) {
+                send(...given)
+            }
+        }
+
+    return {
+        enter: when((side, order) => orders.enter(side, order)),
+        exit: when(order => orders.exit(order)),
+        close: when(order => orders.close(order)),
+        send: when(order => orders.send(order)),
+        cancel: when(id => orders.cancel(id)),
+        cancelAll: when(() => orders.cancelAll()),
+    }
 }
 
 /** A strategy on its way through bars, whether they are past ones or come one by one. The same bars always give the same result. */
@@ -95,21 +105,32 @@ export class Run {
         this.#simulator = simulator
         const bars = this.#bars
         const plots = this.#plots
-        const isTrading = () => this.#first !== -1 && !this.#isBroke
+        let isStarting = true
+        // What is taken out of the desk at the start would stay as it was then, without a word.
+        const now = <Value>(name: string, value: Value): Value => {
+            if (isStarting) {
+                throw new Error(
+                    `\`${name}\` changes with every bar. Read it when a bar has closed, as \`desk.${name}\`.`,
+                )
+            }
+
+            return value
+        }
         const desk: Desk = {
             inputs: this.inputs,
             instrument: this.instrument,
-            get orders() {
-                return isTrading() ? simulator : NO_ORDERS
-            },
+            orders: gated(
+                simulator,
+                () => this.#first !== -1 && !this.#isBroke,
+            ),
             get position() {
-                return simulator.position
+                return now('position', simulator.position)
             },
             get equity() {
-                return simulator.equity
+                return now('equity', simulator.equity)
             },
             get index() {
-                return bars.length - 1
+                return now('index', bars.length - 1)
             },
             past: count => bars[bars.length - 1 - count],
             plot: (name, value) => {
@@ -118,6 +139,7 @@ export class Run {
             },
         }
         this.#onBar = strategy.start(desk)
+        isStarting = false
     }
 
     get isBroke(): boolean {

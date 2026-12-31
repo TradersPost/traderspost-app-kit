@@ -11,6 +11,7 @@ An npm workspace of TypeScript packages for trading apps on TradersPost. Each is
 | `packages/accounts/`     | Live positions, orders, profit and balances. Needs only the SDK                                                                         |
 | `packages/analytics/`    | The results of TradersPost Analytics. Needs `accounts`                                                                                  |
 | `packages/engine/`       | Runs a strategy on bars, with simulated orders. Needs nothing, not even the SDK                                                         |
+| `packages/runner/`       | Tries a strategy of `engine` on the bars of the API. Needs `accounts`, `analytics` and `engine`                                         |
 | `packages/chart/`        | The chart and the trades on it. Needs `accounts` and Vela                                                                               |
 | `packages/orders/`       | The rules of an order form, and orders that are confirmed and sent once. Needs `accounts`                                               |
 | `packages/react/`        | The parts most apps need, for React. Needs `accounts`, and `orders`, `chart` or `analytics` only for the parts in the file of that name |
@@ -59,12 +60,17 @@ A package uses the built files of another one: `npm run build` first when you ru
    known that nothing in it can touch real money, and nothing that lets a program trade past the gate is given out.
 9. **Keep the Vela mark on the chart** and the `NOTICE` files. Its license asks for both.
 
+## Results of a test
+
+- Nothing of a test may look like money that was made. `SIMULATED_TEXT` of `runner` belongs to every result a person sees, and `TestNotes` has it.
+- A test is for the person who ran it. No component publishes one, ranks it or compares people by it.
+
 ## Between the packages
 
 - A package uses only what the `index.ts` of another one exports. What is not exported there can change at any time.
 - `engine` knows nothing of any other package, calls nothing and reads no clock, so that the same bars always give the same result. Its orders are simulated.
 - `accounts` knows nothing of a chart, `analytics`, `chart` and `orders` nothing of each other or of `react`, and `sign-in`, `vite` and `mock` nothing of the others.
-  What `react` has for each of the three is only in `@traderspost/react/orders`, `@traderspost/react/chart` and `@traderspost/react/analytics`, so that an app without one of them does not need it.
+  What `react` has for each of the three is only in `@traderspost/react/orders`, `@traderspost/react/chart`, `@traderspost/react/analytics` and `@traderspost/react/backtest`, so that an app without one of them does not need it.
 - The rules give facts, such as `{ reason: 'small', loses: 3 }`. English is only in the `text.ts` of `accounts`, `analytics`, `orders` and `chart` and what those export, which an app can leave out.
   The messages of errors are English too.
 - The SDK, Vela and `accounts` are peer dependencies: two copies of them in one app would not recognize each other's errors and plugins.

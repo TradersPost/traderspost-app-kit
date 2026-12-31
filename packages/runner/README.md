@@ -1,0 +1,64 @@
+# @traderspost/runner
+
+Tries a strategy of [`@traderspost/engine`](../engine) on real bars: it reads them, runs the strategy, and gives what it would have made in the form of
+TradersPost Analytics, so that the same components show it. Part of the [TradersPost App Kit](https://github.com/TradersPost/traderspost-app-kit).
+
+```bash
+npm install @traderspost/runner @traderspost/engine @traderspost/accounts @traderspost/analytics @traderspost/sdk
+```
+
+```ts
+import { Backtest } from '@traderspost/runner'
+import averages from './strategies/averages.ts'
+
+const test = new Backtest(client, {
+    strategy: averages,
+    ticker: { symbol: 'AAPL', assetClass: 'us_equity', about: 'Apple Inc.' },
+    account: null,
+    timeframe: '1h',
+    session: 'regular',
+    from: '2026-01-02',
+    to: '2026-06-30',
+    inputs: {},
+    settings: { commission: { perOrder: 1 }, slippage: 1 },
+})
+test.onChange(() => {
+    if (test.state === 'ready') {
+        console.log(test.result.summary)
+    }
+})
+// The bars are there already, so this takes a moment.
+test.setInput('fast', 12)
+```
+
+For React, `StrategyFields`, `TestFields` and `TestNotes` are in [`@traderspost/react/backtest`](../react), and the components for results take
+`test.results`: `<PnlCurve results={test.results} />`.
+
+## What is in it
+
+| Name                                                             | What it does                                                                                |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `Backtest`                                                       | A test that runs again whenever something is changed. It is a `Store`                       |
+| `change(plan)`, `setInput(name, value)`, `setSettings(settings)` | Change something. Another strategy starts with inputs and settings of its own               |
+| `state`, `progress`, `error`                                     | `reading`, `running`, `ready` or `failed`, how far that is, and what went wrong             |
+| `result`                                                         | All that the engine says: trades, fills, equity, the summary, and what was refused          |
+| `results`                                                        | The `Results` of [`@traderspost/analytics`](../analytics), of the closed trades of the test |
+| `run()`, `close()`                                               | Runs it again, and stops it                                                                 |
+| `BarReader`                                                      | Only the bars, read once and kept, with some before the first day for the indicators        |
+| `TestedAnalytics`                                                | Any result of the engine as Analytics would answer it                                       |
+| `@traderspost/runner/text`                                       | In English: `noteTexts`, `testProblemText`, `stateText`, `inputText`, and `SIMULATED_TEXT`  |
+
+## What to know
+
+- **Show `SIMULATED_TEXT` wherever somebody sees a result.** A test is no promise, and how somebody else traded is not for a public page.
+- Stocks, crypto and forex have the bars of TradersPost. Those of futures come from a broker: give an `account` whose broker has them.
+- The prices of stocks have splits worked in, but not dividends.
+- A test reads up to 100,000 bars. That is a year of one-minute bars of a stock.
+- Only bars that are closed count, so a test up to today does not change with the bar that is still open.
+- For futures, a strategy trades one contract unless it says how many, and needs a tenth of their value in the account. A broker asks for its own margin.
+- The days are those of New York. Bars of a day or longer have no hour, and count for the day they are written with.
+- The token needs the scope `read:trading`.
+
+## License
+
+[Apache 2.0](LICENSE)

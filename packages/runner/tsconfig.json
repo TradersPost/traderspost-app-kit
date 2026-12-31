@@ -1,0 +1,25 @@
+{
+    "extends": "../../tsconfig.base.json",
+    "compilerOptions": {
+        "composite": true,
+        "rootDir": "src",
+        "outDir": "dist",
+        "declarationMap": true,
+        "sourceMap": true,
+        "tsBuildInfoFile": "node_modules/.cache/build.tsbuildinfo",
+        "lib": ["es2026", "dom", "dom.iterable"],
+        "types": []
+    },
+    "include": ["src"],
+    "references": [
+        {
+            "path": "../accounts"
+        },
+        {
+            "path": "../analytics"
+        },
+        {
+            "path": "../engine"
+        }
+    ]
+}

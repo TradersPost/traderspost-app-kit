@@ -1,0 +1,56 @@
+{
+    "name": "@traderspost/runner",
+    "version": "0.1.0",
+    "description": "Tries a trading strategy on the bars of TradersPost and its brokers, and shows what it would have made",
+    "keywords": [
+        "traderspost",
+        "trading",
+        "strategy",
+        "backtest",
+        "backtesting"
+    ],
+    "license": "Apache-2.0",
+    "type": "module",
+    "sideEffects": false,
+    "homepage": "https://github.com/TradersPost/traderspost-app-kit/tree/main/packages/runner#readme",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/TradersPost/traderspost-app-kit.git",
+        "directory": "packages/runner"
+    },
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "default": "./dist/index.js"
+        },
+        "./text": {
+            "types": "./dist/text.d.ts",
+            "default": "./dist/text.js"
+        },
+        "./package.json": "./package.json"
+    },
+    "files": [
+        "dist",
+        "src",
+        "CHANGELOG.md"
+    ],
+    "engines": {
+        "node": ">=24"
+    },
+    "publishConfig": {
+        "access": "public"
+    },
+    "peerDependencies": {
+        "@traderspost/accounts": "^0.11.0",
+        "@traderspost/analytics": "^0.2.0",
+        "@traderspost/engine": "^0.1.0",
+        "@traderspost/sdk": "^0.7.0"
+    },
+    "devDependencies": {
+        "@traderspost/accounts": "^0.11.0",
+        "@traderspost/analytics": "^0.2.0",
+        "@traderspost/engine": "^0.1.0",
+        "@traderspost/sdk": "0.7.0",
+        "@traderspost/mock": "0.5.0"
+    }
+}

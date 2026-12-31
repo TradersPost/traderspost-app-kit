@@ -1,5 +1,5 @@
 import { wayOf } from '@traderspost/accounts/text'
-import type { Results } from '@traderspost/analytics'
+import type { Range, Results } from '@traderspost/analytics'
 import {
     type Metric,
     mainMetrics,
@@ -41,7 +41,7 @@ export function ResultTotals({
                 part={summary}
                 waiting={
                     <Numbers
-                        title={rangeText(filters.range)}
+                        title={titleOf(filters.range)}
                         net={null}
                         metrics={NAMES.map(name => ({ name, value: null }))}
                     />
@@ -49,7 +49,7 @@ export function ResultTotals({
             >
                 {({ metrics }) => (
                     <Numbers
-                        title={rangeText(filters.range)}
+                        title={titleOf(filters.range)}
                         net={
                             // Without a trade there is no result, which is nothing made.
                             metrics.tradeCount === 0
@@ -65,6 +65,12 @@ export function ResultTotals({
     )
 }
 
+/** The range in the middle of a line: the names of months stay as they are. */
+const titleOf = (range: Range) =>
+    typeof range === 'string'
+        ? rangeText(range).toLowerCase()
+        : rangeText(range)
+
 const Numbers = ({
     title,
     net,
@@ -77,7 +83,7 @@ const Numbers = ({
     metrics: (Omit<Metric, 'value'> & { value: string | null })[]
 }) => (
     <>
-        <p className="tp-result-title">Net P&amp;L, {title.toLowerCase()}</p>
+        <p className="tp-result-title">Net P&amp;L, {title}</p>
         <p className={cx('tp-total-value', WAY)} data-way={way}>
             {net ?? <Pending width="7ch" />}
         </p>

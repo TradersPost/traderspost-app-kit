@@ -121,6 +121,11 @@ export class TradingChart {
         )
     }
 
+    /** Shows the bars from one moment to another, in milliseconds, and reads them first when they are far back. */
+    lookAt(range: { from: number; to: number }): void {
+        this.#view.lookAt(range)
+    }
+
     /** Starts over, after a problem. */
     retry(): void {
         this.#view.retry()

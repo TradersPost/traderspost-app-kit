@@ -10,7 +10,7 @@ import {
 import type { TickerAssetClass, TradersPostClient } from '@traderspost/sdk'
 import type { Compared } from './chart-kept.ts'
 import type { Market } from './market.ts'
-import { loadOlderOnScroll } from './older.ts'
+import { loadOlderOnScroll, type Range } from './older.ts'
 import { type ChartProvider, providerOf } from './provider.ts'
 import type { Quote } from './quote.ts'
 import { type ChartStatus, problemOf } from './status.ts'
@@ -59,7 +59,9 @@ export class ChartView {
     /** Where the chart goes, or null while the page has no place for it. */
     #element: HTMLElement | null = null
     #chart: Vela | null = null
-    #older = { reset: () => {} }
+    #older: ReturnType<typeof loadOlderOnScroll> | null = null
+    /** What to show as soon as there is a chart. */
+    #wanted: Range | null = null
     #providers = new Map<string, ChartProvider>()
     /** The provider, market and timeframe that are shown. */
     #shown = ''
@@ -86,6 +88,7 @@ export class ChartView {
             this.#stopKeeping()
             this.#chart?.destroy()
             this.#chart = null
+            this.#older = null
             this.#providers.clear()
             this.#shown = ''
             this.#quoted = ''
@@ -120,10 +123,19 @@ export class ChartView {
             bars: PAGE_BARS + this.#tries,
         }
         this.#chart ??= this.#create(this.#element, next)
-        this.#older.reset()
+        this.#older?.reset()
         this.#register(provider, feed, ticker)
         this.#chart.setMarket(next)
         this.#on.onShown()
+    }
+
+    /** Goes to a time of the past, and reads the bars up to there. */
+    lookAt(range: Range): void {
+        if (this.#older === null) {
+            this.#wanted = range
+        } else {
+            this.#older.reach(range)
+        }
     }
 
     /** Vela keeps the bars it has by provider and symbol, and knows nothing of stock hours: those have a provider of their own. */
@@ -209,6 +221,10 @@ export class ChartView {
         this.#older = loadOlderOnScroll(chart, isLoadingOlder =>
             this.#on.status.set({ isLoadingOlder }),
         )
+        if (this.#wanted !== null) {
+            this.#older.reach(this.#wanted)
+            this.#wanted = null
+        }
         if (matchMedia('(width <= 640px)').matches) {
             // The drawing tools take a seventh of a phone's width. Its own button brings them back.
             element.querySelector<HTMLElement>('.vela-dtb-collapse')?.click()

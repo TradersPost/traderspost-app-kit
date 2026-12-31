@@ -16,6 +16,7 @@ const PACKAGES = [
     'engine',
     'accounts',
     'analytics',
+    'runner',
     'chart',
     'orders',
     'react',
@@ -72,6 +73,9 @@ import { useStore } from '@traderspost/react'
 import { PnlCurve } from '@traderspost/react/analytics'
 import { ChartStage } from '@traderspost/react/chart'
 import { OrderForm, ReviewDialog } from '@traderspost/react/orders'
+import { Backtest } from '@traderspost/runner'
+import { StrategyFields } from '@traderspost/react/backtest'
+import { SIMULATED_TEXT } from '@traderspost/runner/text'
 import { SignIn } from '@traderspost/sign-in'
 import { PaperGate } from '@traderspost/sign-in/node'
 import { traderspost } from '@traderspost/vite'
@@ -91,6 +95,12 @@ export const curve: number = PnlCurve
 export const engine: number = backtest
 // @ts-expect-error
 export const average: string = ema
+// @ts-expect-error
+export const tried: number = Backtest
+// @ts-expect-error
+export const simulated: number = SIMULATED_TEXT
+// @ts-expect-error
+export const fields: number = StrategyFields
 // @ts-expect-error
 export const chart: number = TradingChart
 // @ts-expect-error

@@ -15,6 +15,7 @@ npm run example:components
 - **[Market](#market):** [`ChartStage`](#chartstage), [`ChartToolbar`](#charttoolbar-shortcutdialog), [`ShortcutDialog`](#charttoolbar-shortcutdialog), [`IndicatorDialog`](#indicatordialog), [`CompareDialog`](#comparedialog), [`ReplayBar`](#replaybar), [`ChartGridView`](#chartgridview-gridswitch), [`GridSwitch`](#chartgridview-gridswitch), [`SymbolDialog`](#symboldialog), [`SymbolPicker`](#symbolpicker), [`ChainDialog`](#chaindialog), [`WatchlistPanel`](#watchlistpanel)
 - **[Alerts and sounds](#alerts-and-sounds):** [`AlertDialog`](#alertdialog), [`SignalToasts`](#signaltoasts), [`SignalSettings`](#signalsettings)
 - **[Results](#results):** [`ResultFilters`](#resultfilters), [`ResultTotals`](#resulttotals-qualitynote), [`QualityNote`](#resulttotals-qualitynote), [`PnlCurve`](#pnlcurve), [`PnlCalendar`](#pnlcalendar), [`BreakdownBars`](#breakdownbars), [`HourBars`](#hourbars), [`MetricList`](#metriclist), [`ResultsTable`](#resultstable-resultdialog), [`ResultDialog`](#resultstable-resultdialog)
+- **[Tests of a strategy](#tests-of-a-strategy):** [`StrategyFields`](#strategyfields), [`TestFields`](#testfields), [`TestProgress`](#testprogress-testnotes), [`TestNotes`](#testprogress-testnotes)
 - **[The page](#the-page):** [`SignInPage`](#signinpage), [`WaitingPage`](#waitingpage), [`TopBar`](#topbar-statuslight), [`StatusLight`](#topbar-statuslight), [`Logo`](#logo-brokerlogo), [`BrokerLogo`](#logo-brokerlogo), [`Theme`](#theme-themeswitch), [`ThemeSwitch`](#theme-themeswitch), [`SettingsButton`](#settingsbutton)
 - **[Buttons, fields and dialogs](#buttons-fields-and-dialogs):** [`Button`](#button-closebutton-infobutton), [`CloseButton`](#button-closebutton-infobutton), [`InfoButton`](#button-closebutton-infobutton), [`NumberField`](#numberfield-selectfield-check), [`SelectField`](#numberfield-selectfield-check), [`Check`](#numberfield-selectfield-check), [`Segments`](#segments-sidechoice), [`SideChoice`](#segments-sidechoice), [`Dialog`](#dialog-orderhead-figures-details), [`OrderHead`](#dialog-orderhead-figures-details), [`Figures`](#dialog-orderhead-figures-details), [`Details`](#dialog-orderhead-figures-details), [`Profit`](#profit-status-sidebadge-pending), [`Status`](#profit-status-sidebadge-pending), [`SideBadge`](#profit-status-sidebadge-pending), [`Pending`](#profit-status-sidebadge-pending)
 
@@ -536,6 +537,44 @@ The trades, a page at a time, and one of them with its entry and exit, costs and
 ```tsx
 <ResultsTable results={results} accounts={accounts} onOpen={setTrade} />
 <ResultDialog trade={trade} account={account} onClose={close} />
+```
+
+## Tests of a strategy
+
+From `@traderspost/react/backtest`, for a `Backtest` of [`@traderspost/runner`](../packages/runner). What it made is in `test.results`, which all components of
+[Results](#results) take. On a chart, `chart.overlay.showTested(test.result.trades)` draws the trades.
+
+### StrategyFields
+
+Which strategy is tried, and what can be changed in it. The test runs again at each change.
+
+<img src="components/strategy-fields.png" width="480" alt="StrategyFields">
+
+```tsx
+;<StrategyFields test={test} strategies={[averages, breakout]} />
+```
+
+### TestFields
+
+On which bars and days, with how much money, and what an order costs.
+
+<img src="components/test-fields.png" width="480" alt="TestFields">
+
+```tsx
+;<TestFields test={test} />
+```
+
+### TestProgress, TestNotes
+
+`TestProgress` says how far a test is, or why it did not work. `TestNotes` says that it is only a simulation, and what the numbers alone do not tell: show it wherever the result of a test is.
+
+<img src="components/test-notes.png" width="900" alt="TestNotes under the result of a test">
+
+```tsx
+<TestProgress test={test} />
+<ResultTotals results={test.results} />
+<PnlCurve results={test.results} />
+<TestNotes test={test} />
 ```
 
 ## The page

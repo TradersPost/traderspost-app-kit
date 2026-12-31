@@ -48,6 +48,27 @@ export interface Part<Answer> {
 
 export type Group = AnalyticsBreakdownGroup
 
+type Resource = TradersPostClient['analytics']
+type Answers<Name extends keyof Resource> = Resource[Name] extends (
+    asked: infer Asked,
+    ...options: infer Options
+) => PromiseLike<infer Answer>
+    ? (asked: Asked, ...options: Options) => PromiseLike<Answer>
+    : never
+
+/** Where the results come from: a client of the SDK, or something that answers the same, as a test of a strategy in `@traderspost/runner`. */
+export interface ResultSource {
+    analytics: {
+        [Name in
+            | 'getSummary'
+            | 'getCumulativePnl'
+            | 'getCalendar'
+            | 'getBreakdown'
+            | 'listTrades'
+            | 'getTrade']: Answers<Name>
+    }
+}
+
 const PAGE = 50
 const emptyPart = <Answer>(): Part<Answer> => ({
     state: 'loading',
@@ -89,14 +110,14 @@ export class Results extends Store {
     day: string | null = null
     /** Whether there are more trades than `trades` has. */
     hasMore = false
-    #client: TradersPostClient
+    #client: ResultSource
     #cursor: string | null = null
     /** Whether what is read now says so. */
     #isQuiet = false
     /** What stops the last read of each part. */
     #reads = new Map<string, AbortController>()
 
-    constructor(client: TradersPostClient, filters: Partial<Filters> = {}) {
+    constructor(client: ResultSource, filters: Partial<Filters> = {}) {
         super()
         this.#client = client
         this.filters = { ...NO_FILTERS, ...filters }
@@ -181,8 +202,8 @@ export class Results extends Store {
     }
 
     /** One trade by its id, as for the page of it. An id is gone after TradersPost worked out the trades again. */
-    trade(id: string): Promise<AnalyticsTrade> {
-        return this.#client.analytics.getTrade({ id })
+    async trade(id: string): Promise<AnalyticsTrade> {
+        return await this.#client.analytics.getTrade({ id })
     }
 
     /** Stops what is still read. */
@@ -267,7 +288,9 @@ export class Results extends Store {
         Name extends 'summary' | 'curve' | 'breakdown' | 'calendar' | 'trades',
     >(
         name: Name,
-        ask: (signal: AbortSignal) => Promise<NonNullable<this[Name]['now']>>,
+        ask: (
+            signal: AbortSignal,
+        ) => PromiseLike<NonNullable<this[Name]['now']>>,
     ): Promise<void> {
         this.#reads.get(name)?.abort()
         const read = new AbortController()

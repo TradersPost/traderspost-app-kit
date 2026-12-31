@@ -200,3 +200,36 @@ describe('the summary', () => {
         })
     })
 })
+
+test('orders can be taken out of the desk, and what changes cannot', () => {
+    const bars = [1, 2, 3, 4].map(time => ({
+        time,
+        open: 10,
+        high: 11,
+        low: 9,
+        close: 10,
+        volume: 1,
+    }))
+    const options = { instrument: { symbol: 'ABC' } }
+    const kept = defineStrategy({
+        name: 'Kept',
+        start:
+            ({ orders }) =>
+            () =>
+                orders.enter('long'),
+    })
+    expect(backtest(kept, bars, { ...options, from: 3 }).fills).toMatchObject([
+        { time: 4, side: 'buy' },
+    ])
+    const stale = defineStrategy({
+        name: 'Stale',
+        start:
+            ({ position, orders }) =>
+            () => {
+                if (position.quantity === 0) {
+                    orders.enter('long')
+                }
+            },
+    })
+    expect(() => backtest(stale, bars, options)).toThrow(/desk\.position/)
+})
