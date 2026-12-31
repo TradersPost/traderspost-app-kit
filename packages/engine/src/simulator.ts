@@ -1,0 +1,762 @@
+// The pretend broker of a run. It has one symbol, takes orders, and fills them on the way the price took through each bar.
+import { clean, downToStep, sum, toStep } from './numbers.ts'
+import type {
+    Bar,
+    CloseOrder,
+    EntryOrder,
+    ExitOrder,
+    Fill,
+    Instrument,
+    Level,
+    OrderSide,
+    Orders,
+    PlainOrder,
+    Position,
+    Refusal,
+    Settings,
+    Side,
+    Size,
+    Trade,
+    Trail,
+} from './types.ts'
+
+/** A part of the position that one order opened. */
+interface Lot {
+    id: string
+    quantity: number
+    price: number
+    time: number
+    index: number
+    /** What its entry cost, for what is left of it. */
+    fees: number
+    high: number
+    low: number
+}
+
+interface Base {
+    id: string
+    /** The older order fills first. */
+    turn: number
+}
+
+interface Waiting extends Base {
+    kind: 'entry' | 'plain'
+    side: OrderSide
+    quantity: number
+    limit: number | undefined
+    stop: number | undefined
+    group: PlainOrder['group']
+}
+
+interface Leaving extends Base {
+    kind: 'exit' | 'close'
+    entry: string | undefined
+    quantity: number | undefined
+    takeProfit: Level | undefined
+    stopLoss: Level | undefined
+    trail: Trail | undefined
+    /** The best price since the trailing stop started. */
+    best: number | undefined
+    /** Whether what it gets out of was open since it was given. It is then gone together with that. */
+    isBound: boolean
+}
+
+type Working = Waiting | Leaving
+
+/** Where the price meets an order, and what that does. Only what fills at the market has slippage. */
+interface Hit {
+    price: number
+    /** `limit`: the stop of a stop limit order was met, and its limit counts from here on. */
+    does: 'market' | 'fill' | 'limit'
+}
+
+const sideOf = (side: Side): OrderSide => (side === 'long' ? 'buy' : 'sell')
+
+const isLeaving = (order: Working): order is Leaving =>
+    order.kind === 'exit' || order.kind === 'close'
+
+const isClose = (order: Working): boolean => order.kind === 'close'
+
+/** The way through a bar is not known. As in most backtesters, the price goes first to the end that is nearer to the open. */
+export const wayThrough = ({ open, high, low, close }: Bar): number[] =>
+    high - open < open - low
+        ? [open, high, low, close]
+        : [open, low, high, close]
+
+/** Where a price that goes from one to the other meets a limit order. It may already be past it. */
+const meetsLimit = (
+    side: OrderSide,
+    limit: number,
+    from: number,
+    to: number,
+): number | undefined => {
+    if (side === 'buy') {
+        return from <= limit ? from : to <= limit ? limit : undefined
+    }
+
+    return from >= limit ? from : to >= limit ? limit : undefined
+}
+
+/** The same for a stop order. */
+const meetsStop = (
+    side: OrderSide,
+    stop: number,
+    from: number,
+    to: number,
+): number | undefined => {
+    if (side === 'buy') {
+        return from >= stop ? from : to >= stop ? stop : undefined
+    }
+
+    return from <= stop ? from : to <= stop ? stop : undefined
+}
+
+export class Simulator implements Orders {
+    readonly trades: Trade[] = []
+    readonly fills: Fill[] = []
+    readonly refusals: Refusal[] = []
+    maxDrawdown = 0
+    maxDrawdownPercent = 0
+    #instrument: Instrument
+    #settings: Settings
+    /** All of them are in the direction of `#side`. */
+    #lots: Lot[] = []
+    #side: Side = 'long'
+    #orders: Working[] = []
+    #turn = 0
+    #price = Number.NaN
+    #time = 0
+    #index = -1
+    /** What the closed trades made. */
+    #made = 0
+    #peak: number
+
+    constructor(instrument: Instrument, settings: Settings) {
+        this.#instrument = instrument
+        this.#settings = settings
+        this.#peak = settings.capital
+    }
+
+    get position(): Position {
+        const quantity = this.#quantityOf(this.#lots)
+        const price =
+            quantity === 0
+                ? Number.NaN
+                : sum(this.#lots.map(lot => lot.price * lot.quantity)) /
+                  quantity
+
+        return {
+            side: quantity === 0 ? null : this.#side,
+            quantity,
+            size: this.#side === 'long' ? quantity : -quantity || 0,
+            price: clean(price),
+            profit: clean(this.#profitAt(this.#price)),
+        }
+    }
+
+    get equity(): number {
+        return clean(this.#equityAt(this.#price))
+    }
+
+    /** Those still open, as if they were closed at the last price. */
+    get open(): Trade[] {
+        return this.#lots.map(lot =>
+            this.#tradeOf(lot, lot.quantity, this.#price, lot.fees, null),
+        )
+    }
+
+    get waiting(): string[] {
+        return this.#orders.map(({ id }) => id)
+    }
+
+    enter(
+        side: Side,
+        {
+            id = side,
+            size = this.#settings.size,
+            limit,
+            stop,
+            ...exit
+        }: EntryOrder = {},
+    ): void {
+        if (this.#isFull(side) && !this.#orders.some(isClose)) {
+            this.#refuse(id, 'too many entries')
+
+            return
+        }
+        const quantity = this.#quantityFor(size, limit ?? stop ?? this.#price)
+        if (!(quantity > 0)) {
+            this.#refuse(id, 'no quantity')
+
+            return
+        }
+        this.#add({
+            id,
+            kind: 'entry',
+            side: sideOf(side),
+            quantity,
+            ...this.#pricesOf({ limit, stop }),
+            group: undefined,
+        })
+        if (
+            exit.takeProfit !== undefined ||
+            exit.stopLoss !== undefined ||
+            exit.trail !== undefined
+        ) {
+            this.exit({ ...exit, id: `${id} exit`, entry: id })
+        }
+    }
+
+    exit({
+        id = 'exit',
+        entry,
+        quantity,
+        takeProfit,
+        stopLoss,
+        trail,
+    }: ExitOrder): void {
+        if (!this.#hasSomethingFor(entry)) {
+            this.#refuse(id, 'nothing to exit')
+
+            return
+        }
+        const old = this.#orders.find(order => order.id === id)
+        this.#add({
+            id,
+            kind: 'exit',
+            entry,
+            quantity,
+            takeProfit,
+            stopLoss,
+            trail,
+            // One that is given again at every bar goes on from the best price it had.
+            best: old?.kind === 'exit' ? old.best : undefined,
+            isBound: this.#lotsOf(entry).length > 0,
+        })
+    }
+
+    close({ id = 'close', entry, quantity }: CloseOrder = {}): void {
+        if (this.#lotsOf(entry).length === 0) {
+            return
+        }
+        this.#add({
+            id,
+            kind: 'close',
+            entry,
+            quantity,
+            takeProfit: undefined,
+            stopLoss: undefined,
+            trail: undefined,
+            best: undefined,
+            isBound: true,
+        })
+    }
+
+    send({ id, side, quantity: asked, limit, stop, group }: PlainOrder): void {
+        const quantity = downToStep(asked, this.#instrument.quantityStep)
+        const name = id ?? side
+        if (!(quantity > 0)) {
+            this.#refuse(name, 'no quantity')
+
+            return
+        }
+        this.#add({
+            id: name,
+            kind: 'plain',
+            side,
+            quantity,
+            ...this.#pricesOf({ limit, stop }),
+            group,
+        })
+    }
+
+    cancel(id: string): void {
+        this.#orders = this.#orders.filter(order => order.id !== id)
+        this.#dropUseless()
+    }
+
+    cancelAll(): void {
+        this.#orders = []
+    }
+
+    /** The next bar: what waits is filled on the way through it. */
+    walk(bar: Bar): void {
+        this.#index += 1
+        this.#time = bar.time
+        const [open = bar.open, ...way] = wayThrough(bar)
+        this.#moveTo(open)
+        this.#fillBetween(open, open)
+        for (const next of way) {
+            this.#fillBetween(this.#price, next)
+        }
+    }
+
+    /** Fills what can be filled at the price of now, for orders that do not wait for the next bar. */
+    settle(): void {
+        this.#fillBetween(this.#price, this.#price)
+    }
+
+    #fillBetween(from: number, to: number): void {
+        let at = from
+        for (;;) {
+            let next: { order: Working; hit: Hit } | undefined
+            for (const order of this.#orders) {
+                const hit = this.#hitOf(order, at, to)
+                if (
+                    hit !== undefined &&
+                    (next === undefined || this.#isBefore(hit, order, next, at))
+                ) {
+                    next = { order, hit }
+                }
+            }
+            if (next === undefined) {
+                break
+            }
+            at = next.hit.price
+            this.#moveTo(at)
+            if (next.hit.does === 'limit' && !isLeaving(next.order)) {
+                next.order.stop = undefined
+            } else {
+                this.#fill(next.order, next.hit)
+            }
+        }
+        this.#moveTo(to)
+    }
+
+    /** What the price meets first. Of two at the same price, a market order comes before one that waits, then the older one. */
+    #isBefore(
+        hit: Hit,
+        order: Working,
+        other: { order: Working; hit: Hit },
+        at: number,
+    ): boolean {
+        const nearer = Math.abs(hit.price - at) - Math.abs(other.hit.price - at)
+        if (nearer !== 0) {
+            return nearer < 0
+        }
+        const isNow = this.#isAtMarket(order)
+
+        return isNow === this.#isAtMarket(other.order)
+            ? order.turn < other.order.turn
+            : isNow
+    }
+
+    #isAtMarket = (order: Working): boolean =>
+        isClose(order) ||
+        (!isLeaving(order) &&
+            order.limit === undefined &&
+            order.stop === undefined)
+
+    #hitOf(order: Working, from: number, to: number): Hit | undefined {
+        if (isLeaving(order)) {
+            return this.#hitOfExit(order, from, to)
+        }
+        const { side, limit, stop } = order
+        if (stop !== undefined) {
+            const price = meetsStop(side, stop, from, to)
+
+            return price === undefined
+                ? undefined
+                : { price, does: limit === undefined ? 'market' : 'limit' }
+        }
+        if (limit === undefined) {
+            return { price: from, does: 'market' }
+        }
+        const price = meetsLimit(side, limit, from, to)
+
+        return price === undefined ? undefined : { price, does: 'fill' }
+    }
+
+    #hitOfExit(order: Leaving, from: number, to: number): Hit | undefined {
+        const lots = this.#lotsOf(order.entry)
+        if (lots.length === 0) {
+            return undefined
+        }
+        if (order.kind === 'close') {
+            return { price: from, does: 'market' }
+        }
+        const side = this.#side === 'long' ? 'sell' : 'buy'
+        const { limit, stop } = this.#levelsOf(order, lots)
+        // When both are met at once, the loss counts.
+        const lost =
+            stop === undefined ? undefined : meetsStop(side, stop, from, to)
+        if (lost !== undefined) {
+            return { price: lost, does: 'market' }
+        }
+        const won =
+            limit === undefined ? undefined : meetsLimit(side, limit, from, to)
+
+        return won === undefined ? undefined : { price: won, does: 'fill' }
+    }
+
+    /** The prices of an exit, for what it gets out of. */
+    #levelsOf(order: Leaving, lots: Lot[]) {
+        const quantity = this.#quantityOf(lots)
+        const entry = sum(lots.map(lot => lot.price * lot.quantity)) / quantity
+        const direction = this.#side === 'long' ? 1 : -1
+        const priceOf = (level: Level, sign: number) =>
+            this.#toTick(
+                typeof level === 'number'
+                    ? level
+                    : entry + sign * direction * distanceOf(level, entry),
+            )
+        const stops: number[] = []
+        if (order.stopLoss !== undefined) {
+            stops.push(priceOf(order.stopLoss, -1))
+        }
+        if (order.trail !== undefined && order.best !== undefined) {
+            stops.push(
+                this.#toTick(
+                    order.best - direction * distanceOf(order.trail.by, entry),
+                ),
+            )
+        }
+
+        return {
+            limit:
+                order.takeProfit === undefined
+                    ? undefined
+                    : priceOf(order.takeProfit, 1),
+            // The nearer one.
+            stop:
+                stops.length === 0
+                    ? undefined
+                    : direction *
+                      Math.max(...stops.map(one => direction * one)),
+            trailAfter:
+                order.trail?.after === undefined
+                    ? undefined
+                    : priceOf(order.trail.after, 1),
+        }
+    }
+
+    #fill(order: Working, { price: met, does }: Hit): void {
+        this.#orders = this.#orders.filter(one => one !== order)
+        const side = isLeaving(order)
+            ? this.#side === 'long'
+                ? 'sell'
+                : 'buy'
+            : order.side
+        const { minMove } = this.#instrument
+        const price =
+            does === 'market'
+                ? clean(
+                      met +
+                          (side === 'buy' ? 1 : -1) *
+                              this.#settings.slippage *
+                              minMove,
+                  )
+                : met
+        const opposite =
+            this.#lots.length > 0 && sideOf(this.#side) !== side
+                ? this.#quantityOf(this.#lots)
+                : 0
+        let closing: number
+        let opening = 0
+        if (isLeaving(order)) {
+            const there = this.#quantityOf(this.#lotsOf(order.entry))
+            closing = Math.min(order.quantity ?? there, there)
+        } else if (order.kind === 'entry') {
+            closing = opposite
+            opening = order.quantity
+            if (this.#isFull(order.side === 'buy' ? 'long' : 'short')) {
+                this.#refuse(order.id, 'too many entries')
+                this.#dropUseless()
+
+                return
+            }
+        } else {
+            closing = Math.min(opposite, order.quantity)
+            opening = clean(order.quantity - closing)
+        }
+        const affordable = this.#affordable(opening, closing, price)
+        if (affordable < opening) {
+            this.#refuse(order.id, 'not enough money')
+            opening = affordable
+        }
+        const quantity = clean(closing + opening)
+        if (quantity > 0) {
+            const fee = this.#feeOf(quantity, price)
+            this.fills.push({
+                id: order.id,
+                side,
+                quantity,
+                price,
+                fee,
+                time: this.#time,
+            })
+            this.#closeLots(
+                closing,
+                price,
+                (fee * closing) / quantity,
+                order.id,
+                isLeaving(order) && this.#settings.closes === 'its entry'
+                    ? order.entry
+                    : undefined,
+            )
+            if (opening > 0) {
+                this.#side = side === 'buy' ? 'long' : 'short'
+                this.#lots.push({
+                    id: order.id,
+                    quantity: opening,
+                    price,
+                    time: this.#time,
+                    index: this.#index,
+                    fees: (fee * opening) / quantity,
+                    high: price,
+                    low: price,
+                })
+                for (const one of this.#orders) {
+                    if (isLeaving(one) && this.#lotsOf(one.entry).length > 0) {
+                        one.isBound = true
+                    }
+                }
+            }
+        }
+        if (!isLeaving(order) && order.group !== undefined) {
+            this.#tellGroup(order.group, quantity)
+        }
+        this.#dropUseless()
+        this.#moveTo(this.#price)
+    }
+
+    #tellGroup(
+        { name, then }: NonNullable<PlainOrder['group']>,
+        filled: number,
+    ): void {
+        this.#orders = this.#orders.flatMap(order => {
+            if (isLeaving(order) || order.group?.name !== name) {
+                return [order]
+            }
+            const quantity = clean(order.quantity - filled)
+
+            return then === 'cancel' || quantity <= 0
+                ? []
+                : [{ ...order, quantity }]
+        })
+    }
+
+    #closeLots(
+        quantity: number,
+        price: number,
+        fee: number,
+        id: string,
+        entry: string | undefined,
+    ): void {
+        let left = quantity
+        for (const lot of this.#lotsOf(entry)) {
+            if (left <= 0) {
+                break
+            }
+            const closed = Math.min(lot.quantity, left)
+            const entryFees = (lot.fees * closed) / lot.quantity
+            const trade = this.#tradeOf(
+                lot,
+                closed,
+                price,
+                entryFees + (fee * closed) / quantity,
+                { id, time: this.#time, price },
+            )
+            this.trades.push(trade)
+            this.#made += trade.net
+            lot.quantity = clean(lot.quantity - closed)
+            lot.fees -= entryFees
+            left = clean(left - closed)
+        }
+        this.#lots = this.#lots.filter(lot => lot.quantity > 0)
+        // The prices of an exit are those of the position it was for. The next one must not get them.
+        this.#orders = this.#orders.filter(
+            order =>
+                !isLeaving(order) ||
+                !order.isBound ||
+                this.#lotsOf(order.entry).length > 0,
+        )
+    }
+
+    #tradeOf(
+        lot: Lot,
+        quantity: number,
+        price: number,
+        fees: number,
+        exit: Trade['exit'],
+    ): Trade {
+        const madeAt = (at: number) =>
+            clean(
+                (this.#side === 'long' ? at - lot.price : lot.price - at) *
+                    quantity *
+                    this.#instrument.pointValue,
+            )
+        const gross = madeAt(price)
+
+        return {
+            side: this.#side,
+            quantity,
+            entry: { id: lot.id, time: lot.time, price: lot.price },
+            exit,
+            gross,
+            fees: clean(fees),
+            net: clean(gross - fees),
+            bars: this.#index - lot.index,
+            best: Math.max(0, madeAt(lot.high), madeAt(lot.low)),
+            worst: Math.min(0, madeAt(lot.high), madeAt(lot.low)),
+        }
+    }
+
+    /** The price is here now: how good and how bad it was so far, and what follows it. */
+    #moveTo(price: number): void {
+        this.#price = price
+        for (const lot of this.#lots) {
+            lot.high = Math.max(lot.high, price)
+            lot.low = Math.min(lot.low, price)
+        }
+        for (const order of this.#orders) {
+            if (order.kind === 'exit' && order.trail !== undefined) {
+                this.#follow(order, price)
+            }
+        }
+        const equity = this.#equityAt(price)
+        this.#peak = Math.max(this.#peak, equity)
+        const below = this.#peak - equity
+        this.maxDrawdown = Math.max(this.maxDrawdown, below)
+        this.maxDrawdownPercent = Math.max(
+            this.maxDrawdownPercent,
+            (100 * below) / this.#peak,
+        )
+    }
+
+    #follow(order: Leaving, price: number): void {
+        const lots = this.#lotsOf(order.entry)
+        if (lots.length === 0) {
+            return
+        }
+        const direction = this.#side === 'long' ? 1 : -1
+        if (order.best === undefined) {
+            const { trailAfter } = this.#levelsOf(order, lots)
+            if (
+                trailAfter === undefined ||
+                direction * price >= direction * trailAfter
+            ) {
+                order.best = price
+            }
+        } else if (direction * price > direction * order.best) {
+            order.best = price
+        }
+    }
+
+    #add(order: Omit<Waiting, 'turn'> | Omit<Leaving, 'turn'>): void {
+        this.#turn += 1
+        this.#orders = [
+            ...this.#orders.filter(({ id }) => id !== order.id),
+            { ...order, turn: this.#turn } as Working,
+        ]
+    }
+
+    /** An exit is of no use when what it was for is gone and will not come. */
+    #dropUseless(): void {
+        this.#orders = this.#orders.filter(
+            order => !isLeaving(order) || this.#hasSomethingFor(order.entry),
+        )
+    }
+
+    #isFull = (side: Side): boolean =>
+        this.#side === side &&
+        this.#lots.length >= Math.max(1, this.#settings.entries)
+
+    #hasSomethingFor = (entry: string | undefined): boolean =>
+        this.#lotsOf(entry).length > 0 ||
+        this.#orders.some(
+            order =>
+                !isLeaving(order) &&
+                (entry === undefined || order.id === entry),
+        )
+
+    #lotsOf = (entry: string | undefined): Lot[] =>
+        entry === undefined
+            ? this.#lots
+            : this.#lots.filter(({ id }) => id === entry)
+
+    #quantityOf = (lots: Lot[]): number =>
+        clean(sum(lots.map(({ quantity }) => quantity)))
+
+    #quantityFor(size: Size, price: number): number {
+        const { pointValue, quantityStep } = this.#instrument
+        const value = price * pointValue
+        const quantity =
+            'quantity' in size
+                ? size.quantity
+                : 'cash' in size
+                  ? size.cash / value
+                  : (this.equity * size.percentOfEquity) / 100 / value
+
+        return downToStep(quantity, quantityStep)
+    }
+
+    /** How much of what an order opens the account can pay for. */
+    #affordable(opening: number, closing: number, price: number): number {
+        const { margin } = this.#settings
+        if (margin === 0 || opening === 0) {
+            return opening
+        }
+        const { pointValue, quantityStep } = this.#instrument
+        const kept = closing > 0 ? 0 : this.#quantityOf(this.#lots)
+        const most =
+            this.#equityAt(price) / (price * pointValue * margin) - kept
+
+        return Math.min(opening, Math.max(0, downToStep(most, quantityStep)))
+    }
+
+    #feeOf(quantity: number, price: number): number {
+        const { commission } = this.#settings
+
+        return clean(
+            'perOrder' in commission
+                ? commission.perOrder
+                : 'perUnit' in commission
+                  ? commission.perUnit * quantity
+                  : (commission.percent / 100) *
+                    quantity *
+                    price *
+                    this.#instrument.pointValue,
+        )
+    }
+
+    #profitAt(price: number): number {
+        const direction = this.#side === 'long' ? 1 : -1
+
+        return sum(
+            this.#lots.map(
+                lot =>
+                    direction *
+                    (price - lot.price) *
+                    lot.quantity *
+                    this.#instrument.pointValue,
+            ),
+        )
+    }
+
+    #equityAt = (price: number): number =>
+        this.#settings.capital +
+        this.#made +
+        (this.#lots.length === 0 ? 0 : this.#profitAt(price)) -
+        sum(this.#lots.map(({ fees }) => fees))
+
+    #pricesOf = (prices: {
+        limit: number | undefined
+        stop: number | undefined
+    }) => ({
+        limit:
+            prices.limit === undefined ? undefined : this.#toTick(prices.limit),
+        stop: prices.stop === undefined ? undefined : this.#toTick(prices.stop),
+    })
+
+    #toTick = (price: number): number => toStep(price, this.#instrument.minMove)
+
+    #refuse(id: string, reason: Refusal['reason']): void {
+        this.refusals.push({ id, time: this.#time, reason })
+    }
+}
+
+const distanceOf = (
+    level: { points: number } | { percent: number },
+    entry: number,
+): number => ('points' in level ? level.points : (entry * level.percent) / 100)

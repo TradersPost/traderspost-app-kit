@@ -13,6 +13,7 @@ import { join, resolve } from 'node:path'
 
 const root = resolve(import.meta.dirname, '..')
 const PACKAGES = [
+    'engine',
     'accounts',
     'analytics',
     'chart',
@@ -62,6 +63,8 @@ import { Results } from '@traderspost/analytics'
 import { resultText } from '@traderspost/analytics/text'
 import { TIMEFRAMES, TradingChart } from '@traderspost/chart'
 import { marketText } from '@traderspost/chart/text'
+import { backtest } from '@traderspost/engine'
+import { ema } from '@traderspost/engine/indicators'
 import { startMock } from '@traderspost/mock'
 import { QuickTrader, Trader } from '@traderspost/orders'
 import { reviewOf } from '@traderspost/orders/text'
@@ -84,6 +87,10 @@ export const results: number = Results
 export const result: number = resultText
 // @ts-expect-error
 export const curve: number = PnlCurve
+// @ts-expect-error
+export const engine: number = backtest
+// @ts-expect-error
+export const average: string = ema
 // @ts-expect-error
 export const chart: number = TradingChart
 // @ts-expect-error
