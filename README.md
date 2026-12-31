@@ -77,6 +77,9 @@ Build and test against `@traderspost/mock`, never against a live account.
 They build on the [TradersPost TypeScript SDK](https://github.com/TradersPost/traderspost-typescript-sdk), which calls the API. Only `react`
 and `react-native` need React, and only `vite` needs Vite.
 
+**More indicators for the chart:** [`@traderspost/indicators`](https://github.com/TradersPost/traderspost-indicators) has the expected move from the VIX or the VXN,
+the VIX term structure and In Play. It is a package of its own that works without this kit too, on any Vela chart or in Node.
+
 ## The components
 
 `@traderspost/react` has what most trading apps need, ready to use and in your colors. **[See all of them, with pictures and code](docs/components.md).**
