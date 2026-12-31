@@ -1,4 +1,6 @@
 // The mock behind the real SDK: what it answers is read by the SDK as an answer of TradersPost is.
+import { once } from 'node:events'
+import { request } from 'node:http'
 import {
     createClient,
     OAuth,
@@ -228,6 +230,21 @@ test('changes come over the stream, in order', async () => {
     await running
 
     expect(seen).toEqual(['order 1 new', 'order 2 filled', 'position 1'])
+})
+
+test('answers a call that offers HTTP/2, as the Java SDK does', async () => {
+    const call = request(`${mock.url}/v1/account`, {
+        headers: {
+            Authorization: `Bearer ${mock.token}`,
+            Connection: 'Upgrade, HTTP2-Settings',
+            Upgrade: 'h2c',
+            'HTTP2-Settings': 'AAEAAEAA',
+        },
+    }).end()
+    const [response] = await once(call, 'response')
+    response.resume()
+
+    expect(response.statusCode).toBe(200)
 })
 
 test('signs in to a page and an app of this computer, and to nothing else', async () => {

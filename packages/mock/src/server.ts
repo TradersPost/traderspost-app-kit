@@ -103,12 +103,19 @@ export async function startMock({
 }: MockOptions = {}): Promise<Mock> {
     // Before anything listens, as an account can be wrong.
     const accounts = asked.map(accountOf)
-    const server = createServer((request, response) => {
-        answer(request, response).catch((error: unknown) => {
-            console.error(error)
-            response.writeHead(500).end()
-        })
-    })
+    const server = createServer(
+        {
+            // Java offers HTTP/2 with an Upgrade header on calls that are not streams.
+            shouldUpgradeCallback: ({ headers }) =>
+                headers.upgrade?.toLowerCase() === 'websocket',
+        },
+        (request, response) => {
+            answer(request, response).catch((error: unknown) => {
+                console.error(error)
+                response.writeHead(500).end()
+            })
+        },
+    )
     await new Promise<void>((resolve, reject) => {
         server.once('error', reject)
         server.listen(port, HOST, resolve)
