@@ -9,7 +9,7 @@
         "@fontsource-variable/inter": "6.0.1",
         "@luxalgo/vela": "0.11.7",
         "@traderspost/accounts": "^0.11.1",
-        "@traderspost/chart": "^0.10.0",
+        "@traderspost/chart": "^0.10.1",
         "@traderspost/engine": "^0.3.0",
         "@traderspost/mock": "^0.6.0",
         "@traderspost/orders": "^0.7.0",

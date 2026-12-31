@@ -1,6 +1,6 @@
 {
     "name": "@traderspost/chart",
-    "version": "0.10.0",
+    "version": "0.10.1",
     "description": "A live trading chart that shows your trades, on TradersPost and Vela",
     "keywords": [
         "traderspost",
