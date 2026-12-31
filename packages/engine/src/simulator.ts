@@ -301,14 +301,24 @@ export class Simulator implements Orders {
 
     /** The next bar: what waits is filled on the way through it. */
     walk(bar: Bar): void {
-        this.#index += 1
-        this.#time = bar.time
         const [open = bar.open, ...way] = wayThrough(bar)
+        this.start(bar.time, open)
+        for (const next of way) {
+            this.go(next)
+        }
+    }
+
+    /** A bar opens. The price jumps there, and what waits in between is filled at the open. */
+    start(time: number, open: number): void {
+        this.#index += 1
+        this.#time = time
         this.#moveTo(open)
         this.#fillBetween(open, open)
-        for (const next of way) {
-            this.#fillBetween(this.#price, next)
-        }
+    }
+
+    /** The price goes on in the same bar. */
+    go(price: number): void {
+        this.#fillBetween(this.#price, price)
     }
 
     /** Fills what can be filled at the price of now, for orders that do not wait for the next bar. */

@@ -74,6 +74,7 @@ import { PnlCurve } from '@traderspost/react/analytics'
 import { ChartStage } from '@traderspost/react/chart'
 import { OrderForm, ReviewDialog } from '@traderspost/react/orders'
 import { Backtest } from '@traderspost/runner'
+import { FileJournal } from '@traderspost/runner/node'
 import { StrategyFields } from '@traderspost/react/backtest'
 import { SIMULATED_TEXT } from '@traderspost/runner/text'
 import { SignIn } from '@traderspost/sign-in'
@@ -103,6 +104,8 @@ export const simulated: number = SIMULATED_TEXT
 export const fields: number = StrategyFields
 // @ts-expect-error
 export const chart: number = TradingChart
+// @ts-expect-error
+export const journal: number = FileJournal
 // @ts-expect-error
 export const gate: number = PaperGate
 // @ts-expect-error

@@ -13,6 +13,7 @@ import type {
     Fill,
     Instrument,
     Orders,
+    Position,
     Result,
     Settings,
     Trade,
@@ -91,6 +92,8 @@ export class Run {
     #barsOpen = 0
     #plots: Result['plots'] = {}
     #isBroke = false
+    /** The bar that `move` is in, or null when the last one is closed. */
+    #forming: number | null = null
 
     constructor(
         strategy: Strategy<Inputs>,
@@ -156,13 +159,52 @@ export class Run {
         return this.#isBroke
     }
 
-    /** Goes on with the next closed bar. */
-    next(bar: Bar): Step {
+    get position(): Position {
+        return this.#simulator.position
+    }
+
+    /** What the account is worth at the last price. */
+    get equity(): number {
+        return this.#simulator.equity
+    }
+
+    /**
+     * The price of now, in the bar that opened at `time` and is not closed yet. The first one is its open. What waits is filled when the price
+     * gets there, and the strategy is only asked when the bar closes, with `next`. Gives what filled.
+     */
+    move(time: number, price: number): Fill[] {
+        if (!Number.isFinite(price)) {
+            throw new Error('A price has to be a number.')
+        }
+        const simulator = this.#simulator
+        const fills = simulator.fills.length
+        if (this.#forming === null) {
+            this.#mustFollow(time)
+            this.#forming = time
+            simulator.start(time, price)
+        } else if (this.#forming === time) {
+            simulator.go(price)
+        } else {
+            throw new Error('The bar before has to be closed first.')
+        }
+
+        return simulator.fills.slice(fills)
+    }
+
+    #mustFollow(time: number): void {
         const last = this.#bars.at(-1)
-        if (last !== undefined && bar.time <= last.time) {
+        if (last !== undefined && time <= last.time) {
             throw new Error(
                 'The bars have to come in the order of their time, each once.',
             )
+        }
+    }
+
+    /** Goes on with the next closed bar. Of the one that `move` was in, only the way to its close is left. */
+    next(bar: Bar): Step {
+        this.#mustFollow(bar.time)
+        if (this.#forming !== null && this.#forming !== bar.time) {
+            throw new Error('The bar before has to be closed first.')
         }
         if (
             ![bar.time, bar.open, bar.high, bar.low, bar.close].every(
@@ -178,7 +220,12 @@ export class Run {
         if (this.#first === -1 && bar.time >= this.#from) {
             this.#first = this.#bars.length - 1
         }
-        simulator.walk(bar)
+        if (this.#forming === null) {
+            simulator.walk(bar)
+        } else {
+            simulator.go(bar.close)
+            this.#forming = null
+        }
         this.#onBar(bar)
         if (this.settings.fillAt === 'close') {
             simulator.settle()

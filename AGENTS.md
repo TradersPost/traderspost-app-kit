@@ -6,22 +6,22 @@ For AI coding tools and for people. Apps with real money are built on these pack
 
 An npm workspace of TypeScript packages for trading apps on TradersPost. Each is published to npm by itself, with a version of its own.
 
-| Folder                   | What is in it                                                                                                                           |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/accounts/`     | Live positions, orders, profit and balances. Needs only the SDK                                                                         |
-| `packages/analytics/`    | The results of TradersPost Analytics. Needs `accounts`                                                                                  |
-| `packages/engine/`       | Runs a strategy on bars, with simulated orders. Needs nothing, not even the SDK                                                         |
-| `packages/runner/`       | Tries a strategy of `engine` on the bars of the API. Needs `accounts`, `analytics` and `engine`                                         |
-| `packages/chart/`        | The chart and the trades on it. Needs `accounts` and Vela                                                                               |
-| `packages/orders/`       | The rules of an order form, and orders that are confirmed and sent once. Needs `accounts`                                               |
-| `packages/react/`        | The parts most apps need, for React. Needs `accounts`, and `orders`, `chart` or `analytics` only for the parts in the file of that name |
-| `packages/react-native/` | The same for apps on iPhone, Android and the Mac, with Expo. Each part in the `exports` needs only its own packages                     |
-| `packages/sign-in/`      | The sign-in of a page in the browser, and in `src/node.ts` that of a program and the gate for paper accounts. Needs only the SDK        |
-| `packages/vite/`         | A Vite plugin: the content security policy and the address of an app. Needs none of the others                                          |
-| `packages/mock/`         | A pretend API. Needs none of the others                                                                                                 |
-| `packages/create-app/`   | The command that makes an app, the app itself in `template/`, and in there `docs/app-kit.md`, the guide for the agents of customers     |
-| `examples/`              | The smallest use of each, on the mock                                                                                                   |
-| `e2e/`                   | Browser tests of the chart and the sign-in (Playwright). Unit tests are in the `test/` of each package                                  |
+| Folder                   | What is in it                                                                                                                            |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/accounts/`     | Live positions, orders, profit and balances. Needs only the SDK                                                                          |
+| `packages/analytics/`    | The results of TradersPost Analytics. Needs `accounts`                                                                                   |
+| `packages/engine/`       | Runs a strategy on bars, with simulated orders. Needs nothing, not even the SDK                                                          |
+| `packages/runner/`       | Tries a strategy of `engine` on past bars, and runs it on live ones with signals to TradersPost. Needs `accounts`, `analytics`, `engine` |
+| `packages/chart/`        | The chart and the trades on it. Needs `accounts` and Vela                                                                                |
+| `packages/orders/`       | The rules of an order form, and orders that are confirmed and sent once. Needs `accounts`                                                |
+| `packages/react/`        | The parts most apps need, for React. Needs `accounts`, and `orders`, `chart` or `analytics` only for the parts in the file of that name  |
+| `packages/react-native/` | The same for apps on iPhone, Android and the Mac, with Expo. Each part in the `exports` needs only its own packages                      |
+| `packages/sign-in/`      | The sign-in of a page in the browser, and in `src/node.ts` that of a program and the gate for paper accounts. Needs only the SDK         |
+| `packages/vite/`         | A Vite plugin: the content security policy and the address of an app. Needs none of the others                                           |
+| `packages/mock/`         | A pretend API. Needs none of the others                                                                                                  |
+| `packages/create-app/`   | The command that makes an app, the app itself in `template/`, and in there `docs/app-kit.md`, the guide for the agents of customers      |
+| `examples/`              | The smallest use of each, on the mock                                                                                                    |
+| `e2e/`                   | Browser tests of the chart and the sign-in (Playwright). Unit tests are in the `test/` of each package                                   |
 
 ## Commands
 
@@ -43,7 +43,9 @@ A package uses the built files of another one: `npm run build` first when you ru
    happen, the person sees it and says yes, and it is sent once. `src/quick.ts` sends at a tap, and only while the person has turned it on, for one
    symbol in one account up to a size. It is off at the start and never turns itself on. `src/copier.ts` sends in the other
    accounts of the person when something happens in the one they chose, and only while they have it on. `src/get-out.ts` closes a whole account when
-   they say so. Nothing else calls the broker to change something. `chart` tells the app what the person did, and `accounts`
+   they say so. Nothing else calls the broker to change something. `src/forward.ts` of `runner` sends
+   no order, but signals to a strategy at TradersPost, which has its own settings and approvals. It is refused real money unless the app allows it,
+   writes a signal down before it sends it, and what is late never opens anything. `chart` tells the app what the person did, and `accounts`
    only reads.
 2. **Copying is only between the accounts of one person.** All of them come from one sign-in. Nothing acts in the account of somebody else, takes a
    second token, or sends a trade to another person: TradersPost does not allow that, and neither does this kit.

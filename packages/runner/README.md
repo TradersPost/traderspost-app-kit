@@ -1,7 +1,7 @@
 # @traderspost/runner
 
-Tries a strategy of [`@traderspost/engine`](../engine) on real bars: it reads them, runs the strategy, and gives what it would have made in the form of
-TradersPost Analytics, so that the same components show it. Part of the [TradersPost App Kit](https://github.com/TradersPost/traderspost-app-kit).
+Tries a strategy of [`@traderspost/engine`](../engine) on real bars, and runs it on live ones. A test gives what the strategy would have made in the form
+of TradersPost Analytics, so that the same components show it. A live run sends each trade as a signal to a strategy at TradersPost. Part of the [TradersPost App Kit](https://github.com/TradersPost/traderspost-app-kit).
 
 ```bash
 npm install @traderspost/runner @traderspost/engine @traderspost/accounts @traderspost/analytics @traderspost/sdk
@@ -34,19 +34,73 @@ test.setInput('fast', 12)
 For React, `StrategyFields`, `TestFields` and `TestNotes` are in [`@traderspost/react/backtest`](../react), and the components for results take
 `test.results`: `<PnlCurve results={test.results} />`.
 
+## On live bars
+
+`Forward` runs the same strategy on the bars as they come. Its orders fill in a simulation at the live price, and each fill is a signal to a strategy at
+TradersPost, as an alert of TradingView would be. That strategy decides what is really traded: its subscriptions, their sizes and their approvals.
+
+```bash
+export TRADERSPOST_TOKEN=…
+# Only simulates
+npx traderspost-run averages.ts --symbol AAPL --timeframe 5m
+# Sends signals, and goes on where it was after a restart
+npx traderspost-run averages.ts --symbol AAPL --timeframe 5m --send-to <strategy id> --journal averages.jsonl
+```
+
+```ts
+import { LiveStream } from '@traderspost/accounts'
+import { Forward } from '@traderspost/runner'
+import { FileJournal } from '@traderspost/runner/node'
+
+const live = new LiveStream(client)
+await live.open()
+const run = new Forward(
+    client,
+    live,
+    {
+        strategy: averages,
+        ticker: { symbol: 'AAPL', assetClass: 'us_equity', about: '' },
+        account: null,
+        timeframe: '5m',
+        session: 'regular',
+        inputs: {},
+        settings: {},
+        // The id of a strategy at TradersPost, or null to only simulate.
+        sendTo: strategyId,
+    },
+    { journal: new FileJournal('averages.jsonl') },
+)
+run.onChange(() => console.log(run.state, run.position, run.signals))
+```
+
+- **A stop is only watched while the program runs.** It is not at the broker. Give the strategy at TradersPost a stop loss of its own to be safe.
+- **A strategy that trades with real money is refused** unless `allowLive` is true. The token needs the scope to trade in that mode too.
+- Nothing is sent twice. A signal without an answer is `unclear`, and a person has to look. One that certainly never left is tried again: an exit until
+  it arrives, an entry for half a minute.
+- After a break, entries that are late are `missed`, as the price is another one by now. Exits are always sent.
+- A fill at a broker has another price than the simulation, and the broker can refuse. Compare `run.signals` with the trades of the strategy: the
+  `signalId` is the same.
+- A run starts without a position, and its first order can come when the bar that is forming closes.
+- A part of a position is closed as a percentage, so the account may trade another size. Futures are closed by their number of contracts.
+- For adding to a position and for turning around, the subscription has to allow that.
+- Changing the inputs or the settings is another run, and needs a journal of its own. After changing the code of a strategy, start a new one too.
+
 ## What is in it
 
-| Name                                                             | What it does                                                                                |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `Backtest`                                                       | A test that runs again whenever something is changed. It is a `Store`                       |
-| `change(plan)`, `setInput(name, value)`, `setSettings(settings)` | Change something. Another strategy starts with inputs and settings of its own               |
-| `state`, `progress`, `error`                                     | `reading`, `running`, `ready` or `failed`, how far that is, and what went wrong             |
-| `result`                                                         | All that the engine says: trades, fills, equity, the summary, and what was refused          |
-| `results`                                                        | The `Results` of [`@traderspost/analytics`](../analytics), of the closed trades of the test |
-| `run()`, `close()`                                               | Runs it again, and stops it                                                                 |
-| `BarReader`                                                      | Only the bars, read once and kept, with some before the first day for the indicators        |
-| `TestedAnalytics`                                                | Any result of the engine as Analytics would answer it                                       |
-| `@traderspost/runner/text`                                       | In English: `noteTexts`, `testProblemText`, `stateText`, `inputText`, and `SIMULATED_TEXT`  |
+| Name                                                             | What it does                                                                                                                         |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `Backtest`                                                       | A test that runs again whenever something is changed. It is a `Store`                                                                |
+| `change(plan)`, `setInput(name, value)`, `setSettings(settings)` | Change something. Another strategy starts with inputs and settings of its own                                                        |
+| `state`, `progress`, `error`                                     | `reading`, `running`, `ready` or `failed`, how far that is, and what went wrong                                                      |
+| `result`                                                         | All that the engine says: trades, fills, equity, the summary, and what was refused                                                   |
+| `results`                                                        | The `Results` of [`@traderspost/analytics`](../analytics), of the closed trades of the test                                          |
+| `run()`, `close()`                                               | Runs it again, and stops it                                                                                                          |
+| `Forward`                                                        | A run on live bars. It is a `Store`, with `state`, `link`, `result`, `position`, `signals`                                           |
+| `stop({ isGettingOut })`                                         | Ends a live run, and can close what is open                                                                                          |
+| `FileJournal` of `@traderspost/runner/node`                      | Remembers a live run in a file. Only one program can have it at a time                                                               |
+| `BarReader`                                                      | Only the bars, read once and kept, with some before the first day for the indicators                                                 |
+| `TestedAnalytics`                                                | Any result of the engine as Analytics would answer it                                                                                |
+| `@traderspost/runner/text`                                       | In English: `noteTexts`, `testProblemText`, `stateText`, `inputText`, `forwardText`, `sentText`, `SIMULATED_TEXT` and `FORWARD_TEXT` |
 
 ## What to know
 
@@ -57,7 +111,7 @@ For React, `StrategyFields`, `TestFields` and `TestNotes` are in [`@traderspost/
 - Only bars that are closed count, so a test up to today does not change with the bar that is still open.
 - For futures, a strategy trades one contract unless it says how many, and needs a tenth of their value in the account. A broker asks for its own margin.
 - The days are those of New York. Bars of a day or longer have no hour, and count for the day they are written with.
-- The token needs the scope `read:trading`.
+- The token needs the scope `read:trading`. A live run needs `stream:market` too, and `write:trading:paper` to send.
 
 ## License
 

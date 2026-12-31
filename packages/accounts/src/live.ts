@@ -377,10 +377,13 @@ export class LiveStream {
                 this.#refuse(refused, error.message)
             }
             this.#start()
-        } else if (!(error instanceof AuthenticationError)) {
-            console.error(error)
+        } else {
             this.#tellAll('lost')
-            setTimeout(() => this.#start(), START_AGAIN_MS)
+            // Without a sign-in there is nothing to try again.
+            if (!(error instanceof AuthenticationError)) {
+                console.error(error)
+                setTimeout(() => this.#start(), START_AGAIN_MS)
+            }
         }
     }
 

@@ -1,13 +1,14 @@
 {
     "name": "@traderspost/runner",
     "version": "0.1.0",
-    "description": "Tries a trading strategy on the bars of TradersPost and its brokers, and shows what it would have made",
+    "description": "Tries a trading strategy on past bars of TradersPost and its brokers, and runs it on live ones",
     "keywords": [
         "traderspost",
         "trading",
         "strategy",
         "backtest",
-        "backtesting"
+        "backtesting",
+        "live-trading"
     ],
     "license": "Apache-2.0",
     "type": "module",
@@ -27,6 +28,10 @@
             "types": "./dist/text.d.ts",
             "default": "./dist/text.js"
         },
+        "./node": {
+            "types": "./dist/node.d.ts",
+            "default": "./dist/node.js"
+        },
         "./package.json": "./package.json"
     },
     "files": [
@@ -34,6 +39,9 @@
         "src",
         "CHANGELOG.md"
     ],
+    "bin": {
+        "traderspost-run": "dist/cli.js"
+    },
     "engines": {
         "node": ">=24"
     },

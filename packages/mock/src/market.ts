@@ -324,6 +324,19 @@ export function barsBefore(
     }
 }
 
+/** The bar that closed since a moment, or null when none did. */
+export function barClosedSince(
+    listing: Listing,
+    timeframe: string,
+    since: number,
+): MockBar | null {
+    const start = startOf(since, timeframe)
+
+    return startOf(Date.now(), timeframe) === start
+        ? null
+        : barFrom(listing, start, timeframe, Date.now())
+}
+
 /** The bar that is forming, or null while the market is closed. */
 export const barNow = (listing: Listing, timeframe: string): MockBar | null =>
     isTrading(listing)

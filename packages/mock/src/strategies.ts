@@ -1,4 +1,4 @@
-// One strategy, the subscription that trades it in an account, and the signal and the trade of its last alert. They are only there to be read.
+// One strategy, the subscription that trades it in an account, and the signal and the trade of its last alert. New signals are taken and listed, and make no order.
 import type { MockBrokerInfo } from './brokers.ts'
 import { priceAt } from './market.ts'
 import type { StreamedAccount } from './stream.ts'
@@ -96,6 +96,95 @@ const CONFIGURATION = {
     use_signal_exit_reject_after: false,
 }
 
+const verified = (status: string) => ({ confirmed: false, status })
+const ACTIONS = [
+    'buy',
+    'sell',
+    'add',
+    'resize',
+    'exit',
+    'flatten',
+    'reverse',
+    'breakeven',
+    'cancel',
+]
+
+const expectedOf = (payload: Record<string, unknown>) => ({
+    ticker: payload.ticker ?? null,
+    action: payload.action ?? null,
+    sentiment: payload.sentiment ?? null,
+    order_type: null,
+    quantity: payload.quantity ?? null,
+    quantity_type: payload.quantityType ?? null,
+    limit_price: null,
+    stop_price: null,
+    take_profit: null,
+    stop_loss: null,
+})
+const hoursOf = () => ({
+    asset_class: ASSET_CLASS,
+    always_open: false,
+    open: null,
+    checked_at: null,
+    next_open: null,
+    next_close: null,
+    error: null,
+    failure: null,
+    message: null,
+})
+
+/** What is wrong with a signal, or null. */
+export const problemOfSignal = (
+    { ticker, action }: Record<string, unknown>,
+    tickers: string[],
+) =>
+    !tickers.includes(String(ticker))
+        ? {
+              code: 'invalid-ticker',
+              title: 'Invalid ticker',
+              description: `The strategy does not trade ${ticker}.`,
+          }
+        : !ACTIONS.includes(String(action))
+          ? {
+                code: 'invalid-action',
+                title: 'Invalid action',
+                description: `There is no action "${action}".`,
+            }
+          : null
+
+/** What a signal would do. */
+export const planOf = (
+    { id, name }: { id: string; name: string },
+    subscription: { id: string; mode: string } | undefined,
+    payload: Record<string, unknown>,
+) => ({
+    would_submit: payload,
+    strategy_id: id,
+    strategy_name: name,
+    subscription_modes: subscription === undefined ? [] : [subscription.mode],
+    verification: verified('not_submitted'),
+    expected: expectedOf(payload),
+    market_hours: hoursOf(),
+    subscriptions:
+        subscription === undefined
+            ? []
+            : [
+                  {
+                      subscription_id: subscription.id,
+                      subscription_mode: subscription.mode,
+                      auto_submit: true,
+                      signal: payload,
+                      errors: [],
+                      no_trade_reason: null,
+                      messages: [],
+                  },
+              ],
+    subscriptions_total: subscription === undefined ? 0 : 1,
+    truncated: false,
+    subscribers_reached: 0,
+    test: false,
+})
+
 /** The paper account comes first. Without an account that trades the stock there is a strategy and nobody subscribed to it. */
 export function strategiesOf(
     accounts: StreamedAccount[],
@@ -147,13 +236,63 @@ export function strategiesOf(
         webhook_id: WEBHOOK,
         url: `${url}/webhook/${WEBHOOK}/mock`,
     }
+    const signalOf = (
+        id: string,
+        payload: Record<string, unknown>,
+        at: (offset: number) => string,
+    ) => ({
+        id,
+        webhook_id: WEBHOOK,
+        strategy_name: strategy.name,
+        symbol: SYMBOL,
+        action: payload.action ?? null,
+        sentiment: payload.sentiment ?? null,
+        payload,
+        status: 'success',
+        message: null,
+        message_code: null,
+        message_title: null,
+        payload_description: null,
+        user_agent: '',
+        sent_by: 'trading_view',
+        ip: null,
+        handled_at: at(400),
+        sent_at: null,
+        received_at: at(0),
+        duration_ms: null,
+        created_at: at(0),
+        app_url: `${url}/signals/${id}`,
+    })
+    const signals: ReturnType<typeof signalOf>[] =
+        account === undefined
+            ? []
+            : [signalOf(SIGNAL, { ticker: SYMBOL, action: 'buy' }, at)]
+    const take = (payload: Record<string, unknown>) => {
+        const now = Date.now()
+        const signal = {
+            ...signalOf(crypto.randomUUID(), payload, offset =>
+                new Date(now + offset).toISOString(),
+            ),
+            sent_by: 'api',
+        }
+        signals.unshift(signal)
+
+        return {
+            signal,
+            signal_id: signal.id,
+            verification: verified('pending_broker_confirmation'),
+            expected: expectedOf(payload),
+            market_hours: hoursOf(),
+        }
+    }
     if (account === undefined) {
         return {
             strategies: [strategy] as const,
             webhook,
             subscriptions: [],
-            signals: [],
+            signals,
             trades: [],
+            take,
         }
     }
 
@@ -183,31 +322,7 @@ export function strategiesOf(
                 app_url: `${url}/subscriptions/${SUBSCRIPTION}`,
             },
         ],
-        signals: [
-            {
-                id: SIGNAL,
-                webhook_id: WEBHOOK,
-                strategy_name: strategy.name,
-                symbol: SYMBOL,
-                action: 'buy',
-                sentiment: null,
-                payload: { ticker: SYMBOL, action: 'buy' },
-                status: 'success',
-                message: null,
-                message_code: null,
-                message_title: null,
-                payload_description: null,
-                user_agent: '',
-                sent_by: 'trading_view',
-                ip: null,
-                handled_at: at(400),
-                sent_at: null,
-                received_at: at(0),
-                duration_ms: null,
-                created_at: at(0),
-                app_url: `${url}/signals/${SIGNAL}`,
-            },
-        ],
+        signals,
         trades: [
             {
                 id: TRADE,
@@ -250,5 +365,6 @@ export function strategiesOf(
                 app_url: `${url}/trades/${TRADE}`,
             },
         ],
+        take,
     }
 }

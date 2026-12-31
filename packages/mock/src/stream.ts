@@ -5,7 +5,7 @@ import type { Duplex } from 'node:stream'
 import { type WebSocket, WebSocketServer } from 'ws'
 import type { Change, MockBroker } from './broker.ts'
 import { channelsOf } from './brokers.ts'
-import { barNow, listingOf, quoteOf } from './market.ts'
+import { barClosedSince, barNow, listingOf, quoteOf } from './market.ts'
 
 const PROTOCOL = 'traderspost.v1'
 const HOUR = 3_600_000
@@ -49,6 +49,7 @@ export class MockStreams {
     /** The number of the last message, for each account and stream. */
     #seqs = new Map<string, number>()
     #timer: ReturnType<typeof setInterval>
+    #lastTick = Date.now()
 
     constructor(accounts: StreamedAccount[]) {
         this.#accounts = accounts
@@ -257,17 +258,23 @@ export class MockStreams {
     }
 
     #tick(): void {
+        const since = this.#lastTick
+        this.#lastTick = Date.now()
         for (const { broker } of this.#accounts) {
             broker.tick()
         }
         for (const client of this.#clients) {
             for (const subscription of client.subscriptions.values()) {
-                this.#market(client, subscription)
+                this.#market(client, subscription, since)
             }
         }
     }
 
-    #market(client: Client, subscription: Subscription): void {
+    #market(
+        client: Client,
+        subscription: Subscription,
+        since = Date.now(),
+    ): void {
         const { id, channels, accounts, sources, symbols, timeframe } =
             subscription
         const account = this.#accounts.find(one => one.id === accounts[0])
@@ -285,27 +292,24 @@ export class MockStreams {
                     data: { quote: quoteOf(symbol) },
                 })
             }
-            const bar = channels.includes('bars')
-                ? barNow(listing, timeframe)
-                : null
-            if (bar !== null) {
-                const session =
-                    listing.assetClass === 'us_equity'
-                        ? 'regular'
-                        : 'continuous'
-                say(client, {
-                    type: 'bar',
-                    ...eventOf(id, 'bars', context),
-                    data: {
-                        bar: {
-                            symbol,
-                            timeframe,
-                            session,
-                            closed: false,
-                            ...bar,
+            if (!channels.includes('bars')) {
+                continue
+            }
+            const session =
+                listing.assetClass === 'us_equity' ? 'regular' : 'continuous'
+            for (const [bar, closed] of [
+                [barClosedSince(listing, timeframe, since), true],
+                [barNow(listing, timeframe), false],
+            ] as const) {
+                if (bar !== null) {
+                    say(client, {
+                        type: 'bar',
+                        ...eventOf(id, 'bars', context),
+                        data: {
+                            bar: { symbol, timeframe, session, closed, ...bar },
                         },
-                    },
-                })
+                    })
+                }
             }
         }
     }

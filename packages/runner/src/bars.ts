@@ -13,7 +13,7 @@ import type { BarSessionChoice, TradersPostClient } from '@traderspost/sdk'
 const MINUTE = 60_000
 const DAY = 1_440 * MINUTE
 /** How long a bar takes at most. */
-const LENGTHS: Record<Timeframe, number> = {
+export const LENGTHS: Record<Timeframe, number> = {
     '1m': MINUTE,
     '5m': 5 * MINUTE,
     '15m': 15 * MINUTE,
@@ -25,7 +25,7 @@ const LENGTHS: Record<Timeframe, number> = {
     '1mo': 31 * DAY,
 }
 /** How many bars before the first day the indicators get to start with. */
-const WARM_UP = 300
+export const WARM_UP = 300
 /** More than this takes minutes to read. */
 export const MOST_BARS = 100_000
 

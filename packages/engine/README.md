@@ -64,7 +64,7 @@ console.log(result.summary.net, result.summary.maxDrawdown, result.trades)
 | `defineStrategy(strategy)`          | Gives a strategy its types                                                                                                                                       |
 | `backtest(strategy, bars, options)` | Runs it over past bars                                                                                                                                           |
 | `backtestInPieces(…)`               | The same with `onProgress` and a `signal`, for a page that must not stand still                                                                                  |
-| `new Run(strategy, options)`        | The same bar by bar: `next(bar)` says what filled, and `result()` has all of it so far                                                                           |
+| `new Run(strategy, options)`        | The same bar by bar: `next(bar)` says what filled, and `result()` has all of it so far. `move(time, price)` is the price inside a bar that is still open         |
 | `SETTINGS`, `INSTRUMENT`            | What counts when nothing else is said: 100,000 to start with, no costs, one entry at a time                                                                      |
 | `clockIn(timezone)`                 | The day, hour and minute of a bar in a time zone, for a strategy that trades only at some hours                                                                  |
 | `bigger(minutes(60))`               | Makes bigger bars out of small ones, and gives one only when it is over                                                                                          |
