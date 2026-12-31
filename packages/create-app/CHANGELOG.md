@@ -1,5 +1,11 @@
 # @traderspost/create-app
 
+## 0.2.9
+
+### Patch Changes
+
+- A new app starts with version 0.4.1 of `@traderspost/sign-in`.
+
 ## 0.2.8
 
 ### Patch Changes
