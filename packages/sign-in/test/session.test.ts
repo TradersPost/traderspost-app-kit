@@ -147,6 +147,15 @@ test('asks to come back to the address it registered, also for one without a pat
     expect(sent.at(-1)?.get('redirect_uri')).toBe(back)
 })
 
+test('asks to come back to the address it registered, also for one of an app on a phone', async () => {
+    const url = new URL(
+        await open().start('com.example.app://signed-in', SCOPES),
+    )
+
+    expect(registered).toEqual(['com.example.app://signed-in'])
+    expect(url.searchParams.get('redirect_uri')).toBe(registered[0])
+})
+
 test('does not use a sign-in of another API', async () => {
     await signIn(open())
 
