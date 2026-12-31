@@ -27,11 +27,14 @@ const AROUND = '.tp-charts, .tp-stage'
 export function ChartToolbar({
     chart,
     find,
+    onPicture,
     children,
 }: {
     chart: TradingChart
     /** `find` of a `SymbolSearch`, for the symbols to compare. */
     find: (text: string, account: Account) => Promise<Instrument[]>
+    /** Gets the picture of the chart. Without it the browser downloads it, which a web view in an app on a phone does not do. */
+    onPicture?: (picture: HTMLCanvasElement) => void
     /** What your app has before the rest, as the timeframes. */
     children?: ReactNode
 }) {
@@ -46,6 +49,17 @@ export function ChartToolbar({
     const { replay } = tools
     const replayed = () =>
         replay.state === 'off' ? replay.pick() : replay.stop()
+    const savePicture = () => {
+        if (onPicture === undefined) {
+            tools.savePicture()
+
+            return
+        }
+        const picture = tools.picture()
+        if (picture !== null) {
+            onPicture(picture)
+        }
+    }
     const fillScreen = () => {
         const stage = bar.current?.closest(AROUND)
         const done =
@@ -61,7 +75,7 @@ export function ChartToolbar({
             indicators: () => setOpen('indicators'),
             compare: () => setOpen('compare'),
             shortcuts: () => setOpen('shortcuts'),
-            picture: () => tools.savePicture(),
+            picture: savePicture,
             fillScreen,
             replay: replayed,
             play: () => replay.toggle(),
@@ -143,7 +157,7 @@ export function ChartToolbar({
                 <Tool
                     name="Save a picture"
                     icon={PICTURE}
-                    onClick={() => tools.savePicture()}
+                    onClick={savePicture}
                 />
                 {/* An iPhone has it only for videos. */}
                 {document.fullscreenEnabled !== false && (

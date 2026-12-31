@@ -125,3 +125,28 @@ test('ignores a voice that is not there any more', () => {
     writeStored('traderspost-signals', { voice: 'nobody' })
     expect(new Signals().voice).toBeNull()
 })
+
+test('an app can make the sounds itself', async () => {
+    const heard: string[] = []
+    const signals = new Signals({
+        key: 'own-player',
+        player: {
+            chime: kind => heard.push(kind),
+            say: async (voice, phrase) => {
+                heard.push(`${voice}: ${phrase}`)
+            },
+            prepare: () => {},
+        },
+    })
+    signals.tell({ kind: 'alert', title: 'AAPL rose to 350.00', text: '' })
+    signals.setVoice('emma')
+    signals.tell({
+        kind: 'fill',
+        title: 'Bought 5 AAPL',
+        text: '',
+        spoken: 'Order filled',
+    })
+    await Promise.resolve()
+
+    expect(heard).toEqual(['alert', 'emma: Order filled', 'emma: Order filled'])
+})

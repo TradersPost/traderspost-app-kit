@@ -20,6 +20,23 @@ export interface Signal {
     instrument?: Pick<Instrument, 'symbol' | 'assetClass'>
 }
 
+/** What makes the sounds. A page has its own, and an app on a phone gives one to `Signals`. */
+export interface SignalPlayer {
+    chime(kind: Signal['kind']): void
+    /** `isChosen` says it over what is said now, to hear a voice that was just chosen. The clips are in `load` of the `VOICES`. */
+    say(voice: Voice, phrase: Phrase, isChosen: boolean): Promise<void>
+    /** Loads a voice before it is needed, so that the first words are not late. */
+    prepare(voice: Voice): void
+}
+
+const pagePlayer: SignalPlayer = {
+    chime,
+    say: speak,
+    prepare: voice => {
+        loadVoice(voice)?.catch(console.warn)
+    },
+}
+
 /**
  * What the person should notice at once: an order that filled, or a price that was reached. Each has a sound, or for a fill a voice that says
  * it, and a notification of the system when the page is not in front. What the person chose is remembered.
@@ -32,11 +49,16 @@ export class Signals extends Store {
     voice: Voice | null = null
     hasNotifications = false
     #key: string
+    #player: SignalPlayer
     #count = 0
 
-    constructor({ key = 'traderspost-signals' }: { key?: string } = {}) {
+    constructor({
+        key = 'traderspost-signals',
+        player = pagePlayer,
+    }: { key?: string; player?: SignalPlayer } = {}) {
         super()
         this.#key = key
+        this.#player = player
         this.#read()
         onStored(key, () => {
             this.#read()
@@ -52,7 +74,7 @@ export class Signals extends Store {
         this.hasSound = !('hasSound' in said && said.hasSound === false)
         this.voice = 'voice' in said && isVoice(said.voice) ? said.voice : null
         if (this.voice !== null) {
-            loadVoice(this.voice)?.catch(console.warn)
+            this.#player.prepare(this.voice)
         }
         // The person allows them for each browser.
         this.hasNotifications =
@@ -85,7 +107,7 @@ export class Signals extends Store {
     async #sound({ kind, spoken }: Omit<Signal, 'id'>): Promise<void> {
         if (this.voice !== null && spoken !== undefined) {
             try {
-                await speak(this.voice, spoken)
+                await this.#player.say(this.voice, spoken, false)
 
                 return
             } catch (error) {
@@ -94,7 +116,7 @@ export class Signals extends Store {
             }
         }
         if (this.hasSound) {
-            chime(kind)
+            this.#player.chime(kind)
         }
     }
 
@@ -110,7 +132,7 @@ export class Signals extends Store {
         this.hasSound = isOn
         this.#keep()
         if (isOn) {
-            chime('fill')
+            this.#player.chime('fill')
         }
     }
 
@@ -119,9 +141,9 @@ export class Signals extends Store {
         this.voice = voice
         this.#keep()
         if (voice !== null) {
-            speak(voice, 'Order filled', true).catch(console.warn)
+            this.#player.say(voice, 'Order filled', true).catch(console.warn)
         } else if (this.hasSound) {
-            chime('fill')
+            this.#player.chime('fill')
         }
     }
 

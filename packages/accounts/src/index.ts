@@ -36,7 +36,7 @@ export {
     ServerStorage,
     type ServerStorageOptions,
 } from './server-storage.ts'
-export { type Signal, Signals } from './signals.ts'
+export { type Signal, type SignalPlayer, Signals } from './signals.ts'
 export { Store } from './store.ts'
 export {
     type AppStorage,

@@ -108,9 +108,11 @@ async function readAccounts(
     client: TradersPostClient,
     reading?: ReadingBrokers,
 ): Promise<Found> {
-    const rows = await Array.fromAsync(
-        client.connectionAccounts.listAll({ limit: 100 }),
-    )
+    // The JavaScript of a phone has no `Array.fromAsync`.
+    const rows: ConnectionAccount[] = []
+    for await (const row of client.connectionAccounts.listAll({ limit: 100 })) {
+        rows.push(row)
+    }
     const slugs = new Map(
         rows.map(({ brokerId, brokerSlug }) => [brokerId, brokerSlug]),
     )
