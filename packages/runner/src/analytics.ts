@@ -160,24 +160,29 @@ export class TestedAnalytics {
         dataQuality: COMPLETE,
     })
 
-    /** All of it is of one symbol and one strategy, so there is one group. */
+    /** All of it is of one strategy, and mostly of one symbol. */
     getBreakdown = async (
         asked: Asked & Pick<AnalyticsBreakdown, 'groupBy'>,
     ): Promise<AnalyticsBreakdown> => {
         const trades = this.#asked(asked)
-        const name = {
-            symbol: this.#symbol,
-            asset_class: this.#options.assetClass,
-            strategy: this.#name,
-            connection_account: null,
-        }[asked.groupBy]
+        const nameOf = ({ trade }: Closed) =>
+            ({
+                symbol: trade.symbol ?? this.#symbol,
+                asset_class: this.#options.assetClass,
+                strategy: this.#name,
+                connection_account: null,
+            })[asked.groupBy]
 
         return {
             groupBy: asked.groupBy,
-            groups:
-                trades.length === 0
-                    ? []
-                    : [{ key: name, name, mode: null, ...totalsOf(trades) }],
+            groups: [...Map.groupBy(trades, nameOf)]
+                .map(([name, some]) => ({
+                    key: name,
+                    name,
+                    mode: null,
+                    ...totalsOf(some),
+                }))
+                .sort((a, b) => Number(b.netPnl) - Number(a.netPnl)),
             dataQuality: COMPLETE,
         }
     }
@@ -219,14 +224,22 @@ export class TestedAnalytics {
     }
 
     #tradeOf = ({ trade, id, seconds }: Closed): AnalyticsTrade => {
-        const { entry, exit, quantity, gross, net, fees } = trade
+        const {
+            symbol = this.#symbol,
+            entry,
+            exit,
+            quantity,
+            gross,
+            net,
+            fees,
+        } = trade
         const side = sideOf(trade)
         const other = side === OrderSide.Buy ? OrderSide.Sell : OrderSide.Buy
         const leg = (
             of: OrderSide,
             { price, time }: { price: number; time: number },
         ): AnalyticsTradeLeg => ({
-            symbol: this.#symbol,
+            symbol,
             side: of,
             quantity: String(quantity),
             price: String(price),
@@ -239,7 +252,7 @@ export class TestedAnalytics {
             id,
             connectionAccountId: '',
             mode: TradingMode.Paper,
-            symbol: this.#symbol,
+            symbol,
             assetClass: this.#options.assetClass,
             side,
             sentiment:
@@ -316,6 +329,11 @@ function metricsOf(trades: Closed[], symbol: string): AnalyticsMetrics {
         .sort((a, b) => b.net - a.net)
     const { drawdown, seconds } = drawdownOf(trades)
     const averageLoss = lost.length === 0 ? 0 : -averageOf(lost)
+    const symbols = [
+        ...Map.groupBy(trades, ({ trade }) => trade.symbol ?? symbol),
+    ]
+        .map(([name, all]) => ({ name, net: netOf(all) }))
+        .sort((a, b) => b.net - a.net)
     const winRate = count === 0 ? 0 : won.length / count
 
     return {
@@ -360,10 +378,16 @@ function metricsOf(trades: Closed[], symbol: string): AnalyticsMetrics {
         expectancyR: over(average, averageLoss),
         longCount: trades.filter(({ trade }) => trade.side === 'long').length,
         shortCount: trades.filter(({ trade }) => trade.side === 'short').length,
-        mostProfitableSymbol: some(() => symbol),
-        mostProfitableSymbolPnl: some(() => money(net)),
-        leastProfitableSymbol: some(() => symbol),
-        leastProfitableSymbolPnl: some(() => money(net)),
+        mostProfitableSymbol: symbols[0]?.name ?? null,
+        mostProfitableSymbolPnl: of(
+            symbols.slice(0, 1).map(one => one.net),
+            ([first = 0]) => money(first),
+        ),
+        leastProfitableSymbol: symbols.at(-1)?.name ?? null,
+        leastProfitableSymbolPnl: of(
+            symbols.slice(-1).map(one => one.net),
+            ([last = 0]) => money(last),
+        ),
         bestTradingHour: hours[0]?.hour ?? null,
         worstTradingHour: hours.at(-1)?.hour ?? null,
         firstEntryAt: some(

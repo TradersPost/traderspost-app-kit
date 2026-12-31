@@ -44,6 +44,12 @@ const PARTS = {
     'results-table': 'ResultsTable',
     'strategy-fields': 'StrategyFields',
     'test-fields': 'TestFields',
+    'rule-fields': 'RuleFields',
+    'other-symbols': 'OtherSymbols',
+    'performance-chart': 'PerformanceChart',
+    'month-table': 'MonthTable',
+    'measure-tables': 'MeasureTables',
+    'luck-chart': 'LuckChart',
     'test-notes': 'TestNotes',
     buttons: 'Button',
     fields: 'NumberField',
@@ -145,6 +151,14 @@ const OPENED: Record<
     symbol: [page => press(page, 'Symbol'), 'dialog[open]'],
     dialog: [page => press(page, 'A dialog of your own'), 'dialog[open]'],
     order: [openOrder, 'dialog[open]'],
+    study: [
+        async page => {
+            const panel = partOf(page, 'StudyPanel')
+            await panel.getByRole('button', { name: /^Try all/ }).click()
+            await panel.getByText('Its neighbors').first().waitFor()
+        },
+        '[data-part=StudyPanel]',
+    ],
     'result-dialog': [
         async page => {
             await partOf(page, 'ResultsTable')

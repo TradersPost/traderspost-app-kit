@@ -93,6 +93,9 @@ run.onChange(() => console.log(run.state, run.position, run.signals))
 | `change(plan)`, `setInput(name, value)`, `setSettings(settings)` | Change something. Another strategy starts with inputs and settings of its own                                                        |
 | `state`, `progress`, `error`                                     | `reading`, `running`, `ready` or `failed`, how far that is, and what went wrong                                                      |
 | `result`                                                         | All that the engine says: trades, fills, equity, the summary, and what was refused                                                   |
+| `measures`                                                       | Everything there is to say about the result, as `measuresOf` of the engine has it                                                    |
+| `isFine` and `others` of a plan                                  | Reads smaller bars to see what filled first, and trades more symbols with the same money                                             |
+| `Study`                                                          | Looks for better inputs of a test, walks forward, and looks for mistakes. It is a `Store`                                            |
 | `results`                                                        | The `Results` of [`@traderspost/analytics`](../analytics), of the closed trades of the test                                          |
 | `run()`, `close()`                                               | Runs it again, and stops it                                                                                                          |
 | `Forward`                                                        | A run on live bars. It is a `Store`, with `state`, `link`, `result`, `position`, `signals`                                           |

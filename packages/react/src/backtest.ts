@@ -1,5 +1,12 @@
 // For an app that tries out strategies with `@traderspost/runner`. What a test made is shown by the components of `@traderspost/react/analytics`.
+export { LuckChart } from './LuckChart.tsx'
+export { MeasureTables } from './MeasureTables.tsx'
+export { MonthTable } from './MonthTable.tsx'
+export { OtherSymbols } from './OtherSymbols.tsx'
+export { PerformanceChart } from './PerformanceChart.tsx'
+export { RuleFields } from './RuleFields.tsx'
 export { StrategyFields } from './StrategyFields.tsx'
+export { StudyPanel } from './StudyPanel.tsx'
 export { TestFields } from './TestFields.tsx'
 export { TestNotes } from './TestNotes.tsx'
 export { TestProgress } from './TestProgress.tsx'

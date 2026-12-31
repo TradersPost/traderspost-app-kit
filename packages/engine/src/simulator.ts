@@ -1,5 +1,6 @@
 // The pretend broker of a run. It has one symbol, takes orders, and fills them on the way the price took through each bar.
 import { clean, downToStep, sum, toStep } from './numbers.ts'
+import { type Clock, clockIn, minuteOf } from './time.ts'
 import type {
     Bar,
     CloseOrder,
@@ -9,6 +10,7 @@ import type {
     Group,
     Instrument,
     Level,
+    Loss,
     OrderSide,
     Orders,
     PlainOrder,
@@ -49,6 +51,8 @@ interface Waiting extends Base {
     limit: number | undefined
     stop: number | undefined
     group: Group | undefined
+    /** The last bar it waits in. */
+    until: number
 }
 
 interface Leaving extends Base {
@@ -114,12 +118,27 @@ const meetsStop = (
     return from <= stop ? from : to <= stop ? stop : undefined
 }
 
+const YEAR = 365 * 86_400_000
+
+/** Until when nothing is traded because of a rule. */
+type Halt = 'no' | 'today' | 'for good'
+
+/** What the other symbols of the same account have. */
+export interface Others {
+    /** What they made, with what is still open. */
+    made: number
+    /** What their positions are worth. */
+    invested: number
+}
+const NOBODY: Others = { made: 0, invested: 0 }
+
 export class Simulator implements Orders {
     readonly trades: Trade[] = []
     readonly fills: Fill[] = []
     readonly refusals: Refusal[] = []
     maxDrawdown = 0
     maxDrawdownPercent = 0
+    mostInvested = 0
     #instrument: Instrument
     #settings: Settings
     /** All of them are in the direction of `#side`. */
@@ -133,11 +152,33 @@ export class Simulator implements Orders {
     /** What the closed trades made. */
     #made = 0
     #peak: number
+    #others: () => Others
+    #clock: ((time: number) => Clock) | null
+    #day = ''
+    /** What the account was worth when the day began. */
+    #morning: number
+    #ordersToday = 0
+    #losingDays = 0
+    #halt: Halt = 'no'
+    /** Whether it is outside of the hours. */
+    #isAway = false
 
-    constructor(instrument: Instrument, settings: Settings) {
+    constructor(
+        instrument: Instrument,
+        settings: Settings,
+        others: () => Others = () => NOBODY,
+    ) {
         this.#instrument = instrument
         this.#settings = settings
         this.#peak = settings.capital
+        this.#morning = settings.capital
+        this.#others = others
+        const { dayLoss, ordersADay, losingDays, hours } = settings.rules
+        this.#clock = [dayLoss, ordersADay, losingDays, hours].every(
+            rule => rule === undefined,
+        )
+            ? null
+            : clockIn(settings.timezone)
     }
 
     get position(): Position {
@@ -154,6 +195,14 @@ export class Simulator implements Orders {
             size: this.#side === 'long' ? quantity : -quantity || 0,
             price: clean(price),
             profit: clean(this.#profitAt(this.#price)),
+        }
+    }
+
+    /** What this symbol adds to the account. */
+    get share(): Others {
+        return {
+            made: this.#ownAt(this.#price),
+            invested: this.#investedAt(this.#price),
         }
     }
 
@@ -180,9 +229,23 @@ export class Simulator implements Orders {
             limit,
             stop,
             group,
+            bars = Infinity,
             ...exit
         }: EntryOrder = {},
     ): void {
+        if (this.#isKept(id)) {
+            return
+        }
+        const { sides = side } = this.#settings.rules
+        if (sides !== side) {
+            if (this.position.side === sides) {
+                this.close({ id })
+            } else {
+                this.#refuse(id, 'against the rules')
+            }
+
+            return
+        }
         if (this.#isFull(side) && !this.#orders.some(isClose)) {
             this.#refuse(id, 'too many entries')
 
@@ -213,6 +276,7 @@ export class Simulator implements Orders {
             quantity,
             ...this.#pricesOf({ limit, stop }),
             group,
+            until: this.#index + bars,
         })
         if (
             exit.takeProfit !== undefined ||
@@ -272,9 +336,20 @@ export class Simulator implements Orders {
         }
     }
 
-    send({ id, side, quantity: asked, limit, stop, group }: PlainOrder): void {
+    send({
+        id,
+        side,
+        quantity: asked,
+        limit,
+        stop,
+        group,
+        bars = Infinity,
+    }: PlainOrder): void {
         const quantity = downToStep(asked, this.#instrument.quantityStep)
         const name = id ?? side
+        if (this.#isKept(name)) {
+            return
+        }
         if (!(quantity > 0)) {
             this.#refuse(name, 'no quantity')
 
@@ -287,6 +362,7 @@ export class Simulator implements Orders {
             quantity,
             ...this.#pricesOf({ limit, stop }),
             group,
+            until: this.#index + bars,
         })
     }
 
@@ -300,9 +376,21 @@ export class Simulator implements Orders {
     }
 
     /** The next bar: what waits is filled on the way through it. */
-    walk(bar: Bar): void {
-        const [open = bar.open, ...way] = wayThrough(bar)
-        this.start(bar.time, open)
+    walk(bar: Bar, inside: readonly Bar[] = []): void {
+        this.start(bar.time, bar.open)
+        if (inside.length > 1) {
+            for (const one of inside) {
+                const [open = one.open, ...way] = wayThrough(one)
+                this.#jump(open)
+                for (const next of way) {
+                    this.go(next)
+                }
+            }
+            this.go(bar.close)
+
+            return
+        }
+        const [, ...way] = wayThrough(bar)
         for (const next of way) {
             this.go(next)
         }
@@ -310,10 +398,29 @@ export class Simulator implements Orders {
 
     /** A bar opens. The price jumps there, and what waits in between is filled at the open. */
     start(time: number, open: number): void {
+        this.#payForHolding(time)
         this.#index += 1
         this.#time = time
-        this.#moveTo(open)
-        this.#fillBetween(open, open)
+        if (
+            this.#orders.some(
+                order => !isLeaving(order) && order.until < this.#index,
+            )
+        ) {
+            this.#orders = this.#orders.filter(
+                order => isLeaving(order) || order.until >= this.#index,
+            )
+            this.#dropUseless()
+        }
+        if (this.#clock !== null) {
+            this.#beginDay(this.#clock(time), open)
+        }
+        this.#jump(open)
+    }
+
+    /** The price is there without having been in between. */
+    #jump(price: number): void {
+        this.#moveTo(price)
+        this.#fillBetween(price, price)
     }
 
     /** The price goes on in the same bar. */
@@ -339,6 +446,18 @@ export class Simulator implements Orders {
                     next = { order, hit }
                 }
             }
+            const broken = this.#ruleBroken(at, to)
+            if (
+                broken !== undefined &&
+                (next === undefined ||
+                    Math.abs(broken.price - at) <=
+                        Math.abs(next.hit.price - at))
+            ) {
+                at = broken.price
+                this.#moveTo(at)
+                this.#stopTrading(broken.id, broken.halt)
+                continue
+            }
             if (next === undefined) {
                 break
             }
@@ -353,6 +472,131 @@ export class Simulator implements Orders {
         this.#moveTo(to)
         this.#callMargin()
     }
+
+    /** Whether a rule keeps the strategy from trading now. */
+    #isKept(id: string): boolean {
+        const isKept = this.#halt !== 'no' || this.#isAway
+        if (isKept) {
+            this.#refuse(id, 'against the rules')
+        }
+
+        return isKept
+    }
+
+    #beginDay({ day, hour, minute }: Clock, open: number): void {
+        const { losingDays = Infinity, hours } = this.#settings.rules
+        if (day !== this.#day) {
+            const equity = this.#equityAt(
+                Number.isNaN(this.#price) ? open : this.#price,
+            )
+            if (equity !== this.#morning) {
+                this.#losingDays =
+                    equity < this.#morning ? this.#losingDays + 1 : 0
+            }
+            this.#morning = equity
+            this.#ordersToday = 0
+            // Whoever is only there during the day has nothing overnight.
+            const isLeft = hours !== undefined && this.#day !== ''
+            this.#day = day
+            this.#halt = this.#halt === 'today' ? 'no' : this.#halt
+            this.#moveTo(open)
+            if (this.#losingDays >= losingDays) {
+                this.#stopTrading('losing days', 'for good')
+            } else if (isLeft) {
+                this.#stopTrading('end of the day', this.#halt)
+            }
+        }
+        if (hours !== undefined) {
+            const now = hour * 60 + minute
+            const isAway =
+                now < minuteOf(hours.from) || now >= minuteOf(hours.to)
+            if (isAway && !this.#isAway) {
+                this.#moveTo(open)
+                this.#stopTrading('end of the day', this.#halt)
+            }
+            this.#isAway = isAway
+        }
+    }
+
+    /** Closes everything, and trades no more for a while. */
+    #stopTrading(id: string, halt: Halt): void {
+        this.#halt = halt
+        this.cancelAll()
+        this.close({ id, now: true })
+    }
+
+    /** Where a rule ends it on the way from one price to another. */
+    #ruleBroken(
+        from: number,
+        to: number,
+    ): { price: number; id: string; halt: Halt } | undefined {
+        const { drawdown, dayLoss, ordersADay } = this.#settings.rules
+        if (this.#halt !== 'no') {
+            return undefined
+        }
+        if (ordersADay !== undefined && this.#ordersToday >= ordersADay) {
+            return { price: from, id: 'orders of the day', halt: 'today' }
+        }
+        if (drawdown === undefined && dayLoss === undefined) {
+            return undefined
+        }
+        const equity = this.#equityAt(from)
+        const least = (loss: Loss | undefined, highest: number) =>
+            loss === undefined
+                ? -Infinity
+                : highest -
+                  ('cash' in loss ? loss.cash : (highest * loss.percent) / 100)
+        const ever = least(drawdown, this.#peak)
+        const today = least(dayLoss, this.#morning)
+        const limit = Math.max(ever, today)
+        if (
+            limit === -Infinity ||
+            Math.min(equity, this.#equityAt(to)) > limit
+        ) {
+            return undefined
+        }
+        const each = this.#quantityOf(this.#lots) * this.#instrument.pointValue
+        const direction = this.#side === 'long' ? 1 : -1
+
+        return {
+            price:
+                equity <= limit
+                    ? from
+                    : this.#toTick(
+                          from - (direction * (equity - limit)) / each,
+                      ),
+            ...(ever >= today
+                ? { id: 'drawdown', halt: 'for good' }
+                : { id: 'loss of the day', halt: 'today' }),
+        }
+    }
+
+    /** What was borrowed since the last bar has its price, which is one of the fees of what is open. */
+    #payForHolding(time: number): void {
+        const { short, margin } = this.#settings.holding
+        const invested = this.#investedAt(this.#price)
+        if (invested === 0 || (short === 0 && margin === 0)) {
+            return
+        }
+        const part = (time - this.#time) / YEAR / 100
+        const borrowed = Math.max(
+            0,
+            invested + this.#others().invested - this.#equityAt(this.#price),
+        )
+        const cost =
+            this.#side === 'short'
+                ? invested * short * part
+                : Math.min(invested, borrowed) * margin * part
+        const quantity = this.#quantityOf(this.#lots)
+        for (const lot of this.#lots) {
+            lot.fees += (cost * lot.quantity) / quantity
+        }
+    }
+
+    #investedAt = (price: number): number =>
+        this.#lots.length === 0
+            ? 0
+            : this.#quantityOf(this.#lots) * price * this.#instrument.pointValue
 
     /** Closes a part of the position when the account no longer has the margin for it: four times what is missing. */
     #callMargin(): void {
@@ -413,9 +657,29 @@ export class Simulator implements Orders {
         if (limit === undefined) {
             return { price: from, does: 'market' }
         }
-        const price = meetsLimit(side, limit, from, to)
+        const price = this.#meetsLimit(side, limit, from, to)
 
         return price === undefined ? undefined : { price, does: 'fill' }
+    }
+
+    /** With `beyond` the price has to go past the limit, and it still fills at the limit. */
+    #meetsLimit(
+        side: OrderSide,
+        limit: number,
+        from: number,
+        to: number,
+    ): number | undefined {
+        const beyond =
+            (side === 'buy' ? -1 : 1) *
+            this.#settings.beyond *
+            this.#instrument.minMove
+        const met = meetsLimit(side, this.#toTick(limit + beyond), from, to)
+
+        return met === undefined || beyond === 0
+            ? met
+            : side === 'buy'
+              ? Math.min(limit, Math.max(met, from))
+              : Math.max(limit, Math.min(met, from))
     }
 
     #hitOfExit(order: Leaving, from: number, to: number): Hit | undefined {
@@ -435,7 +699,9 @@ export class Simulator implements Orders {
             return { price: lost, does: 'market' }
         }
         const won =
-            limit === undefined ? undefined : meetsLimit(side, limit, from, to)
+            limit === undefined
+                ? undefined
+                : this.#meetsLimit(side, limit, from, to)
 
         return won === undefined ? undefined : { price: won, does: 'fill' }
     }
@@ -528,8 +794,18 @@ export class Simulator implements Orders {
             this.#refuse(order.id, 'not enough money')
             opening = affordable
         }
+        const room = Math.max(
+            0,
+            (this.#settings.rules.quantity ?? Infinity) -
+                (closing > 0 ? 0 : this.#quantityOf(this.#lots)),
+        )
+        if (room < opening) {
+            this.#refuse(order.id, 'against the rules')
+            opening = room
+        }
         const quantity = clean(closing + opening)
         if (quantity > 0) {
+            this.#ordersToday += 1
             const fee = this.#feeOf(quantity, price)
             this.fills.push({
                 id: order.id,
@@ -572,6 +848,10 @@ export class Simulator implements Orders {
             this.#tellGroup(order.group, quantity)
         }
         this.#dropUseless()
+        this.mostInvested = Math.max(
+            this.mostInvested,
+            this.#investedAt(price) + this.#others().invested,
+        )
         this.#moveTo(this.#price)
     }
 
@@ -782,23 +1062,27 @@ export class Simulator implements Orders {
         const { pointValue, quantityStep } = this.#instrument
         const kept = closing > 0 ? 0 : this.#quantityOf(this.#lots)
         const most =
-            this.#equityAt(price) / (price * pointValue * margin) - kept
+            (this.#equityAt(price) / margin - this.#others().invested) /
+                (price * pointValue) -
+            kept
 
         return Math.min(opening, Math.max(0, downToStep(most, quantityStep)))
     }
 
     #feeOf(quantity: number, price: number): number {
-        const { commission } = this.#settings
+        const {
+            percent = 0,
+            perUnit = 0,
+            perOrder = 0,
+            minimum = 0,
+        } = this.#settings.commission
+        const value = quantity * price * this.#instrument.pointValue
 
         return clean(
-            'perOrder' in commission
-                ? commission.perOrder
-                : 'perUnit' in commission
-                  ? commission.perUnit * quantity
-                  : (commission.percent / 100) *
-                    quantity *
-                    price *
-                    this.#instrument.pointValue,
+            Math.max(
+                minimum,
+                perOrder + perUnit * quantity + (percent / 100) * value,
+            ),
         )
     }
 
@@ -817,7 +1101,9 @@ export class Simulator implements Orders {
     }
 
     #equityAt = (price: number): number =>
-        this.#settings.capital +
+        this.#settings.capital + this.#others().made + this.#ownAt(price)
+
+    #ownAt = (price: number): number =>
         this.#made +
         (this.#lots.length === 0 ? 0 : this.#profitAt(price)) -
         sum(this.#lots.map(({ fees }) => fees))

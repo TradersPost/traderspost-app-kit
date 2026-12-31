@@ -32,8 +32,43 @@ export type Size =
     /** For this part of what the account is worth: 10 is a tenth. */
     | { percentOfEquity: number }
 
-export type Commission =
-    { percent: number } | { perUnit: number } | { perOrder: number }
+/** What an order costs. Those that are given are added up. */
+export interface Commission {
+    percent?: number
+    perUnit?: number
+    perOrder?: number
+    /** An order never costs less than this. */
+    minimum?: number
+}
+
+/** An amount of money, or a part of what the account was worth. */
+export type Loss = { cash: number } | { percent: number }
+
+/** What the account may do, whatever the strategy wants. What is left out is not limited. */
+export interface Rules {
+    /** With only one side, an entry in the other direction just gets out. */
+    sides?: 'long' | 'short'
+    /** The most that can be open. An entry is made smaller for it. */
+    quantity?: number
+    /** So far below its highest, everything is closed and the run trades no more. */
+    drawdown?: Loss
+    /** So far below what the account was worth when the day began, everything is closed until the next day. */
+    dayLoss?: Loss
+    /** After so many filled orders, everything is closed until the next day. */
+    ordersADay?: number
+    /** After so many losing days in a row, everything is closed and the run trades no more. */
+    losingDays?: number
+    /** Trades only between these times, as `09:30` and `15:55`. At the first bar that starts at the end or later, everything is closed. */
+    hours?: { from: string; to: string }
+}
+
+/** What it costs to hold a position, in percent of its value for a year. */
+export interface Holding {
+    /** To borrow what is sold short. */
+    short: number
+    /** To borrow the money that the account does not have. */
+    margin: number
+}
 
 export interface Settings {
     /** What the account starts with. */
@@ -42,6 +77,12 @@ export interface Settings {
     commission: Commission
     /** How many steps of the price a market or a stop order fills worse. */
     slippage: number
+    /** How many steps the price has to go past a limit before it fills. With 0 it only has to touch it. */
+    beyond: number
+    holding: Holding
+    rules: Rules
+    /** Whose days and hours the rules mean, as `America/New_York`. */
+    timezone: string
     /** How many entries can be open in one direction at a time. */
     entries: number
     /** What part of the value of a position the account must have: 1 is all of it, 0.1 a tenth, 0 is not checked. */
@@ -77,6 +118,8 @@ export interface EntryOrder extends Exit {
     limit?: number
     stop?: number
     group?: Group
+    /** For how many bars it waits. Left out, it waits until it is canceled. */
+    bars?: number
 }
 
 export interface ExitOrder extends Exit {
@@ -100,6 +143,8 @@ export interface PlainOrder {
     limit?: number
     stop?: number
     group?: Group
+    /** For how many bars it waits. Left out, it waits until it is canceled. */
+    bars?: number
 }
 
 export interface CloseOrder {
@@ -147,6 +192,8 @@ export interface Fill {
 }
 
 export interface Trade {
+    /** Only when there are several. */
+    symbol?: string
     side: Side
     quantity: number
     entry: { id: string; time: number; price: number }
@@ -171,12 +218,15 @@ export interface Refusal {
         | 'not enough money'
         | 'no quantity'
         | 'nothing to exit'
+        | 'against the rules'
 }
 
 export interface EquityPoint {
     time: number
     /** What the account is worth at the close of the bar. */
     equity: number
+    /** That close. */
+    price: number
 }
 
 export interface Summary {
@@ -226,6 +276,10 @@ export interface Result {
     equity: EquityPoint[]
     /** The lines the strategy drew, by their name. */
     plots: Record<string, { time: number; value: number }[]>
+    /** The highest value of everything that was open. */
+    mostInvested: number
+    /** In what part of the bars it was known how the price moved inside, from 0 to 1. In the others that was guessed. */
+    detail: number
     /** True when nothing was left before the last bar. */
     isBroke: boolean
     summary: Summary

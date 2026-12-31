@@ -1,5 +1,5 @@
 import { clean, sum } from './numbers.ts'
-import type { Bar, EquityPoint, Summary, Trade } from './types.ts'
+import type { EquityPoint, Summary, Trade } from './types.ts'
 
 const DAY = 86_400_000
 const YEAR = 365.25 * DAY
@@ -13,7 +13,7 @@ export function summaryOf({
     trades,
     open,
     equity,
-    bars,
+    firstPrice,
     barsOpen,
     maxDrawdown,
     maxDrawdownPercent,
@@ -22,7 +22,8 @@ export function summaryOf({
     trades: Trade[]
     open: Trade[]
     equity: EquityPoint[]
-    bars: Bar[]
+    /** Where the price was at the start. */
+    firstPrice: number
     barsOpen: number
     maxDrawdown: number
     maxDrawdownPercent: number
@@ -33,8 +34,8 @@ export function summaryOf({
     const won = clean(sum(wins))
     const lost = clean(sum(losses))
     const net = clean(sum(nets) + sum(open.map(trade => trade.net)))
-    const first = bars[0]?.open ?? 0
-    const last = bars.at(-1)?.close ?? 0
+    const first = firstPrice
+    const last = equity.at(-1)?.price ?? 0
 
     return {
         net,
@@ -56,7 +57,7 @@ export function summaryOf({
         maxDrawdownPercent: clean(maxDrawdownPercent),
         priceChangePercent:
             first === 0 ? 0 : clean((100 * (last - first)) / first),
-        timeInMarket: bars.length === 0 ? 0 : barsOpen / bars.length,
+        timeInMarket: equity.length === 0 ? 0 : barsOpen / equity.length,
         sharpe: sharpeOf(capital, equity),
     }
 }

@@ -1,4 +1,4 @@
-import { Simulator } from './simulator.ts'
+import { type Others, Simulator } from './simulator.ts'
 import {
     type Desk,
     type Inputs,
@@ -7,6 +7,7 @@ import {
     valuesOf,
 } from './strategy.ts'
 import { summaryOf } from './summary.ts'
+import { minuteOf } from './time.ts'
 import type {
     Bar,
     EquityPoint,
@@ -15,6 +16,7 @@ import type {
     Orders,
     Position,
     Result,
+    Rules,
     Settings,
     Trade,
 } from './types.ts'
@@ -24,6 +26,10 @@ export const SETTINGS: Settings = {
     size: { percentOfEquity: 100 },
     commission: { percent: 0 },
     slippage: 0,
+    beyond: 0,
+    holding: { short: 0, margin: 0 },
+    rules: {},
+    timezone: 'UTC',
     entries: 1,
     margin: 1,
     shortOfMoney: 'smaller',
@@ -45,6 +51,12 @@ export interface RunOptions {
     inputs?: Record<string, InputValue>
     /** Trades only from this moment on. The bars before it are for the indicators, which need some to start. */
     from?: number
+    /** The smaller bars inside of one, the oldest first. With them the way through a bar is known better. `insideOf` finds them. */
+    inside?: (bar: Bar) => readonly Bar[]
+    /** Closes at the last price what is open when the bars end. */
+    isClosedAtEnd?: boolean
+    /** What the other symbols of the same account have now. `backtestTogether` gives it. */
+    others?: () => Others
 }
 
 /** What a bar changed. */
@@ -92,12 +104,22 @@ export class Run {
     #barsOpen = 0
     #plots: Result['plots'] = {}
     #isBroke = false
+    #inside: (bar: Bar) => readonly Bar[]
+    /** In how many bars the way was known. */
+    #known = 0
     /** The bar that `move` is in, or null when the last one is closed. */
     #forming: number | null = null
 
     constructor(
         strategy: Strategy<Inputs>,
-        { instrument, settings, inputs, from = -Infinity }: RunOptions,
+        {
+            instrument,
+            settings,
+            inputs,
+            from = -Infinity,
+            inside = () => [],
+            others,
+        }: RunOptions,
     ) {
         this.instrument = { ...INSTRUMENT, ...instrument }
         this.settings = { ...SETTINGS, ...strategy.settings, ...settings }
@@ -105,7 +127,8 @@ export class Run {
         this.inputs = valuesOf(strategy.inputs, inputs)
         this.#name = strategy.name
         this.#from = from
-        const simulator = new Simulator(this.instrument, this.settings)
+        this.#inside = inside
+        const simulator = new Simulator(this.instrument, this.settings, others)
         this.#simulator = simulator
         const bars = this.#bars
         const plots = this.#plots
@@ -161,6 +184,11 @@ export class Run {
 
     get position(): Position {
         return this.#simulator.position
+    }
+
+    /** What this symbol adds to the account. */
+    get share(): Others {
+        return this.#simulator.share
     }
 
     /** What the account is worth at the last price. */
@@ -221,10 +249,13 @@ export class Run {
             this.#first = this.#bars.length - 1
         }
         if (this.#forming === null) {
-            simulator.walk(bar)
+            const inside = this.#inside(bar)
+            simulator.walk(bar, inside)
+            this.#known += this.#first !== -1 && inside.length > 1 ? 1 : 0
         } else {
             simulator.go(bar.close)
             this.#forming = null
+            this.#known += this.#first === -1 ? 0 : 1
         }
         this.#onBar(bar)
         if (this.settings.fillAt === 'close') {
@@ -232,7 +263,7 @@ export class Run {
         }
         const { equity } = simulator
         if (this.#first !== -1) {
-            this.#equity.push({ time: bar.time, equity })
+            this.#equity.push({ time: bar.time, equity, price: bar.close })
             this.#barsOpen += simulator.position.quantity > 0 ? 1 : 0
         }
         if (equity <= 0 && !this.#isBroke) {
@@ -247,6 +278,17 @@ export class Run {
             fills: simulator.fills.slice(fills),
             trades: simulator.trades.slice(trades),
             equity,
+        }
+    }
+
+    /** Closes what is open at the last price, when nothing comes anymore. */
+    finish(): void {
+        const simulator = this.#simulator
+        simulator.cancelAll()
+        simulator.close({ id: 'end', now: true })
+        const last = this.#equity.at(-1)
+        if (last !== undefined) {
+            last.equity = simulator.equity
         }
     }
 
@@ -270,13 +312,15 @@ export class Run {
             refusals: [...simulator.refusals],
             equity: [...this.#equity],
             plots: this.#plots,
+            mostInvested: simulator.mostInvested,
+            detail: bars.length === 0 ? 0 : this.#known / bars.length,
             isBroke: this.#isBroke,
             summary: summaryOf({
                 capital: this.settings.capital,
                 trades: simulator.trades,
                 open,
                 equity: this.#equity,
-                bars,
+                firstPrice: bars[0]?.open ?? 0,
                 barsOpen: this.#barsOpen,
                 maxDrawdown: simulator.maxDrawdown,
                 maxDrawdownPercent: simulator.maxDrawdownPercent,
@@ -302,9 +346,35 @@ function check(instrument: Instrument, settings: Settings): void {
     above('The capital', settings.capital)
     above('The number of entries', settings.entries)
     above('The size', Object.values(settings.size)[0] ?? 0)
-    notBelow('The commission', Object.values(settings.commission)[0] ?? -1)
+    for (const cost of Object.values(settings.commission)) {
+        notBelow('The commission', cost)
+    }
+    notBelow('What the price has to go past a limit', settings.beyond)
+    notBelow('The cost of selling short', settings.holding.short)
+    notBelow('The cost of borrowed money', settings.holding.margin)
+    checkRules(above, settings.rules)
     notBelow('The slippage', settings.slippage)
     notBelow('The margin', settings.margin)
+}
+
+function checkRules(
+    above: (name: string, value: number) => void,
+    { quantity, drawdown, dayLoss, ordersADay, losingDays, hours }: Rules,
+): void {
+    for (const limit of [
+        quantity,
+        ordersADay,
+        losingDays,
+        ...Object.values(drawdown ?? {}),
+        ...Object.values(dayLoss ?? {}),
+    ]) {
+        if (limit !== undefined) {
+            above('The limit of a rule', limit)
+        }
+    }
+    if (hours !== undefined && !(minuteOf(hours.from) < minuteOf(hours.to))) {
+        throw new Error('The hours have to be two times, as 09:30 and 15:55.')
+    }
 }
 
 /** Runs a strategy over past bars, the oldest first. */
@@ -317,12 +387,31 @@ export function backtest(
     for (const bar of bars) {
         run.next(bar)
     }
+    if (options.isClosedAtEnd === true) {
+        run.finish()
+    }
 
     return run.result()
 }
 
 /** How long it works before it lets the page draw. */
 const TURN_MS = 12
+
+/** Lets the page draw now and then. */
+export class Turns {
+    #since = performance.now()
+
+    /** Whether it worked for long enough. */
+    get isOver(): boolean {
+        return performance.now() - this.#since > TURN_MS
+    }
+
+    async next(signal?: AbortSignal): Promise<void> {
+        await new Promise(resolve => setTimeout(resolve, 0))
+        signal?.throwIfAborted()
+        this.#since = performance.now()
+    }
+}
 
 /** The same in small pieces, for a page that must not stand still meanwhile. */
 export async function backtestInPieces(
@@ -336,15 +425,16 @@ export async function backtestInPieces(
 ): Promise<Result> {
     const { onProgress, signal, ...rest } = options
     const run = new Run(strategy, rest)
-    let turn = performance.now()
+    const turns = new Turns()
     for (const [index, bar] of bars.entries()) {
         run.next(bar)
-        if (performance.now() - turn > TURN_MS) {
+        if (turns.isOver) {
             onProgress?.((index + 1) / bars.length)
-            await new Promise(resolve => setTimeout(resolve, 0))
-            signal?.throwIfAborted()
-            turn = performance.now()
+            await turns.next(signal)
         }
+    }
+    if (rest.isClosedAtEnd === true) {
+        run.finish()
     }
     onProgress?.(1)
 

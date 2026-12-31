@@ -6,9 +6,15 @@ import {
 } from '@traderspost/accounts'
 import { type ResultSource, Results } from '@traderspost/analytics'
 import {
+    type Bar,
     backtestInPieces,
+    backtestTogetherInPieces,
     clockIn,
     type InputValue,
+    insideOf,
+    type Measures,
+    type Member,
+    measuresOf,
     type Result,
     SETTINGS,
     type Settings,
@@ -22,7 +28,15 @@ import type {
 } from '@traderspost/sdk'
 import { TestedAnalytics } from './analytics.ts'
 import { AssetReader } from './asset.ts'
-import { BarReader, isOfDays } from './bars.ts'
+import {
+    BarReader,
+    finerOf,
+    isOfDays,
+    LENGTHS,
+    MOST_BARS,
+    NoBarsError,
+    TooManyBarsError,
+} from './bars.ts'
 
 /** What is tried, and on what. */
 export interface Plan {
@@ -30,6 +44,10 @@ export interface Plan {
     ticker: Instrument
     /** For the bars that only a broker has, as those of futures. */
     account: Account | null
+    /** More symbols of the same kind that the strategy trades at the same time, with the money of the same account. */
+    others?: Instrument[]
+    /** Whether smaller bars are read too, which tell how the price moved inside of one. It takes longer. */
+    isFine?: boolean
     timeframe: Timeframe
     /** Whether a stock has its bars before and after the market too. */
     session: BarSessionChoice
@@ -56,6 +74,7 @@ export function settingsOf({
     const own = strategy.settings ?? {}
     const usual: Settings = {
         ...SETTINGS,
+        timezone: 'America/New_York',
         ...(isFuture && { margin: FUTURES_MARGIN }),
         ...own,
     }
@@ -92,6 +111,8 @@ export class Backtest extends Store {
     /** The last one that worked, or null. While another one runs it is of the plan before. */
     result: Result | null = null
     error: unknown = null
+    /** What the result was made from, for more runs of the same. The one of the plan is the first. */
+    members: Member[] = []
     readonly results: Results
     #reader: BarReader
     #assets: AssetReader
@@ -99,6 +120,7 @@ export class Backtest extends Store {
     #first = Promise.withResolvers<TestedAnalytics>()
     #run = new AbortController()
     #range: string
+    #measures: { of: Result; are: Measures } | null = null
 
     constructor(client: TradersPostClient, plan: Plan) {
         super()
@@ -129,6 +151,19 @@ export class Backtest extends Store {
         return valuesOf(this.plan.strategy.inputs, this.plan.inputs)
     }
 
+    /** Everything there is to say about the result, or null before there is one. */
+    get measures(): Measures | null {
+        const { result } = this
+        if (result === null) {
+            return null
+        }
+        if (this.#measures?.of !== result) {
+            this.#measures = { of: result, are: measuresOf(result) }
+        }
+
+        return this.#measures.are
+    }
+
     /** Changes the plan and runs it. Another strategy starts with inputs and settings of its own. */
     change(change: Partial<Plan>): void {
         this.plan = {
@@ -138,6 +173,7 @@ export class Backtest extends Store {
             ...(change.ticker !== undefined &&
                 change.ticker.assetClass !== this.plan.ticker.assetClass && {
                     settings: {},
+                    others: [],
                 }),
             ...change,
         }
@@ -159,39 +195,54 @@ export class Backtest extends Store {
         this.#run = run
         const { signal } = run
         const { plan, timezone, settings } = this
-        const { strategy, ticker, timeframe, session, account, inputs } = plan
+        const { strategy, ticker, others = [], inputs } = plan
         const from = startOf(plan.from, timezone)
         this.#set({ state: 'reading', progress: 0, error: null })
         try {
-            const [asset, bars] = await Promise.all([
-                this.#assets.read(ticker),
-                this.#reader.read(
-                    {
-                        ticker,
-                        timeframe,
-                        session,
-                        from,
-                        to: startOf(nextDay(plan.to), timezone),
-                    },
-                    {
-                        account,
-                        signal,
-                        onProgress: progress => this.#set({ progress }),
-                    },
+            const tickers = [
+                ticker,
+                ...others.filter(({ symbol }) => symbol !== ticker.symbol),
+            ]
+            const parts = tickers.map(() => 0)
+            const members = await Promise.all(
+                tickers.map((one, index) =>
+                    this.#read(plan, one, from, signal, part => {
+                        parts[index] = part
+                        this.#set({
+                            progress:
+                                parts.reduce((sum, each) => sum + each, 0) /
+                                parts.length,
+                        })
+                    }),
                 ),
-            ])
+            )
             signal.throwIfAborted()
             this.#set({ state: 'running', progress: 0 })
-            const result = await backtestInPieces(strategy, bars, {
-                instrument: asset,
+            const options = {
                 settings,
-                inputs,
                 from,
                 signal,
-                onProgress: progress => this.#set({ progress }),
-            })
+                onProgress: (progress: number) => this.#set({ progress }),
+            }
+            const [first] = members
+            const result =
+                members.length > 1 || first === undefined
+                    ? (
+                          await backtestTogetherInPieces(
+                              strategy,
+                              members.map(one => ({ ...one, inputs })),
+                              options,
+                          )
+                      ).result
+                    : await backtestInPieces(strategy, first.bars, {
+                          ...options,
+                          instrument: first.instrument,
+                          inputs,
+                          ...(first.inside && { inside: first.inside }),
+                      })
             signal.throwIfAborted()
             this.result = result
+            this.members = members
             this.#tested = new TestedAnalytics(result, {
                 // What has bars is one of these.
                 assetClass: ticker.assetClass as AssetClass,
@@ -204,6 +255,78 @@ export class Backtest extends Store {
             if (!signal.aborted) {
                 this.#set({ state: 'failed', error })
             }
+        }
+    }
+
+    /** When the first day of the plan starts. */
+    get from(): number {
+        return startOf(this.plan.from, this.timezone)
+    }
+
+    /** The bars of one symbol, and what it is. */
+    async #read(
+        plan: Plan,
+        ticker: Instrument,
+        from: number,
+        signal: AbortSignal,
+        onProgress: (part: number) => void,
+    ): Promise<Member> {
+        const { timeframe, session, account } = plan
+        const wanted = {
+            ticker,
+            timeframe,
+            session,
+            from,
+            to: startOf(nextDay(plan.to), this.timezone),
+        }
+        const finer = plan.isFine === true ? finerOf(wanted) : null
+        const half = finer === null ? 1 : 0.5
+        const [instrument, bars] = await Promise.all([
+            this.#assets.read(ticker),
+            this.#reader.read(wanted, {
+                account,
+                signal,
+                onProgress: part => onProgress(part * half),
+            }),
+        ])
+        if (finer === null) {
+            return { instrument, bars }
+        }
+        const small = await this.#readFine(
+            { ...wanted, timeframe: finer },
+            {
+                account,
+                signal,
+                onProgress: part => onProgress(half + part * half),
+            },
+        )
+
+        return { instrument, bars, inside: insideOf(bars, small) }
+    }
+
+    /** The newest of them, as many as can be read. Before that, how the price moved is guessed. */
+    async #readFine(
+        wanted: Parameters<BarReader['read']>[0],
+        options: Parameters<BarReader['read']>[1],
+    ): Promise<Bar[]> {
+        const now = Date.now()
+        const from = Math.max(
+            wanted.from,
+            now - MOST_BARS * LENGTHS[wanted.timeframe],
+        )
+        if (from >= wanted.to) {
+            return []
+        }
+        try {
+            return await this.#reader.read({ ...wanted, from }, options)
+        } catch (error) {
+            if (
+                error instanceof TooManyBarsError ||
+                error instanceof NoBarsError
+            ) {
+                return []
+            }
+            throw error
         }
     }
 
