@@ -6,7 +6,7 @@
         "start": "node start.ts"
     },
     "dependencies": {
-        "@traderspost/mock": "^0.4.0",
+        "@traderspost/mock": "^0.4.1",
         "@traderspost/sdk": "0.6.0",
         "@traderspost/sign-in": "^0.3.0"
     }

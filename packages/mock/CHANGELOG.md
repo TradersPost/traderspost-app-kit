@@ -1,5 +1,12 @@
 # @traderspost/mock
 
+## 0.4.1
+
+### Patch Changes
+
+- 3a0568e: Answer a program on the Java SDK, which got a 401 on every call: Java offers HTTP/2 with an `Upgrade` header, and the mock took that for a stream. Needs Node 24.9 or newer; on an older 24, Java still gets the 401.
+- d5ed416: The sign-in page of the mock looks like part of an app: dark, with what the app asks for in plain words, and two buttons.
+
 ## 0.4.0
 
 ### Minor Changes
