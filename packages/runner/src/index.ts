@@ -10,6 +10,7 @@ export {
     BarReader,
     type BarsWanted,
     feedFor,
+    finerOf,
     MOST_BARS,
     NoBarsError,
     TooManyBarsError,
@@ -21,7 +22,13 @@ export {
 } from './forward.ts'
 export { type Entry, type Journal, MemoryJournal } from './journal.ts'
 export {
+    type Performance,
+    type PerformancePoint,
+    performanceOf,
+} from './performance.ts'
+export {
     LiveMoneyError,
     type SentSignal,
     TargetError,
 } from './signals.ts'
+export { type Looking, Study } from './study.ts'

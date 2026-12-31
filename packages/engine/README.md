@@ -59,16 +59,23 @@ console.log(result.summary.net, result.summary.maxDrawdown, result.trades)
 
 ## What is in it
 
-| Name                                | What it does                                                                                                                                                     |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `defineStrategy(strategy)`          | Gives a strategy its types                                                                                                                                       |
-| `backtest(strategy, bars, options)` | Runs it over past bars                                                                                                                                           |
-| `backtestInPieces(…)`               | The same with `onProgress` and a `signal`, for a page that must not stand still                                                                                  |
-| `new Run(strategy, options)`        | The same bar by bar: `next(bar)` says what filled, and `result()` has all of it so far. `move(time, price)` is the price inside a bar that is still open         |
-| `SETTINGS`, `INSTRUMENT`            | What counts when nothing else is said: 100,000 to start with, no costs, one entry at a time                                                                      |
-| `clockIn(timezone)`                 | The day, hour and minute of a bar in a time zone, for a strategy that trades only at some hours                                                                  |
-| `bigger(minutes(60))`               | Makes bigger bars out of small ones, and gives one only when it is over                                                                                          |
-| `@traderspost/engine/indicators`    | `sma`, `ema`, `rma`, `wma`, `rsi`, `atr`, `macd`, `bollinger`, `channel`, `stochastic`, `vwap`, `cross`, `highest`, `lowest`, `change`, `deviation`, `trueRange` |
+| Name                                           | What it does                                                                                                                                                     |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `defineStrategy(strategy)`                     | Gives a strategy its types                                                                                                                                       |
+| `backtest(strategy, bars, options)`            | Runs it over past bars                                                                                                                                           |
+| `backtestInPieces(…)`                          | The same with `onProgress` and a `signal`, for a page that must not stand still                                                                                  |
+| `new Run(strategy, options)`                   | The same bar by bar: `next(bar)` says what filled, and `result()` has all of it so far. `move(time, price)` is the price inside a bar that is still open         |
+| `backtestTogether(strategy, members, options)` | Several symbols at the same time with the money of one account, and the result of each and of all                                                                |
+| `insideOf(bars, small)`                        | Finds the smaller bars inside of each bar, for the option `inside`                                                                                               |
+| `measuresOf(result)`                           | Everything there is to say about a result: Sharpe, Sortino, Calmar, SQN, alpha and beta, every drawdown, long and short, months and years                        |
+| `search(asked, { space, goal })`               | Tries many inputs: all of them, some at random, or `smart`, which goes on from the best ones                                                                     |
+| `walkForward(asked, options)`                  | Finds inputs on some bars and tries them on the next ones, again and again                                                                                       |
+| `luckOf(result)`                               | Draws the trades again a thousand times, to see how much was luck                                                                                                |
+| `inspect(asked)`                               | Finds a strategy that knows the future, is another one each time, or starts too early                                                                            |
+| `SETTINGS`, `INSTRUMENT`                       | What counts when nothing else is said: 100,000 to start with, no costs, one entry at a time                                                                      |
+| `clockIn(timezone)`                            | The day, hour and minute of a bar in a time zone, for a strategy that trades only at some hours                                                                  |
+| `bigger(minutes(60))`                          | Makes bigger bars out of small ones, and gives one only when it is over                                                                                          |
+| `@traderspost/engine/indicators`               | `sma`, `ema`, `rma`, `wma`, `rsi`, `atr`, `macd`, `bollinger`, `channel`, `stochastic`, `vwap`, `cross`, `highest`, `lowest`, `change`, `deviation`, `trueRange` |
 
 What a strategy has at hand:
 
@@ -87,13 +94,43 @@ What a strategy has at hand:
 
 An exit is a price, or `{ points }` or `{ percent }` from the price the entry got.
 
+## Better inputs, and whether to believe them
+
+```ts
+import { inspect, luckOf, search, walkForward } from '@traderspost/engine'
+
+const asked = { strategy, bars, instrument: { symbol: 'AAPL' } }
+const options = {
+    space: { fast: { from: 5, to: 20, step: 1 }, slow: [20, 30, 50] },
+    goal: 'sortino',
+    allows: ({ fast, slow }) => fast < slow,
+    fewestTrades: 30,
+}
+const [best] = await search(asked, options)
+// Nobody knew these bars when the inputs were found.
+const { result, efficiency } = await walkForward(asked, options)
+```
+
+- `nearby` is the average score of the neighbors. A good score between bad ones was found by chance.
+- After trying many inputs, the best one looks better than it is. The result of `walkForward` is what to believe.
+- `run` of `search` can send each run to a worker, with `atOnce` as the number of them.
+- `inspect` cuts the bars off and compares. It finds most mistakes and not all of them.
+
+## Rules and costs
+
+`settings.rules` holds whatever the strategy wants: `sides`, `quantity`, `drawdown`, `dayLoss`, `ordersADay`, `losingDays` and `hours`, on the clocks of
+`settings.timezone`. `settings.commission` adds up `percent`, `perUnit` and `perOrder`, with a `minimum`. `settings.holding` is what it costs in a year to
+sell short and to borrow money.
+
 ## How it fills
 
 A bar does not tell how the price moved inside of it, so every backtest has to guess. This one does it like this:
 
 - An order that a bar gives fills from the open of the next one on. `fillAt: 'close'` fills it at the close of the same bar.
-- The price goes from the open to the end of the bar that is nearer, then to the other, then to the close.
+- The price goes from the open to the end of the bar that is nearer, then to the other, then to the close. With `inside` it goes through the smaller bars
+  instead, and `result.detail` says for how many bars that was known.
 - A limit order fills when the price touches it, at its price or a better one. In a real market, others may have been in front.
+- With `beyond: 1` the price has to go one step past a limit before it fills, as others may have been in front.
 - A market or a stop order gets `slippage` steps less than it met. After a gap, a stop fills at the open.
 - An entry is made smaller when the account cannot pay for it, with `margin` as the part it has to have. `result.refusals` says so.
   With `shortOfMoney: 'margin call'` it is refused instead, and when the money runs out later, four times what is missing is closed.

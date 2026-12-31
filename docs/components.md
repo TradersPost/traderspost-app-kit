@@ -15,7 +15,7 @@ npm run example:components
 - **[Market](#market):** [`ChartStage`](#chartstage), [`ChartToolbar`](#charttoolbar-shortcutdialog), [`ShortcutDialog`](#charttoolbar-shortcutdialog), [`IndicatorDialog`](#indicatordialog), [`CompareDialog`](#comparedialog), [`ReplayBar`](#replaybar), [`ChartGridView`](#chartgridview-gridswitch), [`GridSwitch`](#chartgridview-gridswitch), [`SymbolDialog`](#symboldialog), [`SymbolPicker`](#symbolpicker), [`ChainDialog`](#chaindialog), [`WatchlistPanel`](#watchlistpanel)
 - **[Alerts and sounds](#alerts-and-sounds):** [`AlertDialog`](#alertdialog), [`SignalToasts`](#signaltoasts), [`SignalSettings`](#signalsettings)
 - **[Results](#results):** [`ResultFilters`](#resultfilters), [`ResultTotals`](#resulttotals-qualitynote), [`QualityNote`](#resulttotals-qualitynote), [`PnlCurve`](#pnlcurve), [`PnlCalendar`](#pnlcalendar), [`BreakdownBars`](#breakdownbars), [`HourBars`](#hourbars), [`MetricList`](#metriclist), [`ResultsTable`](#resultstable-resultdialog), [`ResultDialog`](#resultstable-resultdialog)
-- **[Tests of a strategy](#tests-of-a-strategy):** [`StrategyFields`](#strategyfields), [`TestFields`](#testfields), [`TestProgress`](#testprogress-testnotes), [`TestNotes`](#testprogress-testnotes)
+- **[Tests of a strategy](#tests-of-a-strategy):** [`StrategyFields`](#strategyfields), [`TestFields`](#testfields), [`RuleFields`](#rulefields), [`OtherSymbols`](#othersymbols), [`PerformanceChart`](#performancechart), [`MonthTable`](#monthtable), [`MeasureTables`](#measuretables), [`LuckChart`](#luckchart), [`StudyPanel`](#studypanel), [`TestProgress`](#testprogress-testnotes), [`TestNotes`](#testprogress-testnotes)
 - **[The page](#the-page):** [`SignInPage`](#signinpage), [`WaitingPage`](#waitingpage), [`TopBar`](#topbar-statuslight), [`StatusLight`](#topbar-statuslight), [`Logo`](#logo-brokerlogo), [`BrokerLogo`](#logo-brokerlogo), [`Theme`](#theme-themeswitch), [`ThemeSwitch`](#theme-themeswitch), [`SettingsButton`](#settingsbutton)
 - **[Buttons, fields and dialogs](#buttons-fields-and-dialogs):** [`Button`](#button-closebutton-infobutton), [`CloseButton`](#button-closebutton-infobutton), [`InfoButton`](#button-closebutton-infobutton), [`NumberField`](#numberfield-selectfield-check), [`SelectField`](#numberfield-selectfield-check), [`Check`](#numberfield-selectfield-check), [`Segments`](#segments-sidechoice), [`SideChoice`](#segments-sidechoice), [`Dialog`](#dialog-orderhead-figures-details), [`OrderHead`](#dialog-orderhead-figures-details), [`Figures`](#dialog-orderhead-figures-details), [`Details`](#dialog-orderhead-figures-details), [`Profit`](#profit-status-sidebadge-pending), [`Status`](#profit-status-sidebadge-pending), [`SideBadge`](#profit-status-sidebadge-pending), [`Pending`](#profit-status-sidebadge-pending)
 
@@ -562,6 +562,82 @@ On which bars and days, with how much money, and what an order costs.
 
 ```tsx
 ;<TestFields test={test} />
+```
+
+### RuleFields
+
+How exactly the test fills, what it costs to hold a position, and what the account may do whatever the strategy wants: one side only, a largest drawdown, a
+loss a day, orders a day, hours.
+
+<img src="components/rule-fields.png" width="480" alt="RuleFields">
+
+```tsx
+;<RuleFields test={test} />
+```
+
+### OtherSymbols
+
+More symbols that the strategy trades at the same time, with the money of the same account.
+
+<img src="components/other-symbols.png" width="480" alt="OtherSymbols">
+
+```tsx
+;<OtherSymbols
+    test={test}
+    account={account}
+    find={(text, one) => symbols.find(text, one)}
+/>
+```
+
+### PerformanceChart
+
+What the account was worth against buying and holding, and how far it was below its highest. Its height is `--tp-plot-height`.
+
+<img src="components/performance-chart.png" width="900" alt="PerformanceChart">
+
+```tsx
+;<PerformanceChart test={test} />
+```
+
+### MonthTable
+
+What each month and each year made, in percent.
+
+<img src="components/month-table.png" width="900" alt="MonthTable">
+
+```tsx
+;<MonthTable test={test} />
+```
+
+### MeasureTables
+
+Everything there is to say about a test: the numbers of the account, and those of all trades, the long ones and the short ones.
+
+<img src="components/measure-tables.png" width="900" alt="MeasureTables">
+
+```tsx
+;<MeasureTables test={test} />
+```
+
+### LuckChart
+
+How differently the same trades could have come out, drawn again a thousand times.
+
+<img src="components/luck-chart.png" width="900" alt="LuckChart">
+
+```tsx
+;<LuckChart test={test} />
+```
+
+### StudyPanel
+
+Looks for better inputs, tries whether they hold on bars they were not found with, and looks for mistakes in the strategy. A `Study` belongs to one test.
+
+<img src="components/study.png" width="900" alt="StudyPanel with the inputs it has tried">
+
+```tsx
+const study = new Study(test)
+;<StudyPanel study={study} allows={({ fast, slow }) => fast < slow} />
 ```
 
 ### TestProgress, TestNotes

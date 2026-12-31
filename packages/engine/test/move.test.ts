@@ -61,9 +61,11 @@ test('the same way through a bar gives the same as the bar', () => {
         }
         run.next({ ...one, close })
     }
-    expect(run.result()).toEqual(
-        backtest(strategy, bars, { instrument, settings }),
-    )
+    expect(run.result()).toEqual({
+        ...backtest(strategy, bars, { instrument, settings }),
+        // The way was seen, not guessed.
+        detail: 1,
+    })
 })
 
 test('the bars stay in order', () => {

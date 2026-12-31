@@ -1995,6 +1995,7 @@ button.tp-bars-name:hover {
     gap: 12px;
 }
 .tp-test-pair > * {
+    align-content: end;
     grid-template-columns: minmax(0, 1fr);
     min-width: 0;
 }
@@ -2045,4 +2046,258 @@ button.tp-bars-name:hover {
 }
 .tp-test-problem p {
     margin: 0;
+}
+.tp-performance {
+    display: grid;
+    gap: 10px;
+}
+.tp-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+    color: var(--tp-muted, #8e9dac);
+}
+.tp-legend li::before {
+    content: "";
+    display: inline-block;
+    width: 14px;
+    height: 3px;
+    margin-right: 6px;
+    border-radius: 2px;
+    vertical-align: middle;
+    background: currentColor;
+}
+.tp-legend li[data-line="account"]::before {
+    background: var(--tp-accent, #33a5f2);
+}
+.tp-legend li[data-line="below"]::before {
+    background: var(--tp-down, #f23645);
+}
+.tp-legend li:is([data-line="inner"], [data-line="outer"])::before {
+    height: 10px;
+    background: var(--tp-accent, #33a5f2);
+    opacity: 0.4;
+}
+.tp-legend li[data-line="outer"]::before {
+    opacity: 0.16;
+}
+.tp-plot {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    height: var(--tp-plot-height, 380px);
+    margin: 0;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--tp-muted, #8e9dac);
+}
+/* The amounts are to the right of the panes. */
+.tp-plot-panes {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-height: 0;
+    margin: 8px 66px 0 0;
+    touch-action: pan-y;
+    cursor: crosshair;
+}
+.tp-plot-pane {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 0;
+}
+.tp-plot svg {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+.tp-plot line {
+    stroke: var(--tp-line, #233644);
+    vector-effect: non-scaling-stroke;
+}
+.tp-plot polyline {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+.tp-plot polygon {
+    fill: currentColor;
+    opacity: 0.16;
+}
+.tp-plot :is([data-line="account"], [data-line="inner"], [data-line="outer"]) {
+    color: var(--tp-accent, #33a5f2);
+}
+.tp-plot polygon[data-line="inner"] {
+    opacity: 0.26;
+}
+.tp-plot [data-line="below"] {
+    color: var(--tp-down, #f23645);
+}
+.tp-plot [data-line="held"] polyline {
+    stroke-width: 1.5;
+}
+.tp-plot-ticks {
+    position: absolute;
+    inset: 0 auto 0 100%;
+}
+.tp-plot figcaption {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 66px 0 0;
+}
+.tp-plot-note dt + dd {
+    font-size: inherit;
+    font-weight: inherit;
+}
+.tp-plot-note dd {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+}
+.tp-plot-note b {
+    color: var(--tp-text, #f3f6f8);
+}
+
+.tp-measures {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+}
+.tp-measures dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+    gap: 0 40px;
+}
+.tp-measures dd {
+    white-space: nowrap;
+}
+.tp-measures small {
+    display: block;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--tp-muted, #8e9dac);
+    white-space: normal;
+}
+.tp-months {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 2px;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+.tp-months :is(th, td) {
+    padding: 7px 6px;
+    text-align: right;
+    white-space: nowrap;
+}
+.tp-months th {
+    font-weight: 400;
+    color: var(--tp-muted, #8e9dac);
+}
+.tp-months th:first-child {
+    text-align: left;
+}
+/* The words stay in the color of text, and the way is in the sign too. */
+.tp-months td[style] {
+    border-radius: 4px;
+    color: var(--tp-text, #f3f6f8);
+}
+.tp-months td[style][data-way="up"] {
+    background: color-mix(
+        in srgb,
+        var(--tp-up, #089981) var(--part),
+        transparent
+    );
+}
+.tp-months td[style][data-way="down"] {
+    background: color-mix(
+        in srgb,
+        var(--tp-down, #f23645) var(--part),
+        transparent
+    );
+}
+
+.tp-study {
+    display: grid;
+    gap: 16px;
+}
+.tp-study-text {
+    margin: 0;
+    color: var(--tp-muted, #8e9dac);
+}
+.tp-study-inputs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+    gap: 12px 24px;
+}
+.tp-study-input {
+    display: grid;
+    gap: 8px;
+    align-content: start;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+.tp-study-input > div {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+.tp-study-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: end;
+}
+.tp-study-map {
+    margin: 0;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--tp-muted, #8e9dac);
+}
+.tp-study-map table {
+    border-spacing: 2px;
+}
+.tp-study-map th {
+    padding: 2px 4px;
+    font-weight: 400;
+    text-align: right;
+}
+.tp-study-map thead th {
+    text-align: center;
+}
+.tp-study-map td {
+    padding: 0;
+}
+.tp-study-map button {
+    display: block;
+    width: 34px;
+    height: 24px;
+    padding: 0;
+    border: 1px solid var(--tp-line, #233644);
+    border-radius: 3px;
+    background: none;
+    cursor: pointer;
+}
+.tp-study-map button[style] {
+    border-color: transparent;
+    background: color-mix(
+        in srgb,
+        var(--tp-accent, #33a5f2) var(--part),
+        transparent
+    );
+}
+.tp-study-map button:is(:hover, :focus-visible) {
+    outline: 2px solid var(--tp-text, #f3f6f8);
+}
+.tp-study-map figcaption {
+    padding-top: 8px;
 }

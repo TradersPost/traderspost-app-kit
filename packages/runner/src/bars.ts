@@ -24,6 +24,30 @@ export const LENGTHS: Record<Timeframe, number> = {
     '1w': 7 * DAY,
     '1mo': 31 * DAY,
 }
+/** The smaller bars that tell how the price moved inside of one. */
+const FINER: Partial<Record<Timeframe, Timeframe>> = {
+    '5m': '1m',
+    '15m': '1m',
+    '30m': '5m',
+    '1h': '5m',
+    '4h': '15m',
+    '1d': '30m',
+}
+
+/** Null when nothing smaller belongs to them for certain, as the hours of a day of futures do not. */
+export function finerOf({
+    ticker: { assetClass },
+    timeframe,
+    session,
+}: Pick<BarsWanted, 'ticker' | 'timeframe' | 'session'>): Timeframe | null {
+    const isWhole =
+        LENGTHS[timeframe] < DAY ||
+        assetClass === 'crypto' ||
+        (assetClass === 'us_equity' && session === 'regular')
+
+    return isWhole ? (FINER[timeframe] ?? null) : null
+}
+
 /** How many bars before the first day the indicators get to start with. */
 export const WARM_UP = 300
 /** More than this takes minutes to read. */
@@ -35,6 +59,12 @@ const OWN_FEED: Feed = { name: 'traderspost', label: 'TradersPost' }
 export class TooManyBarsError extends Error {}
 /** Nothing was traded in that time, or nobody has bars of it. */
 export class NoBarsError extends Error {}
+
+/** Bars that were read, and what the last read of them is told. */
+interface Kept {
+    history: History
+    onPage: (olderEnd: number | null, count: number) => void
+}
 
 export interface BarsWanted {
     ticker: Instrument
@@ -70,9 +100,7 @@ export const isOfDays = (timeframe: Timeframe): boolean =>
 /** Reads bars and keeps them, so that trying other inputs reads nothing again. */
 export class BarReader {
     #client: TradersPostClient
-    #histories = new Map<string, History>()
-    /** What the last read is told. */
-    #onPage: (olderEnd: number | null, count: number) => void = () => {}
+    #kept = new Map<string, Kept>()
 
     constructor(client: TradersPostClient) {
         this.#client = client
@@ -95,13 +123,14 @@ export class BarReader {
         const { ticker, timeframe, session, from } = wanted
         const now = Date.now()
         const to = Math.min(wanted.to, now)
-        const history = this.#historyOf(
+        const kept = this.#keptOf(
             feedFor(ticker, account),
             ticker,
             timeframe,
             session,
         )
-        this.#onPage = (olderEnd, count) => {
+        const { history } = kept
+        kept.onPage = (olderEnd, count) => {
             signal?.throwIfAborted()
             if (count > MOST_BARS) {
                 throw new TooManyBarsError(
@@ -131,12 +160,12 @@ export class BarReader {
         return [...before, ...closed]
     }
 
-    #historyOf(
+    #keptOf(
         feed: Feed,
         { symbol, assetClass }: Instrument,
         timeframe: Timeframe,
         session: BarSessionChoice,
-    ): History {
+    ): Kept {
         const key = [
             feed.account,
             symbol,
@@ -144,9 +173,9 @@ export class BarReader {
             timeframe,
             session,
         ].join()
-        const kept = this.#histories.get(key)
-        if (kept !== undefined) {
-            return kept
+        const known = this.#kept.get(key)
+        if (known !== undefined) {
+            return known
         }
         const history: History = new History(async asked => {
             const page = await barsOf(this.#client, feed, {
@@ -156,15 +185,16 @@ export class BarReader {
                 session,
                 ...asked,
             })
-            this.#onPage(
+            kept.onPage(
                 page.olderEnd?.getTime() ?? null,
                 history.bars.size + page.data.length,
             )
 
             return page
         })
-        this.#histories.set(key, history)
+        const kept: Kept = { history, onPage: () => {} }
+        this.#kept.set(key, kept)
 
-        return history
+        return kept
     }
 }

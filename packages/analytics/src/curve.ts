@@ -77,7 +77,7 @@ export function curveOf(
 }
 
 /** Three to eight round amounts that have both ends between them, from high to low. */
-function ticksOf(low: number, high: number): number[] {
+export function ticksOf(low: number, high: number): number[] {
     const span = high - low || 1
     const rough = span / 5
     const power = 10 ** Math.floor(Math.log10(rough))

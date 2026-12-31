@@ -35,7 +35,7 @@ const COMMISSIONS = [
 
 /** The only entry of an object that has one. */
 const entryOf = (one: Size | Commission): [string, number] =>
-    Object.entries(one)[0] ?? ['', 0]
+    Object.entries(one)[0] ?? ['percent', 0]
 
 /** On which time a strategy is tried, with how much money, and what an order costs. The test runs again at each change. */
 export function TestFields({
@@ -122,7 +122,10 @@ export function TestFields({
                     step={0.01}
                     onValue={value =>
                         test.setSettings({
-                            commission: { [costKind]: value } as Commission,
+                            commission: {
+                                ...settings.commission,
+                                [costKind]: value,
+                            },
                         })
                     }
                 />
@@ -132,7 +135,7 @@ export function TestFields({
                     options={COMMISSIONS}
                     onChange={({ target }) =>
                         test.setSettings({
-                            commission: { [target.value]: 0 } as Commission,
+                            commission: { [target.value]: 0 },
                         })
                     }
                 />

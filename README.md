@@ -94,7 +94,7 @@ and `react-native` need React, and only `vite` needs Vite.
 - **Market:** `ChartStage`, `ChartToolbar`, `IndicatorDialog`, `CompareDialog`, `ReplayBar`, `ShortcutDialog`, `ChartGridView`, `GridSwitch`, `SymbolDialog`, `SymbolPicker`, `ChainDialog`, `WatchlistPanel`
 - **Alerts and sounds:** `AlertDialog`, `SignalToasts`, `SignalSettings`
 - **Results:** `ResultFilters`, `ResultTotals`, `QualityNote`, `PnlCurve`, `PnlCalendar`, `BreakdownBars`, `HourBars`, `MetricList`, `ResultsTable`, `ResultDialog`
-- **Tests of a strategy:** `StrategyFields`, `TestFields`, `TestProgress`, `TestNotes`
+- **Tests of a strategy:** `StrategyFields`, `TestFields`, `RuleFields`, `OtherSymbols`, `TestProgress`, `TestNotes`, `PerformanceChart`, `MeasureTables`, `MonthTable`, `LuckChart`, `StudyPanel`
 - **The page:** `SignInPage`, `WaitingPage`, `TopBar`, `StatusLight`, `BrokerArc`, `Logo`, `BrokerLogo`, `Theme`, `ThemeSwitch`, `SettingsButton`
 - **For iPhone, Android and the Mac:** [`@traderspost/react-native`](packages/react-native/README.md#the-components) has the same parts for phones
 - **Buttons, fields and dialogs:** `Button`, `CloseButton`, `InfoButton`, `NumberField`, `SelectField`, `Check`, `Segments`, `SideChoice`, `Dialog`, `OrderHead`, `SideBadge`, `Figures`, `Details`, `Profit`, `Status`, `Pending`

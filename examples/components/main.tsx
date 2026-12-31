@@ -92,7 +92,14 @@ import {
     ResultTotals,
 } from '@traderspost/react/analytics'
 import {
+    LuckChart,
+    MeasureTables,
+    MonthTable,
+    OtherSymbols,
+    PerformanceChart,
+    RuleFields,
     StrategyFields,
+    StudyPanel,
     TestFields,
     TestNotes,
     TestProgress,
@@ -115,7 +122,7 @@ import {
     TapButtons,
     TapSwitch,
 } from '@traderspost/react/orders'
-import { Backtest } from '@traderspost/runner'
+import { Backtest, Study } from '@traderspost/runner'
 import {
     type AnalyticsTrade,
     createClient,
@@ -270,6 +277,7 @@ const backtest = new Backtest(client, {
     inputs: {},
     settings: {},
 })
+const study = new Study(backtest)
 const alerts = new PriceAlerts(stream, {
     onReached: reached => signals.tell(alertSignal(reached)),
 })
@@ -578,6 +586,34 @@ function Page() {
             </Part>
             <Part name="TestFields">
                 <TestFields test={backtest} />
+            </Part>
+            <Part name="RuleFields">
+                <RuleFields test={backtest} />
+            </Part>
+            <Part name="OtherSymbols">
+                <OtherSymbols
+                    test={backtest}
+                    account={accounts[0]}
+                    find={(typed, one) => symbols.find(typed, one)}
+                />
+            </Part>
+            <Part name="PerformanceChart" isWide>
+                <PerformanceChart test={backtest} />
+            </Part>
+            <Part name="MonthTable" isWide>
+                <MonthTable test={backtest} />
+            </Part>
+            <Part name="MeasureTables" isWide>
+                <MeasureTables test={backtest} />
+            </Part>
+            <Part name="LuckChart" isWide>
+                <LuckChart test={backtest} />
+            </Part>
+            <Part name="StudyPanel" isWide>
+                <StudyPanel
+                    study={study}
+                    allows={({ fast, slow }) => Number(fast) < Number(slow)}
+                />
             </Part>
             <Part name="TestNotes, TestProgress" isWide>
                 <div className="stack">

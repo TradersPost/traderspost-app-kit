@@ -1,5 +1,11 @@
 # @traderspost/create-app
 
+## 0.2.7
+
+### Patch Changes
+
+- A new app starts with v0.19.0 of the packages.
+
 ## 0.2.6
 
 ### Patch Changes
