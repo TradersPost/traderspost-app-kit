@@ -1,6 +1,6 @@
 {
     "name": "@traderspost/react",
-    "version": "0.6.0",
+    "version": "0.7.0",
     "description": "React parts for apps on TradersPost: the sign-in page, the account menu, the symbol search, dialogs, totals and a hook for live data",
     "keywords": [
         "traderspost",
@@ -51,9 +51,9 @@
         "access": "public"
     },
     "peerDependencies": {
-        "@traderspost/accounts": "^0.9.0",
-        "@traderspost/chart": "^0.7.0",
-        "@traderspost/orders": "^0.6.2",
+        "@traderspost/accounts": "^0.10.0",
+        "@traderspost/chart": "^0.8.0",
+        "@traderspost/orders": "^0.6.3",
         "@traderspost/sdk": "^0.6.0",
         "react": "^19.0.0",
         "react-dom": "^19.0.0"
@@ -72,9 +72,9 @@
         "@testing-library/dom": "10.4.2",
         "@testing-library/react": "16.3.3",
         "@testing-library/user-event": "14.6.15",
-        "@traderspost/accounts": "^0.9.0",
-        "@traderspost/chart": "^0.7.0",
-        "@traderspost/orders": "^0.6.2",
+        "@traderspost/accounts": "^0.10.0",
+        "@traderspost/chart": "^0.8.0",
+        "@traderspost/orders": "^0.6.3",
         "@traderspost/sdk": "0.6.0",
         "@types/react": "19.3.4",
         "@types/react-dom": "19.3.0",

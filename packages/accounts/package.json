@@ -1,6 +1,6 @@
 {
     "name": "@traderspost/accounts",
-    "version": "0.9.0",
+    "version": "0.10.0",
     "description": "Live positions, orders, profit and balances of TradersPost accounts",
     "keywords": [
         "traderspost",
