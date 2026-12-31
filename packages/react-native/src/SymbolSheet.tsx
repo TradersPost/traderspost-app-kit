@@ -48,7 +48,7 @@ export function SymbolSheet({
     }, [text, search, account])
 
     return (
-        <Sheet title={title} onClose={onClose}>
+        <Sheet title={title} isTall onClose={onClose}>
             <TextInput
                 accessibilityLabel="Symbol or name"
                 autoFocus

@@ -160,7 +160,7 @@ export function ChartToolbar({
                     onClick={savePicture}
                 />
                 {/* An iPhone has it only for videos. */}
-                {document.fullscreenEnabled !== false && (
+                {document.fullscreenEnabled === true && (
                     <Tool name="Full screen" icon={FULL} onClick={fillScreen} />
                 )}
                 <Tool

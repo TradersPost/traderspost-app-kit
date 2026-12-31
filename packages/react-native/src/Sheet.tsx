@@ -22,6 +22,7 @@ import { Words } from './Words'
 export function Sheet({
     title,
     canClose = true,
+    isTall = false,
     onClose,
     footer,
     children,
@@ -29,6 +30,8 @@ export function Sheet({
     title: string
     /** False while something is sent, as the answer has to be waited for. */
     canClose?: boolean
+    /** Always as high as it can be, for a list that changes while someone types: it would jump otherwise. */
+    isTall?: boolean
     onClose: () => void
     /** Stays in reach while the rest scrolls. */
     footer?: ReactNode
@@ -103,7 +106,9 @@ export function Sheet({
             <Animated.View
                 style={[
                     styles.sheet,
+                    isTall && styles.tall,
                     isWide && styles.dialog,
+                    isWide && isTall && styles.tallDialog,
                     isWide && { opacity: shown },
                     {
                         transform: isWide
@@ -181,6 +186,8 @@ const styles = themed(() =>
             borderRadius: 24,
             overflow: 'hidden',
         },
+        tall: { flexGrow: 1 },
+        tallDialog: { flexGrow: 0, height: 560 },
         top: {
             position: 'absolute',
             top: 8,
