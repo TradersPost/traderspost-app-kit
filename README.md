@@ -36,12 +36,13 @@ never break, such as sending an order twice.
 
 **Or start from a demo,** when one is close to what you want. Each is a whole app, and the same prompt works with its `README.md` and `AGENTS.md`:
 
-| Start from                                                                  | When you want                                                   |
-| --------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| [Chart demo](https://github.com/TradersPost/traderspost-chart-demo)         | A chart with your trades on it, an order form and option chains |
-| [Portfolio demo](https://github.com/TradersPost/traderspost-portfolio-demo) | All accounts on one page. It only looks, and cannot trade       |
-| [Scalping demo](https://github.com/TradersPost/traderspost-scalping-demo)   | Large buttons that trade at one tap                             |
-| [Copier demo](https://github.com/TradersPost/traderspost-copier-demo)       | The same trades in several accounts of your own                 |
+| Start from                                                                        | When you want                                                              |
+| --------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| [Chart demo](https://github.com/TradersPost/traderspost-chart-demo)               | A chart with your trades on it, an order form and option chains            |
+| [Portfolio demo](https://github.com/TradersPost/traderspost-portfolio-demo)       | All accounts on one page. It only looks, and cannot trade                  |
+| [Scalping demo](https://github.com/TradersPost/traderspost-scalping-demo)         | Large buttons that trade at one tap                                        |
+| [Copier demo](https://github.com/TradersPost/traderspost-copier-demo)             | The same trades in several accounts of your own                            |
+| [React Native demo](https://github.com/TradersPost/traderspost-react-native-demo) | The chart demo and the portfolio as an app for iPhone, Android and the Mac |
 
 **You have an app already?** Add only the guide to it, and let your agent do the rest:
 
