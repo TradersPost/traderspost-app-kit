@@ -132,6 +132,21 @@ test('finishes in the page that comes back, and registers once for every port', 
     await expect(open().finish(back)).rejects.toThrow('state_mismatch')
 })
 
+test('asks to come back to the address it registered, also for one without a path', async () => {
+    const session = open()
+    const url = new URL(await session.start('http://127.0.0.1:8090', SCOPES))
+    const back = url.searchParams.get('redirect_uri')
+    const state = url.searchParams.get('state')
+    await session.finish(
+        `${back}?code=abc&state=${state}&iss=${encodeURIComponent(api)}`,
+    )
+
+    expect(registered).toEqual(['http://127.0.0.1/'])
+    // TradersPost allows any port here, and nothing else that differs.
+    expect(back).toBe('http://127.0.0.1:8090/')
+    expect(sent.at(-1)?.get('redirect_uri')).toBe(back)
+})
+
 test('does not use a sign-in of another API', async () => {
     await signIn(open())
 
