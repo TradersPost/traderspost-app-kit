@@ -11,7 +11,7 @@
         "examples",
         "e2e",
         "scripts",
-        "widgets",
+        "components",
         "*.ts"
     ],
     "exclude": ["packages/react-native", "node_modules"]

@@ -2,12 +2,12 @@
     "listing": {
         "category": "Portfolio",
         "tags": ["positions", "chart", "analytics", "orders", "backtest"],
-        "about": "The parts of the App Kit as widgets, each to put where you want it.\n\nYour account: Balance, Position, Positions, Open orders, Past orders and Fill alerts.\n\nAll your accounts: All accounts and Accounts.\n\nThe market: Chart, Charts and Quotes.\n\nHow you traded: P&L calendar, P&L curve, Results, Every number, Best hours, P&L by symbol and Closed trades.\n\nTry a strategy on past prices: Setup, Results, Performance, Months, Trades, All numbers, Luck and Better inputs. They show the same test, and its results are simulated.\n\nTrade: Order form, One-tap trading, Close and cancel and Option chain. The others place no orders.\n\nChange one as you like: each is a few lines.",
+        "about": "The parts of the App Kit as components, each to put where you want it.\n\nYour account: Balance, Position, Positions, Open orders, Past orders and Fill alerts.\n\nAll your accounts: All accounts and Accounts.\n\nThe market: Chart, Charts and Quotes.\n\nHow you traded: P&L calendar, P&L curve, Results, Every number, Best hours, P&L by symbol and Closed trades.\n\nTry a strategy on past prices: Setup, Results, Performance, Months, Trades, All numbers, Luck and Better inputs. They show the same test, and its results are simulated.\n\nTrade: Order form, One-tap trading, Close and cancel and Option chain. The others place no orders.\n\nChange one as you like: each is a few lines.",
         "screenshots": [
-            "docs/widgets.png",
-            "docs/widgets-results.png",
-            "docs/widgets-trading.png",
-            "docs/widgets-backtest.png"
+            "docs/components.png",
+            "docs/components-results.png",
+            "docs/components-trading.png",
+            "docs/components-backtest.png"
         ]
     }
 }
