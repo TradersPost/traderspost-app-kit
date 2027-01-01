@@ -34,17 +34,17 @@ When it works, run `npm run check` and `npm run test:e2e`, and show me how it lo
 The app has a [guide for agents](packages/create-app/template/docs/app-kit.md) in it: which part to use for what, how to try a change, and what must
 never break, such as sending an order twice.
 
-**Or start from a demo,** when one is close to what you want. Each is a whole app, and the same prompt works with its `README.md` and `AGENTS.md`:
+**Or start from an app of TradersPost,** when one is close to what you want. Each is a whole app, and the same prompt works with its `README.md` and `AGENTS.md`:
 
-| Start from                                                                        | When you want                                                              |
-| --------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| [Chart demo](https://github.com/TradersPost/traderspost-chart-demo)               | A chart with your trades on it, an order form and option chains            |
-| [Portfolio demo](https://github.com/TradersPost/traderspost-portfolio-demo)       | All accounts on one page. It only looks, and cannot trade                  |
-| [Analytics demo](https://github.com/TradersPost/traderspost-analytics-demo)       | How you trade: results, a calendar and every trade. It cannot trade        |
-| [Backtest demo](https://github.com/TradersPost/traderspost-backtest-demo)         | Your own strategy on past market data, with every trade. It cannot trade   |
-| [Scalping demo](https://github.com/TradersPost/traderspost-scalping-demo)         | Large buttons that trade at one tap                                        |
-| [Copier demo](https://github.com/TradersPost/traderspost-copier-demo)             | The same trades in several accounts of your own                            |
-| [React Native demo](https://github.com/TradersPost/traderspost-react-native-demo) | The chart demo and the portfolio as an app for iPhone, Android and the Mac |
+| Start from                                                            | When you want                                                            |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| [Chart](https://github.com/TradersPost/traderspost-chart-app)         | A chart with your trades on it, an order form and option chains          |
+| [Portfolio](https://github.com/TradersPost/traderspost-portfolio-app) | All accounts on one page. It only looks, and cannot trade                |
+| [Analytics](https://github.com/TradersPost/traderspost-analytics-app) | How you trade: results, a calendar and every trade. It cannot trade      |
+| [Backtest](https://github.com/TradersPost/traderspost-backtest-app)   | Your own strategy on past market data, with every trade. It cannot trade |
+| [Scalping](https://github.com/TradersPost/traderspost-scalping-app)   | Large buttons that trade at one tap                                      |
+| [Copier](https://github.com/TradersPost/traderspost-copier-app)       | The same trades in several accounts of your own                          |
+| [Phone](https://github.com/TradersPost/traderspost-react-native-app)  | Chart and Portfolio as one app for iPhone, Android and the Mac           |
 
 **You have an app already?** Add only the guide to it, and let your agent do the rest:
 
