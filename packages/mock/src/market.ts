@@ -1,30 +1,57 @@
 // Invented market data. The price of a symbol is a function of the time, so that bars, quotes and streams always agree and nothing is stored.
+import {
+    dayOf,
+    hoursOf,
+    inNewYork,
+    isoDay,
+    lastOpen,
+    lastTradingDay,
+    newYorkDay,
+} from './hours.ts'
 
 export interface Listing {
     symbol: string
-    assetClass: 'us_equity' | 'crypto' | 'forex' | 'futures' | 'option'
+    assetClass:
+        | 'us_equity'
+        | 'crypto'
+        | 'forex'
+        | 'futures'
+        | 'option'
+        | 'index'
+        | 'index_options'
     about: string
+    /** Where it trades, as the API names it. Left out for what was only recorded. */
+    exchange?: string
     price: number
     minMove: string
     pointValue: string
     /** The current contract of a future. */
     contract?: string
+    /** The one after it. */
+    nextContract?: string
 }
 
-const stock = (symbol: string, about: string, price: number): Listing => ({
+const stock = (
+    symbol: string,
+    about: string,
+    price: number,
+    exchange = 'NASDAQ',
+): Listing => ({
     symbol,
     about,
     price,
+    exchange,
     assetClass: 'us_equity',
     minMove: '0.01',
     pointValue: '1',
 })
 const coin = (symbol: string, about: string, price: number): Listing => ({
-    ...stock(symbol, about, price),
+    ...stock(symbol, about, price, 'CRYPTO'),
     assetClass: 'crypto',
+    minMove: price > 10 ? '0.01' : '0.0001',
 })
 const pair = (symbol: string, about: string, price: number): Listing => ({
-    ...stock(symbol, about, price),
+    ...stock(symbol, about, price, 'FOREX'),
     assetClass: 'forex',
     minMove: price > 10 ? '0.001' : '0.00001',
 })
@@ -33,14 +60,17 @@ const future = (
     about: string,
     price: number,
     [minMove, pointValue]: [string, string],
+    exchange = 'CME',
 ): Listing => ({
     symbol,
     about,
     price,
+    exchange,
     minMove,
     pointValue,
     assetClass: 'futures',
-    contract: `${symbol}${nextQuarter()}`,
+    contract: `${symbol}${quarterAfter(new Date())}`,
+    nextContract: `${symbol}${quarterAfter(new Date(), 1)}`,
 })
 
 export const LISTINGS: Listing[] = [
@@ -49,7 +79,7 @@ export const LISTINGS: Listing[] = [
     stock('MSFT', 'Microsoft Corporation', 540),
     stock('NVDA', 'NVIDIA Corporation', 210),
     stock('QQQ', 'Nasdaq 100 ETF', 680),
-    stock('SPY', 'S&P 500 ETF', 740),
+    stock('SPY', 'S&P 500 ETF', 740, 'ARCA'),
     stock('TSLA', 'Tesla Inc.', 420),
     coin('BTC-USD', 'Bitcoin', 62_000),
     coin('ETH-USD', 'Ethereum', 3_100),
@@ -61,16 +91,35 @@ export const LISTINGS: Listing[] = [
     future('NQ', 'E-mini Nasdaq 100', 27_000, ['0.25', '20']),
     future('MES', 'Micro E-mini S&P 500', 7_400, ['0.25', '5']),
     future('MNQ', 'Micro E-mini Nasdaq 100', 27_000, ['0.25', '2']),
-    future('CL', 'Crude Oil', 71, ['0.01', '1000']),
-    future('GC', 'Gold', 4_200, ['0.1', '100']),
+    future('CL', 'Crude Oil', 71, ['0.01', '1000'], 'NYMEX'),
+    future('GC', 'Gold', 4_200, ['0.1', '100'], 'COMEX'),
+    // New ones go to the end: the place of each is its id.
+    stock('GOOGL', 'Alphabet Inc.', 330),
+    stock('META', 'Meta Platforms Inc.', 720),
+    stock('AMD', 'Advanced Micro Devices Inc.', 230),
+    stock('JPM', 'JPMorgan Chase & Co.', 310, 'NYSE'),
+    stock('KO', 'The Coca-Cola Company', 72, 'NYSE'),
+    stock('F', 'Ford Motor Company', 13, 'NYSE'),
+    stock('IWM', 'Russell 2000 ETF', 250, 'ARCA'),
+    coin('DOGE-USD', 'Dogecoin', 0.16),
+    coin('LTC-USD', 'Litecoin', 95),
+    pair('AUD/USD', 'Australian Dollar / US Dollar', 0.66),
+    pair('USD/CAD', 'US Dollar / Canadian Dollar', 1.38),
+    future('RTY', 'E-mini Russell 2000', 2_550, ['0.1', '50']),
+    future('M2K', 'Micro E-mini Russell 2000', 2_550, ['0.1', '5']),
+    future('YM', 'E-mini Dow', 48_000, ['1', '5'], 'CBOT'),
+    future('SI', 'Silver', 52, ['0.005', '5000'], 'COMEX'),
+    {
+        ...stock('SPX', 'S&P 500 Index', 7_400, 'CBOE'),
+        assetClass: 'index',
+    },
 ]
 
-/** The quarterly contract after this month, as H2027. */
-function nextQuarter(now = new Date()): string {
-    const quarter = Math.floor((now.getUTCMonth() + 1) / 3) % 4
-    const year = now.getUTCFullYear() + (now.getUTCMonth() === 11 ? 1 : 0)
+/** The quarterly contract after a month, as H2027, or one of those that follow it. */
+function quarterAfter(month: Date, more = 0): string {
+    const quarter = Math.floor((month.getUTCMonth() + 1) / 3) + more
 
-    return `${'HMUZ'[quarter]}${year}`
+    return `${'HMUZ'[quarter % 4]}${month.getUTCFullYear() + Math.floor(quarter / 4)}`
 }
 
 const MINUTE = 60_000
@@ -110,18 +159,21 @@ const OPTION = /^([A-Z]+) (\d\d)(\d\d)(\d\d)([CP])([\d.]+)$/
 
 /** What is known of a symbol, contracts of futures and options too. Undefined when there is no such thing. */
 export function listingOf(symbol: string): Listing | undefined {
-    const found = LISTINGS.find(
-        one => (one.contract ?? one.symbol) === symbol || one.symbol === symbol,
+    const found = LISTINGS.find(one =>
+        [one.symbol, one.contract, one.nextContract].includes(symbol),
     )
     const [, root = '', , , , side, strike] = OPTION.exec(symbol) ?? []
     const underlying = LISTINGS.find(one => one.symbol === root)
 
     return (
         found ??
-        (underlying?.assetClass === 'us_equity'
+        (['us_equity', 'index'].includes(underlying?.assetClass ?? '')
             ? {
                   symbol,
-                  assetClass: 'option',
+                  assetClass:
+                      underlying?.assetClass === 'index'
+                          ? 'index_options'
+                          : 'option',
                   about: `${root} ${strike} ${side === 'C' ? 'call' : 'put'}`,
                   price: 0,
                   minMove: '0.01',
@@ -137,8 +189,27 @@ const rounded = (price: number, { minMove }: Listing): number => {
     return Number((Math.round(price / step) * step).toFixed(8))
 }
 
-/** The price of a symbol at a moment. A stock keeps its last one while its market is closed. */
-export function priceAt(symbol: string, at = now()): number {
+/** What an option is of: its root, when it ends, and the price it is for. */
+export function optionOf(symbol: string) {
+    const [, root, year, month, day, side, strike] = OPTION.exec(symbol) ?? []
+
+    return root === undefined
+        ? null
+        : {
+              root,
+              expiration: `20${year}-${month}-${day}`,
+              type: side === 'C' ? ('call' as const) : ('put' as const),
+              strike: String(Number(strike)),
+          }
+}
+
+/** The price of a symbol at a moment. It keeps its last one while its market is closed, and after it is halted. */
+export function priceAt(
+    symbol: string,
+    asked = now(),
+    isExtended = false,
+): number {
+    const at = isHalted(symbol) ? Math.min(asked, time.from) : asked
     const past = recorded.get(symbol)
     if (past !== undefined) {
         return recordedPrice(past, at)
@@ -147,17 +218,52 @@ export function priceAt(symbol: string, at = now()): number {
     if (listing === undefined) {
         throw new Error(`There is no ${symbol}.`)
     }
-    if (listing.assetClass === 'option') {
+    if (isOption(listing)) {
         return optionPriceAt(symbol, at)
     }
     const seed = seedOf(listing.symbol)
-    const moment = listing.assetClass === 'us_equity' ? lastOpen(at) : at
+    const moment = lastTraded(listing.assetClass, at, isExtended)
     const moved = WAVES.reduce(
         (sum, [length, size], i) => sum + size * wave(moment, length, seed + i),
         0,
     )
 
-    return rounded(listing.price * (1 + moved), listing)
+    return rounded(
+        listing.price * (1 + moved) * moodOf(listing, moment, seed),
+        listing,
+    )
+}
+
+export const isOption = ({ assetClass }: Listing): boolean =>
+    ['option', 'index_options'].includes(assetClass)
+
+/** How much a mood moves each market, next to stocks. */
+const NERVES: Record<string, number> = { crypto: 2, forex: 0.15 }
+/** The quick waves of a market that moves fast. */
+const SWINGS = [
+    [6 * MINUTE, 0.012],
+    [1.3 * MINUTE, 0.006],
+    [0.3 * MINUTE, 0.003],
+] as const
+
+/** What the mood of the market makes of a price, from the moment it started at. */
+function moodOf({ assetClass }: Listing, at: number, seed: number): number {
+    const minutes = (at - time.from) / MINUTE
+    if (time.mood === 'calm' || minutes <= 0) {
+        return 1
+    }
+    const nerves = NERVES[assetClass] ?? 1
+    const swing = SWINGS.reduce(
+        (sum, [length, size], i) =>
+            sum + size * wave(at, length, seed + 50 + i),
+        0,
+    )
+    const fall =
+        time.mood === 'crash'
+            ? (0.11 + 0.03 * noise(0, seed)) * (1 - Math.exp(-minutes / 4))
+            : 0
+
+    return 1 + nerves * (swing * Math.min(1, minutes) - fall)
 }
 
 /** What it would make now, and a bit for the time that is left. */
@@ -188,6 +294,14 @@ export interface Market {
     from?: Date | string
     /** How many times as fast the time goes. At most 600. */
     speed?: number
+    /** `fast` moves every price a lot within minutes. In a `crash` they fall by about a tenth too, most of it in the first minutes. */
+    mood?: 'calm' | 'fast' | 'crash'
+    /** When things trade. With `always`, which is used when this is left out, it is at any hour from the day that the market starts on, so that there is something to see on a weekend too. The days before it have their real hours. With `real` all days do: prices stand still outside of them, and orders wait. */
+    hours?: 'always' | 'real'
+    /** Symbols that do not trade: their price stays where it was at the start, and orders in them wait. */
+    halted?: string[]
+    /** How many minutes late the quotes are. They then say that they are delayed. */
+    quoteDelay?: number
     /** Prices that were real once, in bars of one minute with the oldest first. All other symbols keep their invented ones. */
     recordings?: Recording[]
 }
@@ -209,13 +323,52 @@ const MOST_SPEED = 600
 const QUIET = 5 * 60_000
 const recorded = new Map<string, Recorded>()
 const added = new Set<Listing>()
-let time = { from: 0, since: 0, speed: 1 }
+let time: Required<Omit<Market, 'from' | 'hours' | 'recordings'>> & {
+    from: number
+    since: number
+    /** From when everything trades at any hour. */
+    openSince: number
+} = {
+    from: 0,
+    since: 0,
+    speed: 1,
+    mood: 'calm',
+    openSince: 0,
+    halted: [],
+    quoteDelay: 0,
+}
 
 /** The moment it is in this market. */
 export const now = (): number =>
     Math.round(time.from + (Date.now() - time.since) * time.speed)
 
-export function setMarket({ from, speed = 1, recordings = [] }: Market): void {
+/** Whether a market has no closed hour at that time. Crypto never has one. */
+export const isAlwaysOpen = (assetClass: string, at = now()): boolean =>
+    at >= time.openSince || assetClass === 'crypto'
+
+/** The moment itself while something trades, and the last one at which it did otherwise. */
+const lastTraded = (
+    assetClass: string,
+    at: number,
+    isExtended = false,
+): number =>
+    isAlwaysOpen(assetClass, at) ? at : lastOpen(assetClass, at, isExtended)
+
+export function isHalted(symbol: string): boolean {
+    const root = optionOf(symbol)?.root ?? symbol
+
+    return time.halted.includes(root)
+}
+
+export function setMarket({
+    from,
+    speed = 1,
+    mood = 'calm',
+    hours = 'always',
+    halted = [],
+    quoteDelay = 0,
+    recordings = [],
+}: Market): void {
     const since = Date.now()
     const start = from === undefined ? since : new Date(from).getTime()
     if (!(start <= since)) {
@@ -224,7 +377,19 @@ export function setMarket({ from, speed = 1, recordings = [] }: Market): void {
     if (!(speed > 0 && speed <= MOST_SPEED)) {
         throw new Error(`The time can go up to ${MOST_SPEED} times as fast.`)
     }
-    time = { from: start, since, speed }
+    if (!['always', 'real'].includes(hours)) {
+        throw new Error(`The hours are "always" or "real", not "${hours}".`)
+    }
+    time = {
+        from: start,
+        since,
+        speed,
+        mood,
+        halted,
+        quoteDelay,
+        openSince:
+            hours === 'always' ? inNewYork(newYorkDay(start), 0) : Infinity,
+    }
     recorded.clear()
     for (const listing of added) {
         LISTINGS.splice(LISTINGS.indexOf(listing), 1)
@@ -316,54 +481,28 @@ function recordedBar(past: Recorded, from: number, to: number): MockBar | null {
     }
 }
 
-// ------------------------------------------------------------------------------------------------------- stock hours
-
-const clock = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/New_York',
-    hourCycle: 'h23',
-    hour: 'numeric',
-    timeZoneName: 'longOffset',
-})
-
-/** When stocks start and stop to trade on a day, or null on a weekend. There are no holidays here. */
-function hoursOf(day: number): { open: number; close: number } | null {
-    if ([0, 6].includes(new Date(day).getUTCDay())) {
-        return null
+/** Whether something trades at a moment. Stocks also do before and after the regular hours, for an order that asks for it. */
+export function isTrading(
+    listing: Listing,
+    at = now(),
+    isExtended = false,
+): boolean {
+    if (isHalted(listing.symbol) && at > time.from) {
+        return false
     }
-    const offset = clock
-        .formatToParts(day + DAY / 2)
-        .find(({ type }) => type === 'timeZoneName')?.value
-    const hours = -Number(offset?.slice(3, 6) ?? -5)
-
-    return {
-        open: day + (hours * 60 + 570) * MINUTE,
-        close: day + (hours * 60 + 960) * MINUTE,
-    }
-}
-
-const dayOf = (at: number): number => Math.floor(at / DAY) * DAY
-
-/** The moment itself while stocks trade, and the close before it otherwise. */
-function lastOpen(at: number): number {
-    for (let day = dayOf(at); ; day -= DAY) {
-        const hours = hoursOf(day)
-        if (hours !== null && at >= hours.open) {
-            return Math.min(at, hours.close - 1)
-        }
-    }
-}
-
-export function isTrading(listing: Listing, at = now()): boolean {
     const past = recorded.get(nameOf(listing))
     if (past !== undefined) {
         return at - (past.starts[lastBefore(past, at)] ?? 0) < QUIET
     }
 
-    return (
-        !['us_equity', 'option'].includes(listing.assetClass) ||
-        lastOpen(at) === at
-    )
+    return lastTraded(listing.assetClass, at, isExtended) === at
 }
+
+/** Whether an order has to wait: for the market to open, or for what is halted. */
+export const isWaiting = (listing: Listing, isExtended = false): boolean =>
+    isHalted(listing.symbol) ||
+    (!isAlwaysOpen(listing.assetClass) &&
+        !isTrading(listing, now(), isExtended))
 
 // --------------------------------------------------------------------------------------------------------------- bars
 
@@ -412,34 +551,60 @@ export interface MockBar {
     volume: string
 }
 
+const isIntraday = (timeframe: string): boolean =>
+    timeframe.endsWith('m') || timeframe.endsWith('h')
+
+/** The kind of hours that the bars of something are of. Only stocks and indexes have regular ones. */
+export const sessionOf = (
+    { assetClass }: Listing,
+    isExtended = false,
+): 'regular' | 'extended' | 'continuous' =>
+    !['us_equity', 'index'].includes(assetClass)
+        ? 'continuous'
+        : isExtended
+          ? 'extended'
+          : 'regular'
+
 /** The bar that starts at a moment, as far as it is known by now. Null when nothing was traded in it. */
 function barFrom(
     listing: Listing,
     start: number,
     timeframe: string,
     until: number,
+    isExtended = false,
 ): MockBar | null {
     let from = start
-    let to = Math.min(nextStart(start, timeframe), until + 1)
+    let to = Math.min(
+        nextStart(start, timeframe),
+        until + 1,
+        isHalted(listing.symbol) ? time.from + 1 : Infinity,
+    )
     const past = recorded.get(nameOf(listing))
     if (past !== undefined) {
         return recordedBar(past, from, to)
     }
-    if (listing.assetClass === 'us_equity') {
-        if (timeframe.endsWith('m') || timeframe.endsWith('h')) {
-            const hours = hoursOf(dayOf(start))
+    const { assetClass } = listing
+    if (sessionOf(listing) === 'regular' && !isAlwaysOpen(assetClass, to - 1)) {
+        if (isIntraday(timeframe)) {
+            const hours = hoursOf(assetClass, dayOf(start), isExtended)
             from = Math.max(from, hours?.open ?? Infinity)
             to = Math.min(to, hours?.close ?? 0)
         } else if (timeframe === '1d') {
-            from = hoursOf(start)?.open ?? Infinity
+            from = hoursOf(assetClass, start)?.open ?? Infinity
         }
+    } else if (from < to && lastTraded(assetClass, to - 1) < from) {
+        return null
     }
     if (from >= to) {
         return null
     }
     const symbol = nameOf(listing)
     const prices = Array.from({ length: SAMPLES + 1 }, (_, i) =>
-        priceAt(symbol, from + ((to - 1 - from) * i) / SAMPLES),
+        priceAt(
+            symbol,
+            from + ((to - 1 - from) * i) / SAMPLES,
+            isExtended && isIntraday(timeframe),
+        ),
     )
     const volume =
         (1.5 + noise(start / MINUTE, seedOf(symbol))) *
@@ -462,15 +627,23 @@ export function barsBefore(
     timeframe: string,
     limit: number,
     end = Infinity,
+    {
+        from = 0,
+        isExtended = false,
+    }: { from?: number; isExtended?: boolean } = {},
 ): { bars: MockBar[]; olderEnd: string | null } {
     const until = now()
     const past = recorded.get(nameOf(listing))
-    const first =
-        past === undefined ? FIRST_DAY : startOf(past.starts[0] ?? 0, timeframe)
+    const first = Math.max(
+        from,
+        past === undefined
+            ? FIRST_DAY
+            : startOf(past.starts[0] ?? 0, timeframe),
+    )
     const bars: MockBar[] = []
     let start = startOf(Math.min(until, end - 1), timeframe)
     while (bars.length < limit && start >= first) {
-        const bar = barFrom(listing, start, timeframe, until)
+        const bar = barFrom(listing, start, timeframe, until, isExtended)
         if (bar !== null) {
             bars.unshift(bar)
         }
@@ -488,6 +661,7 @@ export function barsClosedSince(
     listing: Listing,
     timeframe: string,
     since: number,
+    isExtended = false,
 ): MockBar[] {
     const until = now()
     const current = startOf(until, timeframe)
@@ -497,7 +671,7 @@ export function barsClosedSince(
         start < current;
         start = nextStart(start, timeframe)
     ) {
-        const bar = barFrom(listing, start, timeframe, until)
+        const bar = barFrom(listing, start, timeframe, until, isExtended)
         if (bar !== null) {
             bars.push(bar)
         }
@@ -507,9 +681,19 @@ export function barsClosedSince(
 }
 
 /** The bar that is forming, or null while the market is closed. */
-export const barNow = (listing: Listing, timeframe: string): MockBar | null =>
-    isTrading(listing)
-        ? barFrom(listing, startOf(now(), timeframe), timeframe, now())
+export const barNow = (
+    listing: Listing,
+    timeframe: string,
+    isExtended = false,
+): MockBar | null =>
+    isTrading(listing, now(), isExtended)
+        ? barFrom(
+              listing,
+              startOf(now(), timeframe),
+              timeframe,
+              now(),
+              isExtended,
+          )
         : null
 
 // ------------------------------------------------------------------------------------------------- quotes and options
@@ -519,7 +703,13 @@ export function quoteOf(symbol: string) {
     if (listing === undefined) {
         return null
     }
-    const last = priceAt(symbol)
+    const at = now() - time.quoteDelay * MINUTE
+    const quoted = isHalted(symbol)
+        ? Math.min(at, time.from)
+        : recorded.has(symbol)
+          ? at
+          : lastTraded(listing.assetClass, at)
+    const last = priceAt(symbol, at)
     const step = Number(listing.minMove)
 
     return {
@@ -529,8 +719,8 @@ export function quoteOf(symbol: string) {
         ask: String(rounded(last + step, listing)),
         last: String(last),
         mark: String(last),
-        quoted_at: new Date(now()).toISOString(),
-        status: 'realtime',
+        quoted_at: new Date(quoted).toISOString(),
+        status: time.quoteDelay === 0 ? 'realtime' : 'delayed',
         source: 'mock',
         point_value: listing.pointValue,
         min_move: listing.minMove,
@@ -539,20 +729,48 @@ export function quoteOf(symbol: string) {
     }
 }
 
-/** The next Fridays. */
-export const expirations = (count = 8) =>
-    Array.from({ length: count }, (_, i) => {
-        const today = dayOf(now())
-        const days = ((12 - new Date(today).getUTCDay()) % 7 || 7) + 7 * i
+const thirdFriday = (month: number): number => {
+    const first = new Date(month).getUTCDay()
+
+    return month + (14 + ((12 - first) % 7)) * DAY
+}
+
+/** The next Fridays, and after them the ones of the coming months and of January in two years. */
+export function expirations(count = 8) {
+    const today = dayOf(now())
+    const date = new Date(today)
+    const monthAfter = (months: number) =>
+        Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + months, 1)
+    const first = today + ((12 - date.getUTCDay()) % 7 || 7) * DAY
+    const fridays = Array.from({ length: count }, (_, i) => first + 7 * i * DAY)
+    const later = [1, 2, 3, 4, 5, 6]
+        .map(months => thirdFriday(monthAfter(months)))
+        .filter(day => day > (fridays.at(-1) ?? 0))
+    const january = thirdFriday(Date.UTC(date.getUTCFullYear() + 2, 0, 1))
+
+    return [...fridays, ...later, january].map(friday => {
+        const day = lastTradingDay(friday)
+        const month = Date.UTC(
+            new Date(friday).getUTCFullYear(),
+            new Date(friday).getUTCMonth(),
+            1,
+        )
 
         return {
-            expiration_date: new Date(today + days * DAY)
-                .toISOString()
-                .slice(0, 10),
-            type: 'weekly',
-            days_to_expiration: days,
+            expiration_date: isoDay(day),
+            type:
+                friday === january
+                    ? 'leaps'
+                    : friday === thirdFriday(month)
+                      ? 'monthly'
+                      : 'weekly',
+            days_to_expiration: (day - today) / DAY,
         }
     })
+}
+
+/** How many strikes there are on a day. */
+export const STRIKES = 100
 
 /** The strikes around the price, the lowest first. */
 export function strikesOf(
@@ -562,7 +780,7 @@ export function strikesOf(
     count: number,
 ) {
     const price = priceAt(root)
-    const step = price > 400 ? 5 : 2.5
+    const step = price > 2_000 ? 25 : price > 400 ? 5 : price > 30 ? 2.5 : 0.5
     const first = (Math.round(price / step) - Math.floor(count / 2)) * step
 
     return Array.from({ length: count }, (_, i) => {

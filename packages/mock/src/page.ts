@@ -3,8 +3,11 @@ const SAYS: Record<string, string> = {
     'read:account': 'See the profile',
     'read:trading': 'See accounts, orders and positions',
     'read:market': 'See prices',
+    'read:analytics': 'See results',
+    'write:config': 'Change connections, strategies and subscriptions',
     'stream:market': 'Follow live prices',
     'stream:trading': 'Follow orders and positions live',
+    'stream:events': 'Follow signals, trades and results live',
     'write:trading:paper': 'Trade in paper accounts',
     'write:trading:live': 'Trade in live accounts',
 }

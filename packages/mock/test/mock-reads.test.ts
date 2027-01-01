@@ -152,7 +152,7 @@ test('says that something is not there', async () => {
 })
 
 test('sends no order for a call it does not have', async () => {
-    const response = await post(`connection-accounts/${id}/reset`, {
+    const response = await post(`connection-accounts/${id}/orders/x/copy`, {
         symbol: 'BTC-USD',
         side: 'buy',
         order_type: 'market',
