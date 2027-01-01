@@ -99,13 +99,8 @@ async function openWith(
 }
 
 type Broker = Awaited<ReturnType<typeof openWith>>['first']
-const held = (broker: Broker | undefined, symbol: string = MNQ.symbol) => {
-    const position = broker?.position(symbol)
-
-    return position === undefined
-        ? 0
-        : Number(position.quantity) * (position.side === 'short' ? -1 : 1)
-}
+const held = (broker: Broker | undefined, symbol: string = MNQ.symbol) =>
+    Number(broker?.position(symbol)?.quantity ?? 0)
 const working = (broker: Broker | undefined) =>
     (broker?.orders({ isOnlyOpen: true }) ?? []).flatMap(order =>
         [order, ...order.legs].filter(({ status }) =>

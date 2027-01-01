@@ -189,7 +189,12 @@ test('a test brings accounts of its own', async () => {
 
     expect(data.map(({ brokerSlug }) => brokerSlug)).toEqual(['alpaca'])
     expect(positions.data).toMatchObject([
-        { symbol: 'AAPL', side: 'short', averageEntryPrice: '200' },
+        {
+            symbol: 'AAPL',
+            side: 'short',
+            quantity: '-10',
+            averageEntryPrice: '200',
+        },
     ])
     expect(Number(account.cash)).toBe(5_000)
 })
@@ -244,6 +249,70 @@ test('changes come over the stream, in order', async () => {
     await running
 
     expect(seen).toEqual(['order 1 new', 'order 2 filled', 'position 1'])
+})
+
+test('the live messages say all that the SDK needs to read them', async () => {
+    const seen = new Map<string, unknown>()
+    const own = await startMock({
+        accounts: [
+            {
+                broker: 'alpaca',
+                mode: 'paper',
+                positions: [{ symbol: 'AAPL', quantity: -10 }],
+            },
+        ],
+    })
+    const at = createClient({ baseUrl: own.url, token: own.token })
+    const stream = at.stream({
+        subscriptions: [{ channels: ['orders', 'positions'] }],
+    })
+    const isDone = new Promise<void>(resolve =>
+        stream.on('*', event => {
+            if (event.type === 'subscribed') {
+                own.at('alpaca').broker.send({
+                    symbol: 'AAPL',
+                    side: 'sell',
+                    order_type: 'market',
+                    quantity: '5',
+                })
+            }
+            seen.set(
+                event.type === 'snapshot'
+                    ? `snapshot ${event.channel}`
+                    : event.type === 'order'
+                      ? `order ${event.event}`
+                      : event.type,
+                event,
+            )
+            if (event.type === 'position') {
+                resolve()
+            }
+        }),
+    )
+    const running = stream.start()
+    await isDone
+    stream.close()
+    await running
+    await own.close()
+
+    expect(seen.get('subscribed')).toMatchObject({
+        accounts: [
+            {
+                mode: 'paper',
+                brokerSlug: 'alpaca',
+                platformBrokerSlug: 'alpaca',
+                state: 'active',
+            },
+        ],
+    })
+    expect(seen.get('snapshot positions')).toMatchObject({
+        asOf: expect.any(Date),
+        data: { positions: [{ quantity: '-10', marketValue: null }] },
+    })
+    expect([...seen.keys()]).toContain('order created')
+    expect(seen.get('position')).toMatchObject({
+        data: { position: { side: 'short', quantity: '-15', closed: false } },
+    })
 })
 
 test('a subscription without accounts is for all of them', async () => {

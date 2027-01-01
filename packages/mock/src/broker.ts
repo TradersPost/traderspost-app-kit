@@ -36,6 +36,12 @@ export interface MockPosition {
     average_entry_price: string
 }
 
+/** As the API gives a position: the size of a short is a negative number. */
+export const signed = <T extends MockPosition>(position: T): T =>
+    position.side === 'short'
+        ? { ...position, quantity: `-${position.quantity}` }
+        : position
+
 export type Change =
     | { type: 'order'; order: MockOrder; event: string }
     | { type: 'position'; position: MockPosition; closed: boolean }
@@ -51,6 +57,20 @@ export class Refused extends Error {
 }
 
 type Input = Record<string, unknown>
+
+/** What a broker can leave out of a position. */
+const NOT_SAID = {
+    market_value: null,
+    cost_basis: null,
+    lastday_price: null,
+    unrealized_intraday_pl: null,
+    asset_id: null,
+    ticker_id: null,
+    underlying_symbol: null,
+    strike_price: null,
+    option_type: null,
+    expiration_date: null,
+}
 
 const START_CASH = 100_000
 const DAY_MS = 86_400_000
@@ -271,7 +291,7 @@ export class MockBroker {
         for (const leg of order.legs) {
             this.#keep(leg, 'held', order.id)
         }
-        this.#tell(order, 'new')
+        this.#tell(order, 'created')
         if (this.#isReached(order)) {
             this.#fill(order)
         }
@@ -398,7 +418,7 @@ export class MockBroker {
         // The exits of an entry start to work, and one that fills ends the other.
         for (const leg of order.legs) {
             leg.status = 'new'
-            this.#tell(leg, 'new')
+            this.#tell(leg, 'created')
         }
         const entry = this.#orders.get(order.parent_order_id ?? '')
         for (const other of entry?.legs.filter(isOpen) ?? []) {
@@ -468,12 +488,13 @@ export class MockBroker {
             (position.side === 'short' ? -1 : 1)
 
         return {
-            ...position,
+            ...signed(position),
             current_price: String(price),
             unrealized_pl: profit.toFixed(2),
             value_currency: 'USD',
             point_value: pointValue,
             min_move: minMove,
+            ...NOT_SAID,
         }
     }
 
