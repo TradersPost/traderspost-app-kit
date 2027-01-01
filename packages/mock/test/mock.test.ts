@@ -246,6 +246,25 @@ test('changes come over the stream, in order', async () => {
     expect(seen).toEqual(['order 1 new', 'order 2 filled', 'position 1'])
 })
 
+test('a subscription without accounts is for all of them', async () => {
+    const told = new Set<string>()
+    const stream = client.stream({ subscriptions: [{ channels: ['orders'] }] })
+    const isDone = new Promise<void>(resolve =>
+        stream.on('snapshot', ({ context }) => {
+            told.add(context.connectionAccountId ?? '')
+            if (told.size > 1) {
+                resolve()
+            }
+        }),
+    )
+    const running = stream.start()
+    await isDone
+    stream.close()
+    await running
+
+    expect(told).toContain(id)
+})
+
 test('answers a call that offers HTTP/2, as the Java SDK does', async () => {
     const call = request(`${mock.url}/v1/account`, {
         headers: {
