@@ -1,5 +1,11 @@
 # @traderspost/create-app
 
+## 0.2.17
+
+### Patch Changes
+
+- In a new app the list of the symbol box stays inside of the page on a phone.
+
 ## 0.2.16
 
 ### Patch Changes
