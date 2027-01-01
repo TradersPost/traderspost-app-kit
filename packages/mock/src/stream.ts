@@ -3,11 +3,14 @@ import { randomUUID } from 'node:crypto'
 import type { IncomingMessage } from 'node:http'
 import type { Duplex } from 'node:stream'
 import { type WebSocket, WebSocketServer } from 'ws'
-import type { Change, MockBroker } from './broker.ts'
+import { type Change, type MockBroker, signed } from './broker.ts'
 import { channelsOf } from './brokers.ts'
 import { barClosedSince, barNow, listingOf, quoteOf } from './market.ts'
 
-const PROTOCOL = 'traderspost.v1'
+/** What the connection is opened with. */
+const SUBPROTOCOL = 'traderspost.v1'
+/** What the messages follow. */
+const PROTOCOL = 'traderspost.stream.v1'
 const HOUR = 3_600_000
 /** The id of the TradersPost account. */
 export const CUSTOMER = '00000000-0000-4000-b000-000000000001'
@@ -38,11 +41,18 @@ export interface StreamedAccount {
 
 type Message = Record<string, unknown>
 
+const accountOf = ({ id, mode, slug }: StreamedAccount) => ({
+    connection_account_id: id,
+    mode,
+    broker_slug: slug,
+    platform_broker_slug: slug,
+})
+
 export class MockStreams {
     #accounts: StreamedAccount[]
     #server = new WebSocketServer({
         noServer: true,
-        handleProtocols: () => PROTOCOL,
+        handleProtocols: () => SUBPROTOCOL,
     })
     #clients = new Set<Client>()
     #tickets = new Set<string>()
@@ -99,7 +109,12 @@ export class MockStreams {
         const data =
             change.type === 'order'
                 ? { order: change.order, fill: fillOf(change) }
-                : { position: { ...change.position, closed: change.closed } }
+                : {
+                      position: {
+                          ...signed(change.position),
+                          closed: change.closed,
+                      },
+                  }
         for (const client of this.#clients) {
             for (const one of client.subscriptions.values()) {
                 if (
@@ -160,12 +175,9 @@ export class MockStreams {
                 max_symbols: 100,
                 max_message_bytes: 16_384,
             },
-            accounts: this.#accounts.map(({ id, mode, slug }) => ({
-                connection_account_id: id,
-                mode,
-                broker_slug: slug,
-                platform_broker_slug: slug,
-                channels: channelsOf(slug),
+            accounts: this.#accounts.map(account => ({
+                ...accountOf(account),
+                channels: channelsOf(account.slug),
             })),
             sources: [{ source: 'traderspost', channels: ['bars', 'quotes'] }],
         })
@@ -215,10 +227,9 @@ export class MockStreams {
             id: command.id,
             subscription_id: subscription.id,
             channels: subscription.channels,
-            accounts: subscription.accounts.map(account => ({
-                connection_account_id: account,
-                state,
-            })),
+            accounts: this.#accounts
+                .filter(({ id }) => subscription.accounts.includes(id))
+                .map(account => ({ ...accountOf(account), state })),
             sources: subscription.sources.map(source => ({ source, state })),
         })
         this.#snapshot(client, subscription, 'subscribe')
@@ -256,6 +267,7 @@ export class MockStreams {
                         ...eventOf(id, stream, contextOf(account)),
                         reason,
                         seq: this.#seqOf(account.id, stream),
+                        as_of: new Date().toISOString(),
                         part: 1,
                         parts: 1,
                         data: { [stream]: account.broker[stream]() },
