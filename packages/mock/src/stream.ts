@@ -5,7 +5,7 @@ import type { Duplex } from 'node:stream'
 import { type WebSocket, WebSocketServer } from 'ws'
 import { type Change, type MockBroker, signed } from './broker.ts'
 import { channelsOf } from './brokers.ts'
-import { barClosedSince, barNow, listingOf, quoteOf } from './market.ts'
+import { barNow, barsClosedSince, listingOf, now, quoteOf } from './market.ts'
 
 /** What the connection is opened with. */
 const SUBPROTOCOL = 'traderspost.v1'
@@ -59,7 +59,7 @@ export class MockStreams {
     /** The number of the last message, for each account and stream. */
     #seqs = new Map<string, number>()
     #timer: ReturnType<typeof setInterval>
-    #lastTick = Date.now()
+    #lastTick = now()
 
     constructor(accounts: StreamedAccount[]) {
         this.#accounts = accounts
@@ -279,7 +279,7 @@ export class MockStreams {
 
     #tick(): void {
         const since = this.#lastTick
-        this.#lastTick = Date.now()
+        this.#lastTick = now()
         for (const { broker } of this.#accounts) {
             broker.tick()
         }
@@ -290,11 +290,7 @@ export class MockStreams {
         }
     }
 
-    #market(
-        client: Client,
-        subscription: Subscription,
-        since = Date.now(),
-    ): void {
+    #market(client: Client, subscription: Subscription, since = now()): void {
         const { id, channels, accounts, sources, symbols, timeframe } =
             subscription
         const account = this.#accounts.find(one => one.id === accounts[0])
@@ -317,10 +313,11 @@ export class MockStreams {
             }
             const session =
                 listing.assetClass === 'us_equity' ? 'regular' : 'continuous'
+            const closing = barsClosedSince(listing, timeframe, since)
             for (const [bar, closed] of [
-                [barClosedSince(listing, timeframe, since), true],
-                [barNow(listing, timeframe), false],
-            ] as const) {
+                ...closing.map(one => [one, true] as const),
+                [barNow(listing, timeframe), false] as const,
+            ]) {
                 if (bar !== null) {
                     say(client, {
                         type: 'bar',

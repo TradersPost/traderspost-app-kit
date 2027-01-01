@@ -54,6 +54,41 @@ await mock.close()
 Without `accounts` there is one at each of its brokers: `traderspost`, `coinbase`, `alpaca`, `ts` (TradeStation) and `tradovate`. They differ as
 the real ones do: in the types of order they take, and Tradovate shares no market data.
 
+## Another day
+
+The market of the mock can start at a moment in the past, and its time can go faster. An hour of trading is then over in a minute:
+
+```ts
+const mock = await startMock({
+    market: { from: '2026-03-02T14:30Z', speed: 60 },
+})
+```
+
+It can also play back prices that were real once. Give it bars of one minute, the oldest first. Orders then fill at those prices. Mind what the
+source of your data allows.
+
+```ts
+const mock = await startMock({
+    market: {
+        from: '2026-03-02T14:30Z',
+        recordings: [{ symbol: 'AAPL', bars }],
+    },
+})
+```
+
+Only the market goes by this time. A sign-in and a connection still last as long as they do today, and the clock of your app stays as it is. All
+mocks in one program share one market.
+
+## From outside of the app
+
+An app often starts the mock itself. These in its environment change that mock, and the app does not have to know:
+
+| Variable                  | What it does                                                                 |
+| ------------------------- | ---------------------------------------------------------------------------- |
+| `MOCK_FROM`, `MOCK_SPEED` | `from` and `speed` of the market                                             |
+| `MOCK_RECORDINGS`         | A JSON file with the recordings                                              |
+| `MOCK_URL`                | The address that the app gets, for a proxy that you put in front of the mock |
+
 ## What it is not
 
 It has everything that reads, the orders and positions, and the streams. There is one strategy, with a subscription, a signal and a trade, to

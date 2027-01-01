@@ -138,7 +138,11 @@ const rounded = (price: number, { minMove }: Listing): number => {
 }
 
 /** The price of a symbol at a moment. A stock keeps its last one while its market is closed. */
-export function priceAt(symbol: string, at = Date.now()): number {
+export function priceAt(symbol: string, at = now()): number {
+    const past = recorded.get(symbol)
+    if (past !== undefined) {
+        return recordedPrice(past, at)
+    }
     const listing = listingOf(symbol)
     if (listing === undefined) {
         throw new Error(`There is no ${symbol}.`)
@@ -160,17 +164,156 @@ export function priceAt(symbol: string, at = Date.now()): number {
 function optionPriceAt(symbol: string, at: number): number {
     const [, root = '', year, month, day, side, strike] =
         OPTION.exec(symbol) ?? []
-    const now = priceAt(root, at)
+    const price = priceAt(root, at)
     const days = Math.max(
         0,
         (Date.parse(`20${year}-${month}-${day}`) - at) / DAY,
     )
-    const away = Number(strike) - now
+    const away = Number(strike) - price
     const inside = Math.max(0, side === 'C' ? -away : away)
     const time =
-        now * 0.03 * Math.sqrt(days / 30) * Math.exp(-Math.abs(away / now) * 15)
+        price *
+        0.03 *
+        Math.sqrt(days / 30) *
+        Math.exp(-Math.abs(away / price) * 15)
 
     return Math.max(0.01, Number((inside + time).toFixed(2)))
+}
+
+// ---------------------------------------------------------------------------------------------------------- another time
+
+/** What the market of the mock does. There is one in a program: two mocks in it share this. */
+export interface Market {
+    /** The moment it starts at. Now when it is left out. */
+    from?: Date | string
+    /** How many times as fast the time goes. At most 600. */
+    speed?: number
+    /** Prices that were real once, in bars of one minute with the oldest first. All other symbols keep their invented ones. */
+    recordings?: Recording[]
+}
+
+export interface Recording {
+    symbol: string
+    /** Only needed for a symbol that the mock does not have. */
+    assetClass?: Listing['assetClass']
+    bars: MockBar[]
+}
+
+interface Recorded {
+    starts: number[]
+    bars: MockBar[]
+}
+
+const MOST_SPEED = 600
+/** A market without a trade for longer than this is closed. */
+const QUIET = 5 * 60_000
+const recorded = new Map<string, Recorded>()
+const added = new Set<Listing>()
+let time = { from: 0, since: 0, speed: 1 }
+
+/** The moment it is in this market. */
+export const now = (): number =>
+    Math.round(time.from + (Date.now() - time.since) * time.speed)
+
+export function setMarket({ from, speed = 1, recordings = [] }: Market): void {
+    const since = Date.now()
+    const start = from === undefined ? since : new Date(from).getTime()
+    if (!(start <= since)) {
+        throw new Error('The market of the mock starts at a date in the past.')
+    }
+    if (!(speed > 0 && speed <= MOST_SPEED)) {
+        throw new Error(`The time can go up to ${MOST_SPEED} times as fast.`)
+    }
+    time = { from: start, since, speed }
+    recorded.clear()
+    for (const listing of added) {
+        LISTINGS.splice(LISTINGS.indexOf(listing), 1)
+    }
+    added.clear()
+    for (const { symbol, assetClass = 'us_equity', bars } of recordings) {
+        if (bars.length === 0) {
+            continue
+        }
+        if (listingOf(symbol) === undefined) {
+            const listing = {
+                symbol,
+                assetClass,
+                about: symbol,
+                price: Number(bars[0]?.open),
+                minMove: '0.01',
+                pointValue: '1',
+            }
+            LISTINGS.push(listing)
+            added.add(listing)
+        }
+        const starts = bars.map(bar => Date.parse(bar.time))
+        recorded.set(symbol, { starts, bars })
+    }
+}
+
+const nameOf = ({ contract, symbol }: Listing): string => contract ?? symbol
+
+/** The place of the last bar that started by then, or -1. */
+function lastBefore({ starts }: Recorded, at: number): number {
+    let low = 0
+    let high = starts.length
+    while (low < high) {
+        const middle = (low + high) >> 1
+        if ((starts[middle] ?? 0) <= at) {
+            low = middle + 1
+        } else {
+            high = middle
+        }
+    }
+
+    return low - 1
+}
+
+/** The prices that a bar is known for, in the order in which they likely came. */
+const pathOf = ({ open, high, low, close }: MockBar): number[] =>
+    (Number(close) >= Number(open)
+        ? [open, low, high, close]
+        : [open, high, low, close]
+    ).map(Number)
+
+function recordedPrice(past: Recorded, at: number): number {
+    const index = lastBefore(past, at)
+    const bar = past.bars[index]
+    if (bar === undefined) {
+        return Number(past.bars[0]?.open)
+    }
+    const path = pathOf(bar)
+    const part = Math.min(1, (at - (past.starts[index] ?? 0)) / MINUTE)
+
+    return path[Math.min(3, Math.floor(part * 4))] ?? Number(bar.close)
+}
+
+/** From the minutes between two moments. Of the last one only what came before the end. */
+function recordedBar(past: Recorded, from: number, to: number): MockBar | null {
+    const first = lastBefore(past, from - 1) + 1
+    const last = lastBefore(past, to - 1)
+    const bars = past.bars.slice(first, last + 1)
+    const [start] = bars
+    if (start === undefined) {
+        return null
+    }
+    const part = Math.min(1, (to - (past.starts[last] ?? 0)) / MINUTE)
+    const prices = bars.flatMap((bar, i) =>
+        i === bars.length - 1
+            ? pathOf(bar).slice(0, Math.max(1, Math.ceil(part * 4)))
+            : pathOf(bar),
+    )
+
+    return {
+        time: new Date(from).toISOString(),
+        open: start.open,
+        high: String(Math.max(...prices)),
+        low: String(Math.min(...prices)),
+        close: String(prices.at(-1)),
+        volume: String(
+            bars.reduce((sum, { volume }) => sum + Number(volume), 0),
+        ),
+    }
 }
 
 // ------------------------------------------------------------------------------------------------------- stock hours
@@ -210,8 +353,17 @@ function lastOpen(at: number): number {
     }
 }
 
-export const isTrading = ({ assetClass }: Listing, at = Date.now()): boolean =>
-    !['us_equity', 'option'].includes(assetClass) || lastOpen(at) === at
+export function isTrading(listing: Listing, at = now()): boolean {
+    const past = recorded.get(nameOf(listing))
+    if (past !== undefined) {
+        return at - (past.starts[lastBefore(past, at)] ?? 0) < QUIET
+    }
+
+    return (
+        !['us_equity', 'option'].includes(listing.assetClass) ||
+        lastOpen(at) === at
+    )
+}
 
 // --------------------------------------------------------------------------------------------------------------- bars
 
@@ -265,10 +417,14 @@ function barFrom(
     listing: Listing,
     start: number,
     timeframe: string,
-    now: number,
+    until: number,
 ): MockBar | null {
     let from = start
-    let to = Math.min(nextStart(start, timeframe), now + 1)
+    let to = Math.min(nextStart(start, timeframe), until + 1)
+    const past = recorded.get(nameOf(listing))
+    if (past !== undefined) {
+        return recordedBar(past, from, to)
+    }
     if (listing.assetClass === 'us_equity') {
         if (timeframe.endsWith('m') || timeframe.endsWith('h')) {
             const hours = hoursOf(dayOf(start))
@@ -281,7 +437,7 @@ function barFrom(
     if (from >= to) {
         return null
     }
-    const symbol = listing.contract ?? listing.symbol
+    const symbol = nameOf(listing)
     const prices = Array.from({ length: SAMPLES + 1 }, (_, i) =>
         priceAt(symbol, from + ((to - 1 - from) * i) / SAMPLES),
     )
@@ -307,11 +463,14 @@ export function barsBefore(
     limit: number,
     end = Infinity,
 ): { bars: MockBar[]; olderEnd: string | null } {
-    const now = Date.now()
+    const until = now()
+    const past = recorded.get(nameOf(listing))
+    const first =
+        past === undefined ? FIRST_DAY : startOf(past.starts[0] ?? 0, timeframe)
     const bars: MockBar[] = []
-    let start = startOf(Math.min(now, end - 1), timeframe)
-    while (bars.length < limit && start >= FIRST_DAY) {
-        const bar = barFrom(listing, start, timeframe, now)
+    let start = startOf(Math.min(until, end - 1), timeframe)
+    while (bars.length < limit && start >= first) {
+        const bar = barFrom(listing, start, timeframe, until)
         if (bar !== null) {
             bars.unshift(bar)
         }
@@ -320,32 +479,37 @@ export function barsBefore(
 
     return {
         bars,
-        olderEnd: start < FIRST_DAY ? null : (bars[0]?.time ?? null),
+        olderEnd: start < first ? null : (bars[0]?.time ?? null),
     }
 }
 
-/** The bar that closed since a moment, or null when none did. */
-export function barClosedSince(
+/** The bars that closed since a moment, the oldest first. There are more than one when the time goes fast. */
+export function barsClosedSince(
     listing: Listing,
     timeframe: string,
     since: number,
-): MockBar | null {
-    const start = startOf(since, timeframe)
+): MockBar[] {
+    const until = now()
+    const current = startOf(until, timeframe)
+    const bars: MockBar[] = []
+    for (
+        let start = startOf(since, timeframe);
+        start < current;
+        start = nextStart(start, timeframe)
+    ) {
+        const bar = barFrom(listing, start, timeframe, until)
+        if (bar !== null) {
+            bars.push(bar)
+        }
+    }
 
-    return startOf(Date.now(), timeframe) === start
-        ? null
-        : barFrom(listing, start, timeframe, Date.now())
+    return bars
 }
 
 /** The bar that is forming, or null while the market is closed. */
 export const barNow = (listing: Listing, timeframe: string): MockBar | null =>
     isTrading(listing)
-        ? barFrom(
-              listing,
-              startOf(Date.now(), timeframe),
-              timeframe,
-              Date.now(),
-          )
+        ? barFrom(listing, startOf(now(), timeframe), timeframe, now())
         : null
 
 // ------------------------------------------------------------------------------------------------- quotes and options
@@ -365,7 +529,7 @@ export function quoteOf(symbol: string) {
         ask: String(rounded(last + step, listing)),
         last: String(last),
         mark: String(last),
-        quoted_at: new Date().toISOString(),
+        quoted_at: new Date(now()).toISOString(),
         status: 'realtime',
         source: 'mock',
         point_value: listing.pointValue,
@@ -378,7 +542,7 @@ export function quoteOf(symbol: string) {
 /** The next Fridays. */
 export const expirations = (count = 8) =>
     Array.from({ length: count }, (_, i) => {
-        const today = dayOf(Date.now())
+        const today = dayOf(now())
         const days = ((12 - new Date(today).getUTCDay()) % 7 || 7) + 7 * i
 
         return {

@@ -1,6 +1,6 @@
 // An invented broker with one account: it takes orders, fills them at the invented prices and tells of every change. No order leaves this file.
 import { randomUUID } from 'node:crypto'
-import { type Listing, listingOf, priceAt } from './market.ts'
+import { type Listing, listingOf, now, priceAt } from './market.ts'
 
 export interface MockOrder {
     id: string | null
@@ -138,7 +138,7 @@ export class MockBroker {
                 quantity: String(Math.abs(quantity)),
                 average_entry_price: String(
                     averageEntryPrice ??
-                        priceAt(symbol, Date.now() - daysAgo * DAY_MS),
+                        priceAt(symbol, now() - daysAgo * DAY_MS),
                 ),
             })
         }
@@ -236,7 +236,7 @@ export class MockBroker {
         }
         checkSteps(listing, input)
         const side = input.side === 'sell' ? 'sell' : 'buy'
-        const now = new Date().toISOString()
+        const at = new Date(now()).toISOString()
         const order: MockOrder = {
             id: null,
             symbol: String(input.symbol),
@@ -256,8 +256,8 @@ export class MockBroker {
             extended_hours: input.extended_hours === true,
             average_fill_price: null,
             reject_reason: null,
-            created_at: now,
-            submitted_at: now,
+            created_at: at,
+            submitted_at: at,
             filled_at: null,
             canceled_at: null,
             expired_at: null,
@@ -320,7 +320,7 @@ export class MockBroker {
     cancel(order: MockOrder): void {
         for (const one of [order, ...order.legs].filter(isOpen)) {
             one.status = 'canceled'
-            one.canceled_at = new Date().toISOString()
+            one.canceled_at = new Date(now()).toISOString()
             this.#tell(one, 'canceled')
         }
     }
@@ -412,7 +412,7 @@ export class MockBroker {
         order.status = 'filled'
         order.filled_quantity = order.quantity
         order.average_fill_price = String(price)
-        order.filled_at = new Date().toISOString()
+        order.filled_at = new Date(now()).toISOString()
         this.#tell(order, 'filled')
         this.#trade(order, price)
         // The exits of an entry start to work, and one that fills ends the other.
