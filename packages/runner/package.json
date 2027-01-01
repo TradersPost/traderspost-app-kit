@@ -59,6 +59,6 @@
         "@traderspost/analytics": "^0.2.1",
         "@traderspost/engine": "^0.3.0",
         "@traderspost/sdk": "0.7.0",
-        "@traderspost/mock": "0.6.1"
+        "@traderspost/mock": "0.6.2"
     }
 }

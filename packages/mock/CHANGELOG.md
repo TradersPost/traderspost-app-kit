@@ -1,5 +1,11 @@
 # @traderspost/mock
 
+## 0.6.2
+
+### Patch Changes
+
+- 90dc11a: The mock's live messages have every field that the real ones have, and the same names. The size of a short position is a negative number, as in the API.
+
 ## 0.6.1
 
 ### Patch Changes
