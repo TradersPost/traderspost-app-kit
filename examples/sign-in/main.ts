@@ -2,10 +2,13 @@
 import { createClient, Scope } from '@traderspost/sdk'
 import { SignIn } from '@traderspost/sign-in'
 
+const scopes = [Scope.ReadAccount, Scope.ReadTrading]
+
 // The mock that `start.ts` runs. For TradersPost itself, leave out `api`.
 const signIn = new SignIn({
     appName: 'Sign-in example',
     api: 'http://127.0.0.1:8894',
+    scopes,
 })
 const byId = (id: string): HTMLElement => {
     const element = document.getElementById(id)
@@ -42,10 +45,8 @@ if (signIn.isSignedIn) {
             : 'You are not signed in.'
     byId('button').textContent = 'Sign in to TradersPost'
     byId('button').onclick = () =>
-        signIn
-            .start([Scope.ReadAccount, Scope.ReadTrading])
-            .catch((error: unknown) => {
-                console.error(error)
-                byId('status').textContent = 'TradersPost did not answer.'
-            })
+        signIn.start(scopes).catch((error: unknown) => {
+            console.error(error)
+            byId('status').textContent = 'TradersPost did not answer.'
+        })
 }

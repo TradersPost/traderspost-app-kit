@@ -37,6 +37,7 @@ if (signIn.isSignedIn) {
 | `appName` | The name the person sees when they allow your app, and later in their account                                                            |
 | `home`    | Where your app is, when that is not the top of the site: `home: '/my-app/'` for GitHub Pages. The page there has to call `resume()`      |
 | `api`     | Another API, such as [`@traderspost/mock`](https://github.com/TradersPost/traderspost-app-kit/tree/main/packages/mock)                   |
+| `scopes`  | What it asks for when it is opened with `?iss=` and the address of the API. It then starts the sign-in at once, without a click          |
 | `onEnded` | Called when the sign-in ended by itself, as when the person ended it in their account. Without it the page loads again and is signed out |
 
 ## Ask for little
