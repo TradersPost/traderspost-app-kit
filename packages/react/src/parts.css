@@ -194,6 +194,20 @@
     border-radius: 8px;
     box-shadow: 0 8px 24px var(--tp-shadow, #0008);
 }
+/* On a phone it is as wide as the bar: from the box on it would end outside of the page. */
+@media (max-width: 640px) {
+    .tp-bar {
+        position: relative;
+    }
+    .tp-bar .tp-symbols {
+        position: static;
+    }
+    .tp-bar .tp-symbols-list {
+        top: auto;
+        left: 16px;
+        width: calc(100% - 32px);
+    }
+}
 .tp-symbols-option {
     display: flex;
     gap: 8px;
