@@ -70,10 +70,12 @@ export function useChartStatus({
     status,
     market,
     quote,
+    tools: { replay },
 }: TradingChart): ReturnType<typeof statusText> {
     useStore(status)
     useStore(market)
     useStore(quote)
+    useStore(replay)
     const [, lookAgain] = useReducer((count: number) => count + 1, 0)
     useEffect(() => {
         const timer = setInterval(lookAgain, LOOK_AGAIN_MS)
@@ -81,5 +83,8 @@ export function useChartStatus({
         return () => clearInterval(timer)
     }, [])
 
-    return statusText(status.link, market, quote)
+    // Whether the market is open now says nothing about the day that is shown.
+    return replay.state === 'on'
+        ? ['Replay', '']
+        : statusText(status.link, market, quote)
 }
