@@ -49,6 +49,8 @@ const options = () => ({
     // No page asks for anything here, and nothing changes.
     server: { middlewareMode: true, ws: false as const, watch: null },
     optimizeDeps: { noDiscovery: true },
+    // A browser gets every package through Vite. Without this, who asks for one first decides here.
+    ssr: { noExternal: true as const },
 })
 const read = async (server: ViteDevServer) =>
     (await server.ssrLoadModule(LIBRARY)) as {
