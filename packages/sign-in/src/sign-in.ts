@@ -15,6 +15,11 @@ export interface SignInOptions {
     api?: string | undefined
     /** The address of your app, that TradersPost sends the person back to. Default: the top of this site. */
     home?: string | undefined
+    /**
+     * What your app asks for when somebody else opens it to sign in: an address with `?iss=` and the API starts the sign-in at once. That is the
+     * third-party login of OpenID Connect. Without these it waits for the person.
+     */
+    scopes?: Scope[] | undefined
     /** Called when the sign-in ended by itself, as when it was ended in the account settings. Default: loads the page again. */
     onEnded?: (() => void) | undefined
 }
@@ -28,11 +33,18 @@ export class SignIn {
     readonly #home: string
     /** Where what the address asked for is kept while the person is at TradersPost. */
     readonly #link: string
+    readonly #scopes: Scope[] | undefined
     readonly #onEnded: () => void
     #isResumed = false
     #hasEnded = false
 
-    constructor({ appName, api = API, home = '/', onEnded }: SignInOptions) {
+    constructor({
+        appName,
+        api = API,
+        home = '/',
+        scopes,
+        onEnded,
+    }: SignInOptions) {
         this.#session = new Session({
             api,
             appName,
@@ -42,6 +54,7 @@ export class SignIn {
         this.#api = api
         this.#home = new URL(home, location.origin).href
         this.#link = `traderspost link ${appName}`
+        this.#scopes = scopes
         this.#onEnded = onEnded ?? (() => location.reload())
     }
 
@@ -75,12 +88,35 @@ export class SignIn {
         const asked = new URLSearchParams(location.search)
         const isAnswer =
             asked.has('state') && (asked.has('code') || asked.has('error'))
+        // Only for the API this app uses anyway, so that no link can send the person to another one.
+        const isSentToSignIn =
+            !isAnswer &&
+            this.#scopes !== undefined &&
+            isSameOrigin(asked.get('iss'), this.#api)
+        if (isSentToSignIn) {
+            // Once: a page that is loaded again, or comes back refused, does not start over.
+            const rest = new URL(location.href)
+            rest.searchParams.delete('iss')
+            history.replaceState(null, '', rest)
+        }
         const result = isAnswer ? await this.#finish(location.href) : null
         if (this.#session.isSignedIn && !(await isOnlyHere(this.#session.id))) {
             // A tab that was duplicated has a copy. Renewing it in both would end it.
             this.#session.forget()
         }
         this.#isResumed = true
+        if (isSentToSignIn && !this.#session.isSignedIn) {
+            try {
+                await this.start(this.#scopes ?? [])
+
+                // The page is on its way out. Showing it would only flicker.
+                return await new Promise(() => {})
+            } catch (error) {
+                console.error(`The sign-in did not start: ${reasonOf(error)}`)
+
+                return 'failed'
+            }
+        }
 
         return result
     }
@@ -153,6 +189,11 @@ export class SignIn {
         return this.#session
     }
 }
+
+const isSameOrigin = (issuer: string | null, api: string): boolean =>
+    issuer !== null &&
+    URL.canParse(issuer) &&
+    new URL(issuer).origin === new URL(api).origin
 
 /** Holds the sign-in for as long as this page is open. */
 const isOnlyHere = (id: string): Promise<boolean> =>

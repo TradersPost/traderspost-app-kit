@@ -23,6 +23,25 @@ test('signs in, comes back to what was linked, and stays for a reload', async ({
     await expect(status(page)).toHaveText('You are signed in.')
 })
 
+test('starts at once when it is opened to sign in, and only once', async ({
+    page,
+}) => {
+    await page.goto(`${APP}?symbol=AAPL&iss=http://127.0.0.1:8894#orders`)
+    await page.getByRole('link', { name: 'Refuse' }).click()
+    await expect(status(page)).toHaveText('You did not allow access.')
+    expect(page.url()).toBe(`${APP}?symbol=AAPL#orders`)
+
+    await page.goto(`${APP}?iss=http://127.0.0.1:8894`)
+    await page.getByRole('link', { name: 'Allow' }).click()
+    await expect(status(page)).toHaveText('You are signed in.')
+})
+
+test('does not go to an API that is not its own', async ({ page }) => {
+    await page.goto(`${APP}?iss=https://evil.example`)
+
+    await expect(status(page)).toHaveText('You are not signed in.')
+})
+
 test('says when it was not allowed', async ({ page }) => {
     await page.goto(APP)
     await page.getByRole('button', { name: 'Sign in to TradersPost' }).click()
