@@ -1,5 +1,11 @@
 # @traderspost/create-app
 
+## 0.2.14
+
+### Patch Changes
+
+- A new app starts with the mock that can play another day.
+
 ## 0.2.13
 
 ### Patch Changes
