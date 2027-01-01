@@ -8,6 +8,6 @@
     "dependencies": {
         "@traderspost/mock": "^0.6.1",
         "@traderspost/sdk": "0.7.0",
-        "@traderspost/sign-in": "^0.4.1"
+        "@traderspost/sign-in": "^0.5.0"
     }
 }
