@@ -1,5 +1,11 @@
 # @traderspost/mock
 
+## 0.6.1
+
+### Patch Changes
+
+- 61f969c: A stream subscription that names no accounts is for all of them, as at TradersPost. Until now it got no orders and positions.
+
 ## 0.6.0
 
 ### Minor Changes

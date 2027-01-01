@@ -1,5 +1,11 @@
 # @traderspost/create-app
 
+## 0.2.10
+
+### Patch Changes
+
+- A new app starts with version 0.6.1 of `@traderspost/mock`.
+
 ## 0.2.9
 
 ### Patch Changes
