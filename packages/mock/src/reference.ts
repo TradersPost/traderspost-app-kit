@@ -5,7 +5,9 @@ import type { Call } from './call.ts'
 import type { Handlers } from './connections.ts'
 import {
     dayOf,
+    type Hours,
     hoursOf,
+    inNewYork,
     isoDay,
     lastOpen,
     newYorkDay,
@@ -14,7 +16,13 @@ import {
     stockDayOf,
 } from './hours.ts'
 import { dateOf, fitting, pageOf, same } from './lists.ts'
-import { LISTINGS, type Listing, listingOf, now } from './market.ts'
+import {
+    isAlwaysOpen,
+    LISTINGS,
+    type Listing,
+    listingOf,
+    now,
+} from './market.ts'
 import type { OperationId } from './operations.ts'
 import { invalid, only } from './problem.ts'
 import { CUSTOMER } from './stream.ts'
@@ -266,7 +274,7 @@ function clockFor(call: Call) {
     const assetClass = marketOf(call)
     const kind = kindOf(assetClass)
     const at = now()
-    if (kind === 'crypto') {
+    if (isAlwaysOpen(kind)) {
         return {
             ...about(assetClass),
             timestamp: iso(at),
@@ -306,6 +314,20 @@ function clockFor(call: Call) {
     }
 }
 
+/** A day of a market that is always open, by the clock of that market. */
+function allDay(kind: string, day: number): Hours {
+    if (kind === 'crypto') {
+        return { open: day, close: day + DAY }
+    }
+    // Midnight in Chicago is one in New York.
+    const minutes = kind === 'futures' ? 60 : 0
+
+    return {
+        open: inNewYork(day, minutes),
+        close: inNewYork(day + DAY, minutes),
+    }
+}
+
 function calendarFor(call: Call) {
     const assetClass = marketOf(call)
     const kind = kindOf(assetClass)
@@ -327,8 +349,10 @@ function calendarFor(call: Call) {
     return {
         ...about(assetClass),
         data: days.flatMap(day => {
-            const hours = hoursOf(kind, day)
-            const stock = kind === 'us_equity' ? stockDayOf(day) : null
+            const isAlways = isAlwaysOpen(kind, inNewYork(day, 0))
+            const hours = isAlways ? allDay(kind, day) : hoursOf(kind, day)
+            const stock =
+                kind === 'us_equity' && !isAlways ? stockDayOf(day) : null
 
             return hours === null
                 ? []
@@ -341,11 +365,10 @@ function calendarFor(call: Call) {
                           core_end: iso(hours.close),
                           post_start: stock && iso(stock.post.open),
                           post_end: stock && iso(stock.post.close),
-                          early_close:
-                              kind === 'crypto'
-                                  ? false
-                                  : (stockDayOf(day)?.closesEarly ??
-                                    (kind === 'option' ? false : null)),
+                          early_close: isAlways
+                              ? false
+                              : (stockDayOf(day)?.closesEarly ??
+                                (kind === 'option' ? false : null)),
                       },
                   ]
         }),
@@ -470,12 +493,12 @@ export function referenceHandlers(world: World) {
 export function marketHoursOf(symbol: string) {
     const assetClass = listingOf(symbol)?.assetClass ?? 'us_equity'
     const at = now()
-    const isAlways = assetClass === 'crypto'
+    const isAlways = isAlwaysOpen(assetClass)
 
     return {
         asset_class: assetClass,
         always_open: isAlways,
-        open: lastOpen(assetClass, at) === at,
+        open: isAlways || lastOpen(assetClass, at) === at,
         checked_at: iso(at),
         next_open: isAlways ? null : iso(nextOpen(assetClass, at)),
         next_close: isAlways ? null : iso(nextClose(assetClass, at)),

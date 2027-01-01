@@ -44,7 +44,7 @@ export interface MockOptions {
     scenario?: string
     /** The address that apps see, when something stands in front of the mock. `MOCK_URL` in the environment when it is left out. */
     url?: string
-    /** Another time, or prices that were real once. `MOCK_FROM`, `MOCK_SPEED` and `MOCK_RECORDINGS`, a file, in the environment when it is left out. */
+    /** Another time, or prices that were real once. `MOCK_FROM`, `MOCK_SPEED`, `MOCK_HOURS` and `MOCK_RECORDINGS`, a file, in the environment when it is left out. */
     market?: Market
 }
 
@@ -354,10 +354,12 @@ function objectIn(text: string): Record<string, unknown> {
 const marketOf = ({
     MOCK_FROM: from,
     MOCK_SPEED: speed,
+    MOCK_HOURS: hours,
     MOCK_RECORDINGS: file,
 }: NodeJS.ProcessEnv): Market => ({
     ...(from && { from }),
     ...(speed && { speed: Number(speed) }),
+    ...(hours && { hours: hours as 'always' | 'real' }),
     ...(file && { recordings: JSON.parse(readFileSync(file, 'utf8')) }),
 })
 

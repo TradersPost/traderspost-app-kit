@@ -64,11 +64,11 @@ does what it says, with its filters, pages, permissions, `dry_run` and errors, a
 
 ### Prices and hours
 
-| Call                            | What the mock does                |
-| ------------------------------- | --------------------------------- |
-| `GET market-data/{source}/bars` | Full, the same bars               |
-| `GET market/calendar`           | Full                              |
-| `GET market/clock`              | Full, with the holidays of stocks |
+| Call                            | What the mock does                                                   |
+| ------------------------------- | -------------------------------------------------------------------- |
+| `GET market-data/{source}/bars` | Full, the same bars                                                  |
+| `GET market/calendar`           | Full                                                                 |
+| `GET market/clock`              | Full. Always open, or with the real hours and the holidays of stocks |
 
 ### Strategies and subscriptions
 
@@ -180,6 +180,7 @@ and snapshots in more than one part.
 ## What is not as in TradersPost
 
 - The paper account of TradersPost takes brackets and streams its orders, so that all of an app can be tried in one account.
-- Orders fill at any hour, unless the scenario is `market-closed` or `halted`.
+- Every market is open at any hour from the day that the mock starts on, and the clock and the calendar say so. With `hours: 'real'`, and in `market-hours` and `market-closed`, they have
+  their real hours and holidays.
 - There are no futures on coins, and no connection that has a paper and a live account under one id.
 - A deleted or refused call gives its idempotency key free again. TradersPost keeps some of them.

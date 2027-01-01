@@ -69,7 +69,6 @@ export class World {
             accounts,
             strategies,
             url,
-            rules,
             told: {
                 signal: ({ id, webhook_id }, event) =>
                     this.#streams().happened('signal', event, {

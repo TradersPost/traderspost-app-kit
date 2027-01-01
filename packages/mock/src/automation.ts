@@ -2,8 +2,8 @@
 // to the broker of its account.
 import { randomUUID } from 'node:crypto'
 import { infoOf, lockOf, type StreamedAccount } from './accounts.ts'
-import { type MockOrder, Refused, type Rules } from './broker.ts'
-import { isTrading, listingOf, now, priceAt } from './market.ts'
+import { type MockOrder, Refused } from './broker.ts'
+import { isWaiting, listingOf, now, priceAt } from './market.ts'
 import { CONFIGURATION, type Configuration, configured } from './settings.ts'
 
 const AN_HOUR = 3_600_000
@@ -250,25 +250,21 @@ export class Automation {
     #orders = new Map<string, MockOrder>()
     #accounts: StreamedAccount[]
     #url: string
-    #rules: Rules
     #told: Told
 
     constructor({
         accounts,
         strategies,
         url,
-        rules,
         told,
     }: {
         accounts: StreamedAccount[]
         strategies: readonly StartStrategy[]
         url: string
-        rules: Rules
         told: Told
     }) {
         this.#accounts = accounts
         this.#url = url
-        this.#rules = rules
         this.#told = told
         for (const strategy of strategies) {
             this.#start(strategy)
@@ -525,11 +521,7 @@ export class Automation {
             return
         }
         const listing = listingOf(trade.symbol)
-        if (
-            this.#rules.keepsHours &&
-            listing !== undefined &&
-            !isTrading(listing)
-        ) {
+        if (listing !== undefined && isWaiting(listing)) {
             this.finish(trade, 'queued')
 
             return
@@ -560,10 +552,7 @@ export class Automation {
             one => one.status === 'queued',
         )) {
             const listing = listingOf(trade.symbol)
-            if (
-                listing !== undefined &&
-                (!this.#rules.keepsHours || isTrading(listing))
-            ) {
+            if (listing !== undefined && !isWaiting(listing)) {
                 this.run(trade)
             }
         }

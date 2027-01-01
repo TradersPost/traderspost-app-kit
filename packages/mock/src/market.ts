@@ -1,5 +1,13 @@
 // Invented market data. The price of a symbol is a function of the time, so that bars, quotes and streams always agree and nothing is stored.
-import { dayOf, hoursOf, isoDay, lastOpen, lastTradingDay } from './hours.ts'
+import {
+    dayOf,
+    hoursOf,
+    inNewYork,
+    isoDay,
+    lastOpen,
+    lastTradingDay,
+    newYorkDay,
+} from './hours.ts'
 
 export interface Listing {
     symbol: string
@@ -214,7 +222,7 @@ export function priceAt(
         return optionPriceAt(symbol, at)
     }
     const seed = seedOf(listing.symbol)
-    const moment = lastOpen(listing.assetClass, at, isExtended)
+    const moment = lastTraded(listing.assetClass, at, isExtended)
     const moved = WAVES.reduce(
         (sum, [length, size], i) => sum + size * wave(moment, length, seed + i),
         0,
@@ -288,6 +296,8 @@ export interface Market {
     speed?: number
     /** `fast` moves every price a lot within minutes. In a `crash` they fall by about a tenth too, most of it in the first minutes. */
     mood?: 'calm' | 'fast' | 'crash'
+    /** When things trade. With `always`, which is used when this is left out, it is at any hour from the day that the market starts on, so that there is something to see on a weekend too. The days before it have their real hours. With `real` all days do: prices stand still outside of them, and orders wait. */
+    hours?: 'always' | 'real'
     /** Symbols that do not trade: their price stays where it was at the start, and orders in them wait. */
     halted?: string[]
     /** How many minutes late the quotes are. They then say that they are delayed. */
@@ -313,14 +323,36 @@ const MOST_SPEED = 600
 const QUIET = 5 * 60_000
 const recorded = new Map<string, Recorded>()
 const added = new Set<Listing>()
-let time: Required<Omit<Market, 'from' | 'recordings'>> & {
+let time: Required<Omit<Market, 'from' | 'hours' | 'recordings'>> & {
     from: number
     since: number
-} = { from: 0, since: 0, speed: 1, mood: 'calm', halted: [], quoteDelay: 0 }
+    /** From when everything trades at any hour. */
+    openSince: number
+} = {
+    from: 0,
+    since: 0,
+    speed: 1,
+    mood: 'calm',
+    openSince: 0,
+    halted: [],
+    quoteDelay: 0,
+}
 
 /** The moment it is in this market. */
 export const now = (): number =>
     Math.round(time.from + (Date.now() - time.since) * time.speed)
+
+/** Whether a market has no closed hour at that time. Crypto never has one. */
+export const isAlwaysOpen = (assetClass: string, at = now()): boolean =>
+    at >= time.openSince || assetClass === 'crypto'
+
+/** The moment itself while something trades, and the last one at which it did otherwise. */
+const lastTraded = (
+    assetClass: string,
+    at: number,
+    isExtended = false,
+): number =>
+    isAlwaysOpen(assetClass, at) ? at : lastOpen(assetClass, at, isExtended)
 
 export function isHalted(symbol: string): boolean {
     const root = optionOf(symbol)?.root ?? symbol
@@ -332,6 +364,7 @@ export function setMarket({
     from,
     speed = 1,
     mood = 'calm',
+    hours = 'always',
     halted = [],
     quoteDelay = 0,
     recordings = [],
@@ -344,7 +377,19 @@ export function setMarket({
     if (!(speed > 0 && speed <= MOST_SPEED)) {
         throw new Error(`The time can go up to ${MOST_SPEED} times as fast.`)
     }
-    time = { from: start, since, speed, mood, halted, quoteDelay }
+    if (!['always', 'real'].includes(hours)) {
+        throw new Error(`The hours are "always" or "real", not "${hours}".`)
+    }
+    time = {
+        from: start,
+        since,
+        speed,
+        mood,
+        halted,
+        quoteDelay,
+        openSince:
+            hours === 'always' ? inNewYork(newYorkDay(start), 0) : Infinity,
+    }
     recorded.clear()
     for (const listing of added) {
         LISTINGS.splice(LISTINGS.indexOf(listing), 1)
@@ -450,8 +495,14 @@ export function isTrading(
         return at - (past.starts[lastBefore(past, at)] ?? 0) < QUIET
     }
 
-    return lastOpen(listing.assetClass, at, isExtended) === at
+    return lastTraded(listing.assetClass, at, isExtended) === at
 }
+
+/** Whether an order has to wait: for the market to open, or for what is halted. */
+export const isWaiting = (listing: Listing, isExtended = false): boolean =>
+    isHalted(listing.symbol) ||
+    (!isAlwaysOpen(listing.assetClass) &&
+        !isTrading(listing, now(), isExtended))
 
 // --------------------------------------------------------------------------------------------------------------- bars
 
@@ -533,7 +584,7 @@ function barFrom(
         return recordedBar(past, from, to)
     }
     const { assetClass } = listing
-    if (sessionOf(listing) === 'regular') {
+    if (sessionOf(listing) === 'regular' && !isAlwaysOpen(assetClass, to - 1)) {
         if (isIntraday(timeframe)) {
             const hours = hoursOf(assetClass, dayOf(start), isExtended)
             from = Math.max(from, hours?.open ?? Infinity)
@@ -541,7 +592,7 @@ function barFrom(
         } else if (timeframe === '1d') {
             from = hoursOf(assetClass, start)?.open ?? Infinity
         }
-    } else if (from < to && lastOpen(assetClass, to - 1) < from) {
+    } else if (from < to && lastTraded(assetClass, to - 1) < from) {
         return null
     }
     if (from >= to) {
@@ -657,7 +708,7 @@ export function quoteOf(symbol: string) {
         ? Math.min(at, time.from)
         : recorded.has(symbol)
           ? at
-          : lastOpen(listing.assetClass, at)
+          : lastTraded(listing.assetClass, at)
     const last = priceAt(symbol, at)
     const step = Number(listing.minMove)
 

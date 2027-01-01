@@ -88,7 +88,8 @@ test('every answer says how many calls are left', async () => {
     )
 })
 
-test('the clock and the calendar of a market go together', async () => {
+test('with real hours the clock and the calendar of a market go together', async () => {
+    mock.play('market-hours')
     const clock = (await ask('GET market/clock?asset_class=us_equity')).body
     const { data } = (await ask('GET market/calendar?asset_class=us_equity'))
         .body

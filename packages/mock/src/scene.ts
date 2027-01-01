@@ -159,12 +159,11 @@ export class Scene {
 
     /** The brokers look at the rules with every order, so they stay the same object. */
     #follow(): void {
-        const { keepsHours = false, fills } = this.#stage.rules ?? {}
+        const { fills } = this.#stage.rules ?? {}
         delete this.#rules.fills
-        Object.assign(this.#rules, {
-            keepsHours,
-            ...(fills !== undefined && { fills }),
-        })
+        if (fills !== undefined) {
+            this.#rules.fills = fills
+        }
     }
 
     #meet(): void {

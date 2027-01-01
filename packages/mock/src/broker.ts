@@ -3,8 +3,8 @@ import { randomUUID } from 'node:crypto'
 import type { MockBrokerInfo } from './brokers.ts'
 import { lastOpen, nextClose, nextOpen } from './hours.ts'
 import {
-    isHalted,
-    isTrading,
+    isAlwaysOpen,
+    isWaiting,
     type Listing,
     listingOf,
     now,
@@ -80,8 +80,6 @@ export interface RoundTrip {
 
 /** How the broker handles orders. It can change while the mock runs. */
 export interface Rules {
-    /** Orders wait until the market opens. Otherwise they fill at any time. */
-    keepsHours?: boolean
     /** `parts` fills an order bit by bit, `never` leaves it working, and `refused` takes none. At once when it is left out. */
     fills?: 'parts' | 'never' | 'refused'
 }
@@ -632,12 +630,7 @@ export class MockBroker {
     #canTrade({ symbol, extended_hours: isExtended }: MockOrder): boolean {
         const listing = listingOf(symbol)
 
-        return (
-            listing !== undefined &&
-            !isHalted(symbol) &&
-            (this.#rules.keepsHours !== true ||
-                isTrading(listing, now(), isExtended))
-        )
+        return listing !== undefined && !isWaiting(listing, isExtended)
     }
 
     /** Whether the day is over that an order was for. */
@@ -648,7 +641,7 @@ export class MockBroker {
         const start = isOpenThen ? from : nextOpen(asset_class, from)
 
         return (
-            this.#rules.keepsHours === true &&
+            !isAlwaysOpen(asset_class) &&
             time === 'day' &&
             now() >= nextClose(asset_class, start)
         )

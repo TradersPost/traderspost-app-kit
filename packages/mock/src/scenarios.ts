@@ -72,9 +72,8 @@ function onWeekend(at: number): number {
     return noon <= at ? noon : noon - 7 * DAY
 }
 
-const moody =
-    (more: Market) =>
-    (at: number): Market => ({ from: new Date(inSession(at)), ...more })
+/** A moment at which there was time to lose something. */
+const duringDay = (at: number): Market => ({ from: new Date(inSession(at)) })
 
 const STAGES: readonly Stage[] = [
     {
@@ -89,7 +88,6 @@ const STAGES: readonly Stage[] = [
         description:
             'An account of every kind, with positions, orders in every state, strategies, signals and trades.',
         people: everything,
-        market: moody({}),
     },
     {
         name: 'new-person',
@@ -139,29 +137,34 @@ const STAGES: readonly Stage[] = [
         title: 'Market closed',
         description:
             'It is a Saturday: only crypto trades, other prices stand still, and orders wait for the market to open.',
-        market: at => ({ from: new Date(onWeekend(at)) }),
-        rules: { keepsHours: true },
+        market: at => ({ from: new Date(onWeekend(at)), hours: 'real' }),
+    },
+    {
+        name: 'market-hours',
+        title: 'Real market hours',
+        description:
+            'Every market opens and closes as the real one does, with its holidays. Prices stand still while it is closed, and orders wait.',
+        market: () => ({ hours: 'real' }),
     },
     {
         name: 'fast-market',
         title: 'Fast market',
         description: 'Prices move by a percent and more within minutes.',
-        market: moody({ mood: 'fast' }),
+        market: () => ({ mood: 'fast' }),
     },
     {
         name: 'crash',
         title: 'Crash',
         description:
             'Every market falls by about a tenth, most of it in the first minutes.',
-        market: moody({ mood: 'crash' }),
+        market: () => ({ mood: 'crash' }),
     },
     {
         name: 'halted',
         title: 'Trading halted',
         description:
             'AAPL does not trade: its price stands still, and orders in it wait.',
-        market: moody({ halted: ['AAPL'] }),
-        rules: { keepsHours: true },
+        market: () => ({ halted: ['AAPL'] }),
     },
     {
         name: 'losing-day',
@@ -169,7 +172,7 @@ const STAGES: readonly Stage[] = [
         description:
             'The accounts lost a large part of their value today, and have losing positions open.',
         people: losers,
-        market: moody({}),
+        market: duringDay,
     },
     {
         name: 'daily-limit',
@@ -177,7 +180,7 @@ const STAGES: readonly Stage[] = [
         description:
             'After a losing day no account can open a position until the end of the session. Positions can still be closed.',
         people: losers,
-        market: moody({}),
+        market: duringDay,
         brokers: { isLocked: true },
     },
     {

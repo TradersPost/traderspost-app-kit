@@ -126,3 +126,49 @@ test('a wrong time is refused', async () => {
     )
     await expect(startMock({ market: { from: 'x' } })).rejects.toThrow('past')
 })
+
+/** A Saturday. */
+const WEEKEND = '2026-12-26T17:00:00Z'
+const KINDS = ['us_equity', 'option', 'futures', 'forex', 'crypto']
+const SYMBOLS = ['AAPL', 'MES', 'EUR/USD', 'BTC-USD']
+
+test('everything trades on a weekend, and the clock and the calendar say so', async () => {
+    const { bars, get } = await start({ market: { from: WEEKEND } })
+    for (const kind of KINDS) {
+        const ask = (what: string) =>
+            get(`/v1/market/${what}?asset_class=${kind}`)
+        expect(await ask('clock')).toMatchObject({
+            is_market_day: true,
+            phase: 'core',
+        })
+        expect((await ask('calendar')).data).toHaveLength(8)
+    }
+    for (const symbol of SYMBOLS) {
+        const closes = (await bars(symbol)).slice(-60).map(one => one.close)
+        expect(new Set(closes).size).toBeGreaterThan(5)
+    }
+    // The days before it are as they were, so a test of a strategy has no bars that there never were.
+    const days = (await bars('AAPL', '1d')).slice(-4).map(one => one.time)
+    expect(days.map(day => day.slice(0, 10))).toEqual([
+        '2026-12-22',
+        '2026-12-23',
+        '2026-12-24',
+        '2026-12-26',
+    ])
+})
+
+test('with real hours only coins trade on a weekend', async () => {
+    const { bars, get } = await start({
+        market: { from: WEEKEND, hours: 'real' },
+    })
+    expect(await get('/v1/market/clock?asset_class=futures')).toMatchObject({
+        phase: 'closed',
+        next_market_open: '2026-12-27T23:00:00.000Z',
+    })
+    for (const symbol of SYMBOLS) {
+        const last = (await bars(symbol)).at(-1)
+        const isToday =
+            Date.parse(last?.time ?? '') > Date.parse(WEEKEND) - 120_000
+        expect(isToday).toBe(symbol === 'BTC-USD')
+    }
+})

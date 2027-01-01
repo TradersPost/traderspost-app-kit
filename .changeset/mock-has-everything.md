@@ -9,4 +9,6 @@ Scenarios say what it is like: a person without a broker, a closed market, a cra
 
 There are five more brokers, more symbols, options, and accounts of every kind.
 
-Some errors have other codes than before, as they are now those of the API: `invalid_token` in place of `unauthorized`, `invalid_symbol` in place of `unknown_symbol`, `order_refused` for an order that the broker cannot take, and `order_not_modifiable` with a 409 in place of `order_not_open`. Futures and currencies have hours now, and their prices stand still outside of them.
+Some errors have other codes than before, as they are now those of the API: `invalid_token` in place of `unauthorized`, `invalid_symbol` in place of `unknown_symbol`, `order_refused` for an order that the broker cannot take, and `order_not_modifiable` with a 409 in place of `order_not_open`.
+
+Prices of everything move at any hour, now those of stocks too. The days before the mock started have their real hours. `market: { hours: 'real' }`, `MOCK_HOURS=real` or the scenario `market-hours` give each market its real hours and holidays.

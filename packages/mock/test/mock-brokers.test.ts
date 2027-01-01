@@ -54,7 +54,8 @@ test('an order fills in parts, and each says how much it was', () => {
 
 test('an order waits until the market opens, and one for the day ends with it', () => {
     vi.setSystemTime(Date.parse('2026-12-15T22:30Z'))
-    const broker = brokerWith({ keepsHours: true })
+    setMarket({ hours: 'real' })
+    const broker = brokerWith({})
     const { id } = broker.send({ ...order, time_in_force: 'gtc' })
     expect(broker.order(id ?? '')?.status).toBe('accepted')
     vi.setSystemTime(Date.parse('2026-12-16T15:00Z'))

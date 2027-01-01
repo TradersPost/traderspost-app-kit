@@ -84,6 +84,7 @@ mock.reset() // Starts it over
 | `connection-lost`    | The sign-in at one broker is over, so its account cannot be read or traded until it is connected again.                             |
 | `broker-down`        | TradersPost works, but every request to a broker fails and no order or position streams.                                            |
 | `market-closed`      | It is a Saturday: only crypto trades, other prices stand still, and orders wait for the market to open.                             |
+| `market-hours`       | Every market opens and closes as the real one does, with its holidays. Prices stand still while it is closed, and orders wait.      |
 | `fast-market`        | Prices move by a percent and more within minutes.                                                                                   |
 | `crash`              | Every market falls by about a tenth, most of it in the first minutes.                                                               |
 | `halted`             | AAPL does not trade: its price stands still, and orders in it wait.                                                                 |
@@ -128,6 +129,10 @@ const mock = await startMock({
 })
 ```
 
+Everything trades at any hour from the day that the market starts on, also on a weekend, so that there is always something to see. The clock and the
+calendar say the same. The days before it have their real hours. With `market: { hours: 'real' }`, or in the scenario `market-hours`, all days have
+their real hours and holidays: prices stand still outside of them, and orders wait.
+
 It can also play back prices that were real once. Give it bars of one minute, the oldest first. Orders then fill at those prices. Mind what the
 source of your data allows.
 
@@ -150,6 +155,7 @@ An app often starts the mock itself. These in its environment change that mock, 
 | Variable                  | What it does                                                                 |
 | ------------------------- | ---------------------------------------------------------------------------- |
 | `MOCK_FROM`, `MOCK_SPEED` | `from` and `speed` of the market                                             |
+| `MOCK_HOURS`              | `hours` of the market                                                        |
 | `MOCK_RECORDINGS`         | A JSON file with the recordings                                              |
 | `MOCK_SCENARIO`           | The name of the scenario that it starts with                                 |
 | `MOCK_URL`                | The address that the app gets, for a proxy that you put in front of the mock |
