@@ -1,5 +1,13 @@
 # @traderspost/runner
 
+## 0.3.2
+
+### Patch Changes
+
+- Updated dependencies [45fcbfa]
+    - @traderspost/accounts@0.12.0
+    - @traderspost/analytics@0.2.2
+
 ## 0.3.1
 
 ### Patch Changes

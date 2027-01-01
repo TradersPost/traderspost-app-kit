@@ -7,6 +7,9 @@ TradersPost only. Part of the [TradersPost App Kit](https://github.com/TradersPo
 npm install --save-dev @traderspost/vite vite
 ```
 
+It is not on npm yet. Until then take its file from the
+[newest release](https://github.com/TradersPost/traderspost-app-kit/releases/latest), whose text has the whole command.
+
 ```ts
 // vite.config.ts
 import { traderspost } from '@traderspost/vite'

@@ -1,5 +1,17 @@
 # @traderspost/react
 
+## 0.10.2
+
+### Patch Changes
+
+- 45fcbfa: The list of accounts opens to the side that has room. It was cut off when its button was at the left of a wide page.
+- Updated dependencies [45fcbfa]
+    - @traderspost/accounts@0.12.0
+    - @traderspost/analytics@0.2.2
+    - @traderspost/chart@0.11.1
+    - @traderspost/orders@0.7.1
+    - @traderspost/runner@0.3.2
+
 ## 0.10.1
 
 ### Patch Changes

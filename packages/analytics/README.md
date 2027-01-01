@@ -7,6 +7,9 @@ Part of the [TradersPost App Kit](https://github.com/TradersPost/traderspost-app
 npm install @traderspost/analytics @traderspost/accounts @traderspost/sdk
 ```
 
+It is not on npm yet. Until then take the file of each `@traderspost` package from the
+[newest release](https://github.com/TradersPost/traderspost-app-kit/releases/latest), whose text has the whole command. The SDK is on npm.
+
 ```ts
 import { Results } from '@traderspost/analytics'
 import { createClient } from '@traderspost/sdk'

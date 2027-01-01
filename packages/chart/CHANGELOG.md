@@ -1,5 +1,12 @@
 # @traderspost/chart
 
+## 0.11.1
+
+### Patch Changes
+
+- Updated dependencies [45fcbfa]
+    - @traderspost/accounts@0.12.0
+
 ## 0.11.0
 
 ### Minor Changes

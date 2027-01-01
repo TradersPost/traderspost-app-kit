@@ -1,5 +1,11 @@
 # @traderspost/create-app
 
+## 0.2.16
+
+### Patch Changes
+
+- The new app opens on an account it can trade in, and its list of accounts is not cut off.
+
 ## 0.2.15
 
 ### Patch Changes

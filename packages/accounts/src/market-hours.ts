@@ -34,8 +34,8 @@ export function newYork(at = new Date()): {
 }
 
 /**
- * Whether the market of the symbol trades now: 'open', 'pre', 'post' or 'closed'. The API has no market calendar yet, so a holiday is
- * known by its missing day, and an early close is not known.
+ * Whether the market of the symbol trades now: 'open', 'pre', 'post' or 'closed'. It asks nobody, so a holiday is known by its missing
+ * day, and an early close is not known. `market.getClock` of the SDK knows both.
  */
 export function marketNow(
     assetClass: TickerAssetClass | undefined,
