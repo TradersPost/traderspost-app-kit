@@ -1,6 +1,6 @@
 // One strategy, the subscription that trades it in an account, and the signal and the trade of its last alert. New signals are taken and listed, and make no order.
 import type { MockBrokerInfo } from './brokers.ts'
-import { priceAt } from './market.ts'
+import { now, priceAt } from './market.ts'
 import type { StreamedAccount } from './stream.ts'
 
 const SYMBOL = 'AAPL'
@@ -195,7 +195,7 @@ export function strategiesOf(
         brokers.some(one => one.slug === slug && ASSET_CLASS in one.orderTypes),
     )
     const account = fitting.find(({ mode }) => mode === 'paper') ?? fitting[0]
-    const sent = Date.now() - AN_HOUR
+    const sent = now() - AN_HOUR
     const at = (offset: number) => new Date(sent + offset).toISOString()
     const created = at(-30 * 24 * AN_HOUR)
     const price = priceAt(SYMBOL, sent).toFixed(2)
@@ -268,10 +268,10 @@ export function strategiesOf(
             ? []
             : [signalOf(SIGNAL, { ticker: SYMBOL, action: 'buy' }, at)]
     const take = (payload: Record<string, unknown>) => {
-        const now = Date.now()
+        const taken = now()
         const signal = {
             ...signalOf(crypto.randomUUID(), payload, offset =>
-                new Date(now + offset).toISOString(),
+                new Date(taken + offset).toISOString(),
             ),
             sent_by: 'api',
         }

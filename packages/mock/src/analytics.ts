@@ -1,6 +1,6 @@
 // The results of the last months, as Analytics of TradersPost has them: round trips at the prices of the mock, and what they add up to. The same on every
 // start of a day, and none is of an order that was sent here.
-import { listingOf, priceAt } from './market.ts'
+import { listingOf, now, priceAt } from './market.ts'
 import type { StreamedAccount } from './stream.ts'
 
 const MINUTE = 60_000
@@ -113,7 +113,7 @@ export class MockAnalytics {
         const trades = this.#all()
         const trade = this.#tradeIn(account, trades.length, {
             random: randomOf(trades.length),
-            exit: Date.now(),
+            exit: now(),
         })
         trades.push(trade)
     }
@@ -291,7 +291,7 @@ export class MockAnalytics {
     /** What an account made: a few trades on most days, more of them won than lost. */
     #madeIn(account: StreamedAccount, index: number): MockTrade[] {
         const random = randomOf(index + 1)
-        const today = clockOf(Date.now()).day
+        const today = clockOf(now()).day
         const isAlways = account.slug === 'coinbase'
         const exits: number[] = []
         for (let back = DAYS_BACK; back >= 0; back--) {
@@ -302,7 +302,7 @@ export class MockAnalytics {
                 // Between 10 and 16 in New York in winter, and between 11 and 17 in summer.
                 const minute = 15 * 60 + random() * 355
                 const exit = Date.parse(day) + minute * MINUTE
-                if (!isClosed && exit < Date.now()) {
+                if (!isClosed && exit < now()) {
                     exits.push(exit)
                 }
             }
@@ -451,7 +451,7 @@ const lastOfMonth = (day: string): string => {
 
 /** The first and the last day of a range by its name, or of the two days that are given. */
 function rangeOf(query: URLSearchParams): [from: string, to: string] {
-    const today = clockOf(Date.now()).day
+    const today = clockOf(now()).day
     const start = query.get('start_date')
     const end = query.get('end_date')
     if (start !== null || end !== null) {

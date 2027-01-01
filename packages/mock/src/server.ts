@@ -1,4 +1,6 @@
 // A stand-in for the TradersPost API, for trying an app without an account and for its tests. Everything in it is invented and gone when it stops.
+
+import { readFileSync } from 'node:fs'
 import {
     createServer,
     type IncomingMessage,
@@ -24,8 +26,10 @@ import {
     LISTINGS,
     type Listing,
     listingOf,
+    type Market,
     priceAt,
     quoteOf,
+    setMarket,
     strikesOf,
 } from './market.ts'
 import { MockOAuth, TOKEN } from './oauth.ts'
@@ -84,6 +88,10 @@ export interface MockOptions {
     tokenLifetime?: number
     /** `ACCOUNTS` when it is left out. An empty list is a customer without any. */
     accounts?: MockAccount[]
+    /** The address that apps see, when something stands in front of the mock. `MOCK_URL` in the environment when it is left out. */
+    url?: string
+    /** Another time, or prices that were real once. `MOCK_FROM`, `MOCK_SPEED` and `MOCK_RECORDINGS`, a file, in the environment when it is left out. */
+    market?: Market
 }
 
 export interface Mock {
@@ -103,7 +111,10 @@ export async function startMock({
     port = 0,
     tokenLifetime = 3_600,
     accounts: asked = ACCOUNTS,
+    url: shown = process.env.MOCK_URL,
+    market = marketOf(process.env),
 }: MockOptions = {}): Promise<Mock> {
+    setMarket(market)
     // Before anything listens, as an account can be wrong.
     const accounts = asked.map(accountOf)
     const server = createServer(
@@ -123,7 +134,8 @@ export async function startMock({
         server.once('error', reject)
         server.listen(port, HOST, resolve)
     })
-    const url = `http://${HOST}:${(server.address() as AddressInfo).port}`
+    const url =
+        shown ?? `http://${HOST}:${(server.address() as AddressInfo).port}`
     const oauth = new MockOAuth(url, tokenLifetime)
     const streams = new MockStreams(accounts)
     const api = new Api(accounts, streams, url)
@@ -268,6 +280,17 @@ export async function startMock({
         close: () => close(server, streams),
     }
 }
+
+/** So that whoever starts an app can set these, and the app does not have to know. */
+const marketOf = ({
+    MOCK_FROM: from,
+    MOCK_SPEED: speed,
+    MOCK_RECORDINGS: file,
+}: NodeJS.ProcessEnv): Market => ({
+    ...(from && { from }),
+    ...(speed && { speed: Number(speed) }),
+    ...(file && { recordings: JSON.parse(readFileSync(file, 'utf8')) }),
+})
 
 const close = (server: Server, streams: MockStreams): Promise<void> =>
     new Promise(resolve => {
