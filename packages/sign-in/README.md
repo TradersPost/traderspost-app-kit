@@ -7,6 +7,9 @@
 npm install @traderspost/sign-in @traderspost/sdk
 ```
 
+It is not on npm yet. Until then take the file of each `@traderspost` package from the
+[newest release](https://github.com/TradersPost/traderspost-app-kit/releases/latest), whose text has the whole command. The SDK is on npm.
+
 ```ts
 import { createClient, Scope } from '@traderspost/sdk'
 import { SignIn } from '@traderspost/sign-in'
@@ -76,7 +79,7 @@ An app with a server can keep the tokens there instead: use `OAuth` of the
 ## An app on a phone
 
 `Session` is the same sign-in without a page. The app opens the address that `start` gives, hands the one it came back with to `finish`, and says
-where the tokens are kept. [`traderspost-mobile-demo`](https://github.com/TradersPost/traderspost-mobile-demo) does it with the keychain.
+where the tokens are kept. [`traderspost-react-native-app`](https://github.com/TradersPost/traderspost-react-native-app) does it with the keychain.
 
 ```ts
 const session = new Session({

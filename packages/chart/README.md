@@ -8,6 +8,9 @@ TradersPost when the broker shares none. Part of the [TradersPost App Kit](https
 npm install @traderspost/chart @traderspost/accounts @traderspost/sdk @luxalgo/vela
 ```
 
+It is not on npm yet. Until then take the file of each `@traderspost` package from the
+[newest release](https://github.com/TradersPost/traderspost-app-kit/releases/latest), whose text has the whole command. The SDK is on npm.
+
 ```ts
 import { AccountBook, openAccounts } from '@traderspost/accounts'
 import { TradingChart } from '@traderspost/chart'

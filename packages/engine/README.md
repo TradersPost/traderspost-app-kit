@@ -8,6 +8,9 @@ always give the same result. Part of the [TradersPost App Kit](https://github.co
 npm install @traderspost/engine
 ```
 
+It is not on npm yet. Until then take its file from the
+[newest release](https://github.com/TradersPost/traderspost-app-kit/releases/latest), whose text has the whole command.
+
 A strategy is one file:
 
 ```ts

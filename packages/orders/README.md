@@ -7,6 +7,9 @@ an order once, after the person confirmed it. Part of the [TradersPost App Kit](
 npm install @traderspost/orders @traderspost/accounts @traderspost/sdk
 ```
 
+It is not on npm yet. Until then take the file of each `@traderspost` package from the
+[newest release](https://github.com/TradersPost/traderspost-app-kit/releases/latest), whose text has the whole command. The SDK is on npm.
+
 ## Preview, confirm, send once
 
 ```ts

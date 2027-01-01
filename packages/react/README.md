@@ -7,6 +7,9 @@ The React components of a trading app on TradersPost: order form, option chain, 
 npm install @traderspost/react @traderspost/accounts @traderspost/sdk react
 ```
 
+It is not on npm yet. Until then take the file of each `@traderspost` package from the
+[newest release](https://github.com/TradersPost/traderspost-app-kit/releases/latest), whose text has the whole command. The SDK is on npm.
+
 ```tsx
 import { SymbolSearch } from '@traderspost/accounts'
 import { AccountMenu, SymbolPicker, useStore } from '@traderspost/react'

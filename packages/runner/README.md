@@ -7,6 +7,9 @@ of TradersPost Analytics, so that the same components show it. A live run sends 
 npm install @traderspost/runner @traderspost/engine @traderspost/accounts @traderspost/analytics @traderspost/sdk
 ```
 
+It is not on npm yet. Until then take the file of each `@traderspost` package from the
+[newest release](https://github.com/TradersPost/traderspost-app-kit/releases/latest), whose text has the whole command. The SDK is on npm.
+
 ```ts
 import { Backtest } from '@traderspost/runner'
 import averages from './strategies/averages.ts'

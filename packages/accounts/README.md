@@ -7,6 +7,9 @@ The accounts of a TradersPost customer, live: positions, orders, profit and bala
 npm install @traderspost/accounts @traderspost/sdk
 ```
 
+It is not on npm yet. Until then take the file of each `@traderspost` package from the
+[newest release](https://github.com/TradersPost/traderspost-app-kit/releases/latest), whose text has the whole command. The SDK is on npm.
+
 ```ts
 import { AccountBook, openAccounts } from '@traderspost/accounts'
 import { createClient } from '@traderspost/sdk'
