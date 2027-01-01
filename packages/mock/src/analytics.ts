@@ -1,10 +1,22 @@
-// The results of the last months, as Analytics of TradersPost has them: round trips at the prices of the mock, and what they add up to. The same on every
-// start of a day, and none is of an order that was sent here.
+// The results of the last months, as Analytics of TradersPost has them: round trips at the prices of the mock, and what they add up to. They are the same
+// on every start of a day. What is bought and sold again while the mock runs comes to them.
+
+import type { StreamedAccount } from './accounts.ts'
+import type { RoundTrip } from './broker.ts'
+import { stockDayOf } from './hours.ts'
+import {
+    clockOf,
+    listOf,
+    pageOf,
+    rangeOf,
+    shifted,
+    weekdayOf,
+} from './lists.ts'
 import { listingOf, now, priceAt } from './market.ts'
-import type { StreamedAccount } from './stream.ts'
+import { invalid } from './problem.ts'
 
 const MINUTE = 60_000
-const DAY = 86_400_000
+const HOUR = 60 * MINUTE
 const DAYS_BACK = 200
 const TIMEZONE = 'America/New_York'
 /** What is traded at each broker. */
@@ -14,52 +26,51 @@ const SYMBOLS: Record<string, string[]> = {
     coinbase: ['BTC-USD', 'ETH-USD', 'SOL-USD'],
     ts: ['SPY', 'QQQ', 'MES', 'AAPL'],
     tradovate: ['MNQ', 'MES', 'ES', 'GC', 'CL'],
+    tradier: ['SPY', 'AMD', 'META', 'JPM', 'QQQ'],
+    ibkr: ['GOOGL', 'KO', 'JPM', 'F', 'IWM'],
+    kraken: ['ETH-USD', 'BTC-USD', 'DOGE-USD', 'LTC-USD'],
+    oanda: ['EUR/USD', 'GBP/USD', 'USD/JPY', 'AUD/USD'],
+    topstep: ['MNQ', 'MES', 'M2K', 'NQ'],
 }
+/** Where every third result is of an option. */
+const OPTION_BROKERS = ['tradier']
 
-interface MockTrade {
+export interface MockTrade {
     id: string
     connection_account_id: string
     mode: string
     symbol: string
     asset_class: string
     side: 'buy' | 'sell'
-    status: 'closed'
+    status: 'open' | 'closed' | 'expired'
     quantity: string
     entry_at: string
-    exit_at: string
-    net_pnl: string
-    gross_pnl: string
+    exit_at: string | null
+    net_pnl: string | null
+    gross_pnl: string | null
+    settlement_pending: boolean
     entry_strategy_id: string | null
     [field: string]: unknown
 }
 
-/** A question that cannot be answered: which field, and why. */
-export class WrongFilter extends Error {
-    readonly field: string
-
-    constructor(field: string, message: string) {
-        super(message)
-        this.field = field
-    }
+/** One that is over, and whose result is known. */
+type Done = MockTrade & {
+    exit_at: string
+    net_pnl: string
+    gross_pnl: string
 }
 
-const newYork = new Intl.DateTimeFormat('en-CA', {
-    timeZone: TIMEZONE,
-    hourCycle: 'h23',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-})
-/** The day and the hour of a moment in New York. */
-const clockOf = (at: string | number): { day: string; hour: number } => {
-    const [day = '', hour = '0'] = newYork.format(new Date(at)).split(', ')
-
-    return { day, hour: Number(hour) }
+/** What a result came from, when that was a strategy. */
+export interface Owner {
+    strategy: string
+    subscription: string | null
 }
-const shifted = (day: string, by: number): string =>
-    new Date(Date.parse(day) + by * DAY).toISOString().slice(0, 10)
-const weekdayOf = (day: string) => new Date(day).getUTCDay()
+
+/** Who trades a symbol in an account, and what the strategies are called. */
+export interface Owners {
+    of: (account: string, root: string) => Owner | null
+    nameOf: (strategy: string) => string | null
+}
 
 /** The same numbers between 0 and 1 for the same seed. */
 function randomOf(seed: number): () => number {
@@ -77,34 +88,32 @@ function randomOf(seed: number): () => number {
 const sum = (numbers: number[]): number =>
     numbers.reduce((all, one) => all + one, 0)
 const money = (amount: number): string => amount.toFixed(2)
-const netOf = (trades: MockTrade[]) =>
+const netOf = (trades: Done[]) =>
     sum(trades.map(({ net_pnl }) => Number(net_pnl)))
-const grossOf = (trades: MockTrade[]) =>
+const grossOf = (trades: Done[]) =>
     sum(trades.map(({ gross_pnl }) => Number(gross_pnl)))
-const totalsOf = (trades: MockTrade[]) => ({
+const totalsOf = (trades: Done[]) => ({
     trade_count: trades.length,
     net_pnl: money(netOf(trades)),
     gross_pnl: money(grossOf(trades)),
 })
 const grouped = <Key>(
-    trades: MockTrade[],
-    keyOf: (trade: MockTrade) => Key,
-): [Key, MockTrade[]][] => [...Map.groupBy(trades, keyOf)]
+    trades: Done[],
+    keyOf: (trade: Done) => Key,
+): [Key, Done[]][] => [...Map.groupBy(trades, keyOf)]
 
 export class MockAnalytics {
     #accounts: StreamedAccount[]
-    #strategy: { id: string; name: string }
+    #owners: Owners
     #url: string
     /** The first to close first. Made when they are first asked for. */
     #trades: MockTrade[] | null = null
+    /** How many round trips were added. */
+    #count = 0
 
-    constructor(
-        accounts: StreamedAccount[],
-        strategy: { id: string; name: string },
-        url: string,
-    ) {
+    constructor(accounts: StreamedAccount[], owners: Owners, url: string) {
         this.#accounts = accounts
-        this.#strategy = strategy
+        this.#owners = owners
         this.#url = url
     }
 
@@ -116,6 +125,19 @@ export class MockAnalytics {
             exit: now(),
         })
         trades.push(trade)
+    }
+
+    /** What an order that was sent here made or lost. */
+    addRoundTrip(account: StreamedAccount, trip: RoundTrip): void {
+        const number = 900_000_000 + this.#count++
+        this.#all().push(this.#tradeOf(account, number, trip))
+    }
+
+    /** Forgets what an account made, as it is gone. */
+    forget(account: string): void {
+        this.#trades = this.#all().filter(
+            one => one.connection_account_id !== account,
+        )
     }
 
     summary(query: URLSearchParams) {
@@ -188,14 +210,14 @@ export class MockAnalytics {
     breakdown(query: URLSearchParams) {
         const by = query.get('group_by')
         const keyOf = {
-            symbol: ({ symbol }: MockTrade) => symbol,
-            asset_class: ({ asset_class }: MockTrade) => asset_class,
-            strategy: ({ entry_strategy_id }: MockTrade) => entry_strategy_id,
-            connection_account: ({ connection_account_id }: MockTrade) =>
+            symbol: ({ symbol }: Done) => symbol,
+            asset_class: ({ asset_class }: Done) => asset_class,
+            strategy: ({ entry_strategy_id }: Done) => entry_strategy_id,
+            connection_account: ({ connection_account_id }: Done) =>
                 connection_account_id,
         }[by ?? '']
         if (keyOf === undefined) {
-            throw new WrongFilter('group_by', 'This is no kind of group.')
+            throw invalid('group_by', 'This is no kind of group.')
         }
         const accountOf = (key: string | null) =>
             by === 'connection_account'
@@ -209,7 +231,9 @@ export class MockAnalytics {
                     key,
                     name:
                         accountOf(key)?.name ??
-                        (key === this.#strategy.id ? this.#strategy.name : key),
+                        (by === 'strategy'
+                            ? this.#owners.nameOf(key ?? '')
+                            : key),
                     mode: accountOf(key)?.mode ?? null,
                     ...totalsOf(some),
                 }))
@@ -219,10 +243,8 @@ export class MockAnalytics {
     }
 
     trades(query: URLSearchParams) {
-        const limit = Number(query.get('limit') ?? 100)
-        const start = Number(query.get('cursor') ?? 0)
         const net = ({ net_pnl }: MockTrade) => Number(net_pnl)
-        const trades = this.#asked(query)
+        const trades = this.#listed(query)
         const sorted = {
             newest: () => trades.reverse(),
             oldest: () => trades,
@@ -232,72 +254,109 @@ export class MockAnalytics {
                 trades.sort((a, b) => a.symbol.localeCompare(b.symbol)),
         }[query.get('order_by') ?? 'newest']
         if (sorted === undefined) {
-            throw new WrongFilter('order_by', 'This is no order for trades.')
+            throw invalid('order_by', 'This is no order for trades.')
         }
-        const end = start + limit
-        const hasMore = end < trades.length
 
-        return {
-            data: sorted().slice(start, end),
-            pagination: {
-                limit,
-                has_more: hasMore,
-                next_cursor: hasMore ? String(end) : null,
-            },
-        }
+        return pageOf(sorted(), query)
     }
 
     /** Undefined when there is no such trade. */
     trade(id: string): MockTrade | undefined {
-        return this.#all().find(one => one.id === id)
+        return [...this.#all(), ...this.#open()].find(one => one.id === id)
     }
 
-    /** Those of the filters, the first to close first. */
-    #asked(query: URLSearchParams): MockTrade[] {
-        const [from, to] = rangeOf(query)
-        const symbols = query.get('symbols')?.split(',')
-        const isOf = (name: string, value: unknown) =>
-            [null, value].includes(query.get(name))
-        if (query.has('mode') && !query.has('connection_account_id')) {
-            throw new WrongFilter('mode', 'A mode needs an account.')
-        }
+    /** Those that the numbers are made of, the first to close first. */
+    #asked(query: URLSearchParams): Done[] {
+        return this.#listed(query).filter(isDone)
+    }
 
-        return this.#all().filter(trade => {
-            const { day } = clockOf(trade.exit_at)
+    /** Those of the filters, the first to close first. What is still open has no day, and is only given when it is asked for. */
+    #listed(query: URLSearchParams): MockTrade[] {
+        const [from, to] = rangeOf(query)
+        const symbols = query.has('symbols') ? listOf(query, 'symbols') : null
+        const isPending = query.get('pending_settlement') === 'true'
+        const status = isPending ? null : query.get('status')
+        const isOf = (name: string, ...values: unknown[]) =>
+            !query.has(name) || values.includes(query.get(name))
+        if (query.has('mode') && !query.has('connection_account_id')) {
+            throw invalid('mode', 'A mode needs an account.')
+        }
+        const trades = status === 'open' ? this.#open() : this.#all()
+
+        return trades.filter(trade => {
+            const day = clockOf(trade.exit_at ?? now()).day
 
             return (
-                day >= from &&
-                day <= to &&
+                (isPending ||
+                    trade.exit_at === null ||
+                    (day >= from && day <= to)) &&
+                trade.settlement_pending === isPending &&
+                (status === null || trade.status === status) &&
                 isOf('connection_account_id', trade.connection_account_id) &&
                 isOf('mode', trade.mode) &&
-                isOf('strategy_id', trade.entry_strategy_id) &&
+                isOf(
+                    'strategy_id',
+                    trade.entry_strategy_id,
+                    trade.exit_strategy_id,
+                ) &&
+                isOf(
+                    'subscription_id',
+                    trade.entry_subscription_id,
+                    trade.exit_subscription_id,
+                ) &&
                 isOf('asset_class', trade.asset_class) &&
                 isOf('side', trade.side) &&
                 isOf('sentiment', trade.sentiment) &&
-                isOf('status', trade.status) &&
                 (symbols?.includes(trade.symbol) ?? true)
             )
         })
     }
 
+    /** The positions of now. */
+    #open(): MockTrade[] {
+        return this.#accounts.flatMap((account, index) =>
+            account.broker.trips().map((trip, place) => ({
+                ...this.#tradeOf(
+                    account,
+                    800_000_000 + index * 1_000 + place,
+                    trip,
+                ),
+                status: 'open' as const,
+                exit_at: null,
+                exit_price: null,
+                gross_pnl: null,
+                net_pnl: null,
+                roi_percent: null,
+                duration_seconds: null,
+                exit_order_id: null,
+                exit_strategy_id: null,
+                exit_subscription_id: null,
+                exit_leg: null,
+            })),
+        )
+    }
+
     #all(): MockTrade[] {
         this.#trades ??= this.#accounts
             .flatMap((account, index) => this.#madeIn(account, index))
-            .sort((a, b) => a.exit_at.localeCompare(b.exit_at))
+            .sort((a, b) => String(a.exit_at).localeCompare(String(b.exit_at)))
 
         return this.#trades
     }
 
     /** What an account made: a few trades on most days, more of them won than lost. */
     #madeIn(account: StreamedAccount, index: number): MockTrade[] {
+        if (account.isNew) {
+            return []
+        }
         const random = randomOf(index + 1)
         const today = clockOf(now()).day
-        const isAlways = account.slug === 'coinbase'
+        const isAlways = ['coinbase', 'kraken'].includes(account.slug)
         const exits: number[] = []
         for (let back = DAYS_BACK; back >= 0; back--) {
             const day = shifted(today, -back)
             const count = Math.floor(random() * 5)
-            const isClosed = !isAlways && [0, 6].includes(weekdayOf(day))
+            const isClosed = !isAlways && stockDayOf(Date.parse(day)) === null
             for (let one = 0; one < count; one++) {
                 // Between 10 and 16 in New York in winter, and between 11 and 17 in summer.
                 const minute = 15 * 60 + random() * 355
@@ -308,20 +367,65 @@ export class MockAnalytics {
             }
         }
 
-        return exits.map((exit, count) =>
+        const trades = exits.map((exit, count) =>
             this.#tradeIn(account, (index + 1) * 100_000 + count, {
                 random,
                 exit,
             }),
         )
+
+        return account.lossToday > 0
+            ? [
+                  ...trades.filter(
+                      one => clockOf(one.exit_at ?? 0).day < today,
+                  ),
+                  ...this.#lossesIn(account, (index + 1) * 100_000 + 90_000),
+              ]
+            : trades
+    }
+
+    /** A day on which almost everything went wrong, in the hours before now. */
+    #lossesIn(account: StreamedAccount, number: number): MockTrade[] {
+        const shares = [0.24, 0.15, -0.06, 0.31, 0.12, 0.24]
+        const [root = 'AAPL'] = SYMBOLS[account.slug] ?? []
+        const { pointValue = '1', contract } = listingOf(root) ?? {}
+        const end = now()
+        const length = Math.min(end - startOfDay(end), 6 * HOUR) / shares.length
+        const price = priceAt(root)
+        const quantity =
+            contract === undefined ? Math.max(1, Math.round(20_000 / price)) : 2
+
+        return shares.map((share, i) => {
+            const exitAt = end - (shares.length - 1 - i) * length - 1_000
+            const entryAt = exitAt - length * 0.8
+            const entryPrice = priceAt(root, entryAt)
+            const lost = account.lossToday * share
+
+            return this.#tradeOf(account, number + i, {
+                symbol: contract ?? root,
+                side: 'buy',
+                quantity,
+                entryPrice,
+                exitPrice: Number(
+                    (entryPrice - lost / quantity / Number(pointValue)).toFixed(
+                        2,
+                    ),
+                ),
+                entryAt,
+                exitAt,
+                entryOrderId: `mock-result-${number + i}-in`,
+                exitOrderId: `mock-result-${number + i}-out`,
+                fees: 0,
+            })
+        })
     }
 
     #tradeIn(
-        { id, slug, mode }: StreamedAccount,
+        account: StreamedAccount,
         number: number,
         { random, exit }: { random: () => number; exit: number },
     ): MockTrade {
-        const symbols = SYMBOLS[slug] ?? ['AAPL']
+        const symbols = SYMBOLS[account.slug] ?? ['AAPL']
         // The first ones the most.
         const root =
             symbols[Math.floor(random() ** 1.5 * symbols.length)] ?? 'AAPL'
@@ -330,77 +434,178 @@ export class MockAnalytics {
             throw new Error(`The mock has no symbol ${root}.`)
         }
         const { assetClass, contract, pointValue } = listing
-        const symbol = contract ?? root
         const seconds = Math.round(120 + random() ** 2 * 9_000)
         const entry = exit - seconds * 1_000
+        const isWon = random() < 0.57
+        const order = (way: string) => `mock-result-${number}-${way}`
+        const times = {
+            entryAt: entry,
+            exitAt: exit,
+            entryOrderId: order('in'),
+            exitOrderId: order('out'),
+        }
+        if (OPTION_BROKERS.includes(account.slug) && number % 3 === 0) {
+            return this.#optionTrade(account, number, { root, isWon, times })
+        }
         const from = priceAt(root, entry)
         const to = priceAt(root, exit)
-        const isWon = random() < 0.57
         const isLong = to >= from === isWon
         const quantity =
             assetClass === 'futures'
                 ? 1 + Math.floor(random() * (Number(pointValue) > 10 ? 1 : 4))
                 : assetClass === 'crypto'
                   ? Number((4_000 / from).toFixed(4))
-                  : Math.round(12_000 / from)
-        const gross =
-            (to - from) * quantity * Number(pointValue) * (isLong ? 1 : -1)
-        const commissions =
+                  : assetClass === 'forex'
+                    ? 10_000
+                    : Math.round(12_000 / from)
+        const fees =
             assetClass === 'futures'
                 ? quantity * 1.04
                 : assetClass === 'crypto'
                   ? from * quantity * 0.0002
                   : 0
-        const net = gross - commissions
-        const cost = from * quantity * Number(pointValue)
-        const at = (ms: number) => new Date(ms).toISOString()
-        const sides = isLong
-            ? (['buy', 'sell'] as const)
-            : (['sell', 'buy'] as const)
-        const leg = (side: string, price: number, ms: number) => ({
+
+        return this.#tradeOf(account, number, {
+            ...times,
+            symbol: contract ?? root,
+            side: isLong ? 'buy' : 'sell',
+            quantity,
+            entryPrice: from,
+            exitPrice: to,
+            fees,
+        })
+    }
+
+    /** A call or a put that was bought. Every sixth was worth nothing at its end, and the newest of those still waits for its settlement. */
+    #optionTrade(
+        account: StreamedAccount,
+        number: number,
+        {
+            root,
+            isWon,
+            times,
+        }: {
+            root: string
+            isWon: boolean
+            times: Pick<
+                RoundTrip,
+                'entryAt' | 'exitAt' | 'entryOrderId' | 'exitOrderId'
+            >
+        },
+    ): MockTrade {
+        const { entryAt, exitAt } = times
+        const price = priceAt(root, entryAt)
+        const isUp = priceAt(root, exitAt) >= price
+        const day = clockOf(exitAt).day
+        const friday = shifted(day, (12 - weekdayOf(day)) % 7)
+        const strike = Math.round(price / 5) * 5
+        const symbol = `${root} ${friday.slice(2).replaceAll('-', '')}${isUp === isWon ? 'C' : 'P'}${strike}`
+        const trip: RoundTrip = {
+            ...times,
             symbol,
-            side,
+            side: 'buy',
+            quantity: 1 + (number % 4),
+            entryPrice: priceAt(symbol, entryAt),
+            exitPrice: priceAt(symbol, exitAt),
+            fees: 0.35 * (1 + (number % 4)),
+        }
+        if (number % 18 !== 0) {
+            return this.#tradeOf(account, number, trip)
+        }
+        const isPending = exitAt > now() - 10 * 24 * HOUR
+
+        return {
+            ...this.#tradeOf(account, number, {
+                ...trip,
+                exitPrice: 0,
+                exitOrderId: null,
+            }),
+            status: 'expired',
+            exit_leg: null,
+            settlement_pending: isPending,
+            settlement: {
+                outcome: isPending ? 'pending' : 'worthless',
+                cause: null,
+                trade_date: day,
+            },
+            ...(isPending && {
+                exit_price: null,
+                gross_pnl: null,
+                net_pnl: null,
+                roi_percent: null,
+            }),
+        }
+    }
+
+    #tradeOf(
+        { id, mode }: StreamedAccount,
+        number: number,
+        trip: RoundTrip,
+    ): MockTrade {
+        const { symbol, side, quantity, entryPrice, exitPrice } = trip
+        const listing = listingOf(symbol)
+        const worth = Number(listing?.pointValue ?? 1)
+        const isLong = side === 'buy'
+        // A pair that is priced in another currency makes that currency.
+        const rate = symbol.startsWith('USD/') ? 1 / exitPrice || 1 : 1
+        const gross =
+            (exitPrice - entryPrice) *
+            quantity *
+            worth *
+            rate *
+            (isLong ? 1 : -1)
+        const net = gross - trip.fees
+        const cost = entryPrice * quantity * worth * rate
+        const at = (ms: number) => new Date(ms).toISOString()
+        const leg = (way: string, price: number, ms: number) => ({
+            symbol,
+            side: way,
             quantity: String(quantity),
             price: String(price),
             filled_at: at(ms),
             multi_leg: false,
         })
-        const strategy = root === 'AAPL' ? this.#strategy.id : null
+        const owner = this.#owners.of(id, listing?.symbol ?? symbol)
+        const strategy = owner?.strategy ?? null
+        const subscription = owner?.subscription ?? null
         const tradeId = `00000000-0000-4000-c000-${String(number).padStart(12, '0')}`
+        const isCrypto = listing?.assetClass === 'crypto'
 
         return {
             id: tradeId,
             connection_account_id: id,
             mode,
             symbol,
-            asset_class: assetClass,
-            side: sides[0],
+            asset_class: listing?.assetClass ?? 'us_equity',
+            side,
             sentiment: isLong ? 'bullish' : 'bearish',
             status: 'closed',
             settlement_pending: false,
             exit_not_found: false,
             quantity: String(quantity),
-            entry_at: at(entry),
-            exit_at: at(exit),
-            entry_price: String(from),
-            exit_price: String(to),
+            entry_at: at(trip.entryAt),
+            exit_at: at(trip.exitAt),
+            entry_price: String(entryPrice),
+            exit_price: String(exitPrice),
             gross_pnl: money(gross),
             net_pnl: money(net),
             roi_percent: ((100 * net) / cost).toFixed(2),
-            duration_seconds: String(seconds),
-            commissions: money(commissions),
+            duration_seconds: String(
+                Math.round((trip.exitAt - trip.entryAt) / 1_000),
+            ),
+            commissions: money(trip.fees),
             fees: '0',
             financing: null,
-            quote_currency: assetClass === 'crypto' ? 'USD' : null,
+            quote_currency: isCrypto ? 'USD' : null,
             quote_gross_pnl: null,
-            entry_order_id: `mock-result-${number}-in`,
-            exit_order_id: `mock-result-${number}-out`,
+            entry_order_id: trip.entryOrderId,
+            exit_order_id: trip.exitOrderId,
             entry_strategy_id: strategy,
             exit_strategy_id: strategy,
-            entry_subscription_id: null,
-            exit_subscription_id: null,
-            entry_leg: leg(sides[0], from, entry),
-            exit_leg: leg(sides[1], to, exit),
+            entry_subscription_id: subscription,
+            exit_subscription_id: subscription,
+            entry_leg: leg(side, entryPrice, trip.entryAt),
+            exit_leg: leg(isLong ? 'sell' : 'buy', exitPrice, trip.exitAt),
             entry_delivery: null,
             exit_delivery: null,
             settlement: null,
@@ -411,6 +616,12 @@ export class MockAnalytics {
     /** Nothing is missing here. */
     #quality(query: URLSearchParams) {
         const asked = query.get('connection_account_id')
+        const pendingIn = (account: string) =>
+            this.#all().filter(
+                one =>
+                    one.settlement_pending &&
+                    one.connection_account_id === account,
+            ).length
 
         return {
             incomplete_fees_count: 0,
@@ -429,7 +640,7 @@ export class MockAnalytics {
                         known_gaps: [],
                     },
                     tradovate_refresh: null,
-                    pending_settlement_count: 0,
+                    pending_settlement_count: pendingIn(id),
                     exit_not_found_count: 0,
                     execution_evidence_hold_count: 0,
                     package_history_hold_count: 0,
@@ -449,55 +660,27 @@ const lastOfMonth = (day: string): string => {
     return new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10)
 }
 
-/** The first and the last day of a range by its name, or of the two days that are given. */
-function rangeOf(query: URLSearchParams): [from: string, to: string] {
-    const today = clockOf(now()).day
-    const start = query.get('start_date')
-    const end = query.get('end_date')
-    if (start !== null || end !== null) {
-        return [start ?? '0000-01-01', end ?? today]
-    }
-    const [year = 0, month = 0] = today.split('-').map(Number)
-    const sunday = shifted(today, -weekdayOf(today))
-    const firstOf = (months: number) =>
-        new Date(Date.UTC(year, month - 1 + months, 1))
-            .toISOString()
-            .slice(0, 10)
-    const quarter = -((month - 1) % 3)
-    const ranges: Record<string, [string, string]> = {
-        today: [today, today],
-        yesterday: [shifted(today, -1), shifted(today, -1)],
-        this_week: [sunday, today],
-        last_week: [shifted(sunday, -7), shifted(sunday, -1)],
-        this_month: [firstOf(0), today],
-        last_month: [firstOf(-1), shifted(firstOf(0), -1)],
-        this_quarter: [firstOf(quarter), today],
-        last_quarter: [firstOf(quarter - 3), shifted(firstOf(quarter), -1)],
-        this_year: [`${year}-01-01`, today],
-        last_year: [`${year - 1}-01-01`, `${year - 1}-12-31`],
-        all_time: ['0000-01-01', today],
-        ...Object.fromEntries(
-            [7, 30, 60, 90].map(days => [
-                `last_${days}_days`,
-                [shifted(today, 1 - days), today] as [string, string],
-            ]),
-        ),
-    }
-    const range = ranges[query.get('date_range') ?? 'today']
-    if (range === undefined) {
-        throw new WrongFilter('date_range', 'There is no such range.')
+const isDone = (trade: MockTrade): trade is Done =>
+    trade.exit_at !== null && trade.net_pnl !== null
+
+/** Midnight in New York. */
+function startOfDay(at: number): number {
+    const { day } = clockOf(at)
+    let start = at
+    while (clockOf(start - 30 * MINUTE).day === day) {
+        start -= 30 * MINUTE
     }
 
-    return range
+    return start
 }
 
 /** By the hour in which they were entered, the first hour first. */
-const byHour = (trades: MockTrade[]) =>
+const byHour = (trades: Done[]) =>
     grouped(trades, ({ entry_at }) => clockOf(entry_at).hour).sort(
         ([a], [b]) => a - b,
     )
 
-function metricsOf(trades: MockTrade[]) {
+function metricsOf(trades: Done[]) {
     const nets = trades.map(({ net_pnl }) => Number(net_pnl))
     const count = nets.length
     const some = <Value>(value: () => Value): Value | null =>
@@ -600,7 +783,7 @@ function metricsOf(trades: MockTrade[]) {
 }
 
 /** The largest fall from the highest total, and the longest time below one. */
-function drawdownOf(trades: MockTrade[]) {
+function drawdownOf(trades: Done[]) {
     let total = 0
     let peak = 0
     let since = 0

@@ -3,6 +3,8 @@ import { createHash, randomUUID } from 'node:crypto'
 import { signInPage } from './page.ts'
 
 interface Grant {
+    /** The same after it is renewed. */
+    owner: string
     scope: string
     access: string
     refresh: string
@@ -34,7 +36,7 @@ function isHere(address: string): boolean {
 /** A token that is always there, so that a script or a test needs no sign-in. It opens nothing but the mock. */
 export const TOKEN = 'mock-token'
 const ALL_SCOPES =
-    'read:account read:trading read:analytics write:trading:paper write:trading:live stream:market stream:trading stream:events'
+    'read:account read:trading read:analytics write:config write:trading:paper write:trading:live stream:market stream:trading stream:events'
 
 export class MockOAuth {
     #issuer: string
@@ -106,7 +108,7 @@ export class MockOAuth {
             }
             this.#grants.delete(grant)
 
-            return this.#grant(grant.scope)
+            return this.#grant(grant.scope, grant.owner)
         }
         const code = sent.get('code') ?? ''
         const asked = this.#codes.get(code)
@@ -129,18 +131,26 @@ export class MockOAuth {
         }
     }
 
-    /** What the owner of a token may do, or null when it is over. */
-    scopesOf(token: string): string[] | null {
-        if (token === TOKEN) {
-            return ALL_SCOPES.split(' ')
-        }
-        const grant = [...this.#grants].find(({ access }) => access === token)
-
-        return grant?.scope.split(' ') ?? null
+    /** Ends every sign-in, so that the person has to do it again. */
+    forget(): void {
+        this.#grants.clear()
     }
 
-    #grant(scope: string): OAuthAnswer {
+    /** Who has a token and what it allows, or null when it is over. */
+    signedIn(token: string): { scopes: string[]; owner: string } | null {
+        const grant =
+            token === TOKEN
+                ? { scope: ALL_SCOPES, owner: TOKEN }
+                : [...this.#grants].find(({ access }) => access === token)
+
+        return grant === undefined
+            ? null
+            : { scopes: grant.scope.split(' '), owner: grant.owner }
+    }
+
+    #grant(scope: string, owner: string = randomUUID()): OAuthAnswer {
         const grant = {
+            owner,
             scope,
             access: `mock-access-${randomUUID()}`,
             refresh: `mock-refresh-${randomUUID()}`,
