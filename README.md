@@ -105,16 +105,16 @@ the VIX term structure and In Play. It is a package of its own that works withou
 > **Not trading advice.** The kit shows accounts and tells your app what a person wants to do. An order is only sent after your
 > app showed it and the person said yes, or by a tap or a copy when the person turned that on. What your app does with that is up to you: test it with the mock and a paper account first.
 
-## Widgets
+## Components
 
-The folder [`widgets`](widgets) has 30 of these parts as small pieces that stand alone: balance, positions, a chart, all accounts, a calendar of your
+The folder [`components`](components) has 30 of these parts as small pieces that stand alone: balance, positions, a chart, all accounts, a calendar of your
 results, a backtest in parts, an order form, one-tap trading and more. Each is a few lines and says in `needs` what it gets. Those with `orders` or
 `sdk` can place orders. They are on the list of the
 [community](https://github.com/TradersPost/community), where you can also share your own.
 
-![Nine widgets with demo data: balance, positions, orders, quotes, all accounts and a chart](docs/widgets.png)
+![Nine components with demo data: balance, positions, orders, quotes, all accounts and a chart](docs/components.png)
 
-![Four widgets that trade: an order form, one-tap trading, closing and canceling, and the option chain](docs/widgets-trading.png)
+![Four components that trade: an order form, one-tap trading, closing and canceling, and the option chain](docs/components-trading.png)
 
 ## Try it
 
