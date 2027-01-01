@@ -105,6 +105,14 @@ the VIX term structure and In Play. It is a package of its own that works withou
 > **Not trading advice.** The kit shows accounts and tells your app what a person wants to do. An order is only sent after your
 > app showed it and the person said yes, or by a tap or a copy when the person turned that on. What your app does with that is up to you: test it with the mock and a paper account first.
 
+## Widgets
+
+The folder [`widgets`](widgets) has 16 of these parts as small pieces that stand alone: balance, positions, orders, a chart, quotes, all accounts, a calendar
+of your results and more. Each is a few lines, says in `needs` what data it gets, and places no orders. They are on the list of the
+[community](https://github.com/TradersPost/community), where you can also share your own.
+
+![Nine widgets with demo data: balance, positions, orders, quotes, all accounts and a chart](docs/widgets.png)
+
 ## Try it
 
 You need [Node](https://nodejs.org) 24 or newer, and no account:
