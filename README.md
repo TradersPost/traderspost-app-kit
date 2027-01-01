@@ -107,11 +107,14 @@ the VIX term structure and In Play. It is a package of its own that works withou
 
 ## Widgets
 
-The folder [`widgets`](widgets) has 16 of these parts as small pieces that stand alone: balance, positions, orders, a chart, quotes, all accounts, a calendar
-of your results and more. Each is a few lines, says in `needs` what data it gets, and places no orders. They are on the list of the
+The folder [`widgets`](widgets) has 30 of these parts as small pieces that stand alone: balance, positions, a chart, all accounts, a calendar of your
+results, a backtest in parts, an order form, one-tap trading and more. Each is a few lines and says in `needs` what it gets. Those with `orders` or
+`sdk` can place orders. They are on the list of the
 [community](https://github.com/TradersPost/community), where you can also share your own.
 
 ![Nine widgets with demo data: balance, positions, orders, quotes, all accounts and a chart](docs/widgets.png)
+
+![Four widgets that trade: an order form, one-tap trading, closing and canceling, and the option chain](docs/widgets-trading.png)
 
 ## Try it
 
