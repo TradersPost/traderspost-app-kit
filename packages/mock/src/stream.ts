@@ -203,12 +203,7 @@ export class MockStreams {
         const subscription: Subscription = {
             id: `sub_${++client.count}`,
             channels: list('channels'),
-            accounts: ((command.accounts ?? []) as (string | Message)[]).map(
-                one =>
-                    typeof one === 'string'
-                        ? one
-                        : String(one.connection_account_id),
-            ),
+            accounts: this.#accountsOf(command),
             sources: list('sources'),
             symbols: list('symbols'),
             timeframe: String(command.timeframe ?? '1m'),
@@ -229,6 +224,19 @@ export class MockStreams {
         this.#snapshot(client, subscription, 'subscribe')
         // The first prices come at once.
         this.#market(client, subscription)
+    }
+
+    /** The accounts that a subscription names. Without them it is for all, unless it names a source of prices. */
+    #accountsOf({ accounts, sources }: Message): string[] {
+        if (accounts === undefined || accounts === 'all') {
+            return sources === undefined
+                ? this.#accounts.map(({ id }) => id)
+                : []
+        }
+
+        return (accounts as (string | Message)[]).map(one =>
+            typeof one === 'string' ? one : String(one.connection_account_id),
+        )
     }
 
     /** All orders and positions of the accounts of a subscription. */
