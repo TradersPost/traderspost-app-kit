@@ -78,6 +78,18 @@ structure, and In Play. It is a package of its own, and its README says
 [how to add it to an app](https://github.com/TradersPost/traderspost-indicators#in-a-traderspost-app). The first two need the daily closes of Cboe, which the server of your app
 passes on to the page.
 
+### Your own
+
+One of `defineIndicator` of [`@traderspost/engine`](../engine) is in the list of every chart after `addIndicators`, with its settings. Call it before the
+charts are made, so that one that was on a chart comes back with it. The name on the left stays, also when its title changes:
+
+```ts
+import { addIndicators } from '@traderspost/chart'
+import pullback from './indicators/pullback.ts'
+
+addIndicators({ pullback })
+```
+
 ### Pine scripts
 
 The kit has no engine for them. The one of LuxAlgo, `@luxalgo/vela-pinets`, is under the AGPL: **an app that uses it has to offer its own source code
@@ -107,7 +119,7 @@ The charts move together unless `grid.setLinked(false)`. `grid.active` is the on
 ## In the address of the page
 
 `readLink({ accounts, symbols })` gives what to chart from the address, or from the last visit, and `writeLink(chosen)` puts it there. A chart can then
-be linked, bookmarked and reloaded.
+be linked, bookmarked and reloaded. `followLink(options, onChange)` tells when the address of the open page changes, as somebody goes back.
 
 ## What is in it
 

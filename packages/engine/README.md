@@ -62,6 +62,7 @@ console.log(result.summary.net, result.summary.maxDrawdown, result.trades)
 | Name                                           | What it does                                                                                                                                                     |
 | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `defineStrategy(strategy)`                     | Gives a strategy its types                                                                                                                                       |
+| `defineIndicator(indicator)`                   | Gives an indicator its types. `indicate(indicator, bars)` has its values                                                                                         |
 | `backtest(strategy, bars, options)`            | Runs it over past bars                                                                                                                                           |
 | `backtestInPieces(…)`                          | The same with `onProgress` and a `signal`, for a page that must not stand still                                                                                  |
 | `new Run(strategy, options)`                   | The same bar by bar: `next(bar)` says what filled, and `result()` has all of it so far. `move(time, price)` is the price inside a bar that is still open         |
@@ -93,6 +94,39 @@ What a strategy has at hand:
 `position`, `equity`, `index`, `trades`, `open` and `waiting` change with every bar. Take the desk as a whole for them, `start(desk)`, and read `desk.position` when a bar has closed.
 
 An exit is a price, or `{ points }` or `{ percent }` from the price the entry got.
+
+## Your own indicators
+
+An indicator is one file too, and is the same one on a chart and in a strategy:
+
+```ts
+// library/indicators/pullback.ts
+import { defineIndicator } from '@traderspost/engine'
+import { atr, ema } from '@traderspost/engine/indicators'
+
+export default defineIndicator({
+    name: 'Pullback',
+    inputs: { length: { kind: 'number', default: 21, min: 1 } },
+    // Or 'prices', over the candles.
+    place: 'below',
+    lines: { distance: { color: '#2962FF', look: 'histogram' } },
+    levels: [-1, 1],
+    start({ length }) {
+        const average = ema(length)
+        const range = atr(length)
+
+        // What each line is when this bar has closed. NaN leaves a gap.
+        return bar => ({
+            distance: (bar.close - average.next(bar.close)) / range.next(bar),
+        })
+    },
+})
+```
+
+- **In a strategy:** `const pullback = indicator.start({ length: 21 })` in its `start`, and `pullback(bar).distance` once for each bar.
+- **On a chart:** `addIndicators({ pullback })` of [`@traderspost/chart`](../chart).
+- **In a test:** `indicate(pullback, bars)` has the values at every bar.
+- **For all of your apps:** keep them in a folder, which `library()` of [`@traderspost/vite`](../vite) gives to each.
 
 ## Better inputs, and whether to believe them
 
