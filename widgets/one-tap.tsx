@@ -16,6 +16,18 @@ export default defineWidget({
         return (
             <section style={{ display: 'grid', gap: 12, padding: 14 }}>
                 <PositionCard book={book} instrument={symbol} />
+                {/* First, as the buttons do nothing before it, and a small place shows only the top. */}
+                {book.hasAccount && (
+                    <TapSwitch
+                        quick={quick}
+                        account={book.account}
+                        instrument={symbol}
+                        max={max}
+                        onMax={setMax}
+                        onArm={() => notice.say('')}
+                        onAllow={allow}
+                    />
+                )}
                 <NumberField
                     label="Quantity of each tap"
                     value={quantity}
@@ -28,17 +40,6 @@ export default defineWidget({
                     quantity={quantity}
                 />
                 <p role="status">{notice.text}</p>
-                {book.hasAccount && (
-                    <TapSwitch
-                        quick={quick}
-                        account={book.account}
-                        instrument={symbol}
-                        max={max}
-                        onMax={setMax}
-                        onArm={() => notice.say('')}
-                        onAllow={allow}
-                    />
-                )}
             </section>
         )
     },

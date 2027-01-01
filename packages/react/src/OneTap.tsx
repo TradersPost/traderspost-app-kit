@@ -150,7 +150,8 @@ export function TapSwitch({
         <form
             className={cx(
                 BOX,
-                'tp:grid tp:grid-cols-[minmax(7rem,max-content)_1fr] tp:items-end tp:border-line',
+                // Below each other where the button has no room for its words.
+                'tp:flex tp:flex-wrap tp:items-end tp:border-line',
             )}
             aria-label="One-tap trading"
             onSubmit={event => {
@@ -159,20 +160,22 @@ export function TapSwitch({
                 onArm?.()
             }}
         >
-            <p className="tp:col-span-full tp:m-0">
+            <p className="tp:basis-full tp:m-0">
                 {quick.isUnclear
                     ? 'An order got no answer, so the broker may have it. Check your position and orders before you turn one-tap trading on again.'
                     : 'Each tap sends a market order at once. Nothing asks you again.'}
             </p>
-            <NumberField
-                label="Largest position"
-                value={max}
-                onChange={({ target }) => onMax(target.value.trim())}
-            />
+            <div className="tp:flex-[1_1_7rem]">
+                <NumberField
+                    label="Largest position"
+                    value={max}
+                    onChange={({ target }) => onMax(target.value.trim())}
+                />
+            </div>
             <Button
                 type="submit"
                 look={isLive ? 'danger' : 'main'}
-                className="tp:min-h-10"
+                className="tp:min-h-10 tp:flex-[2_1_12rem]"
                 disabled={why !== null || !(largest > 0)}
             >
                 {isLive
@@ -180,7 +183,7 @@ export function TapSwitch({
                     : 'Turn on one-tap trading'}
             </Button>
             {why !== null && why !== 'nothing' && (
-                <p className="tp:col-span-full tp:m-0 tp:text-[13px] tp:text-muted">
+                <p className="tp:basis-full tp:m-0 tp:text-[13px] tp:text-muted">
                     {notQuickText(why, account, instrument.symbol)}{' '}
                     {why === 'not-allowed' && onAllow !== undefined && (
                         <Button look="link" onClick={onAllow}>
