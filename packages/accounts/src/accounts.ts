@@ -149,7 +149,11 @@ function accountsIn(
             canTrade: scopes.includes(`write:trading:${row.mode}`),
         }),
     )
-    const [first, ...others] = accounts
+    // An app opens the first one, and there it should be able to trade.
+    const [first, ...others] = [
+        ...accounts.filter(({ canTrade }) => canTrade),
+        ...accounts.filter(({ canTrade }) => !canTrade),
+    ]
     if (first !== undefined) {
         return [first, ...others]
     }

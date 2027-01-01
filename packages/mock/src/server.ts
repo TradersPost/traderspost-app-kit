@@ -167,12 +167,17 @@ export async function startMock({
             json(201, { client_id: 'mock-client', ...JSON.parse(text) })
         } else if (pathname === '/oauth/authorize') {
             const page = oauth.page(searchParams)
-            response.writeHead(page === null ? 400 : 200, {
-                'Content-Type': 'text/html; charset=utf-8',
-            })
-            response.end(
-                page ?? 'The mock only signs in to apps on this computer.',
-            )
+            if (page !== null && 'to' in page) {
+                response.writeHead(302, { Location: page.to }).end()
+            } else {
+                response.writeHead(page === null ? 400 : 200, {
+                    'Content-Type': 'text/html; charset=utf-8',
+                })
+                response.end(
+                    page?.html ??
+                        'The mock only signs in to apps on this computer.',
+                )
+            }
         } else if (pathname === '/oauth/token') {
             const { status, body } = oauth.token(new URLSearchParams(text))
             json(status, body)

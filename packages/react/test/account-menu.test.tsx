@@ -97,3 +97,17 @@ test('adds an account when none is chosen', async () => {
     expect(onChoose).toHaveBeenCalledExactlyOnceWith(PAPER)
     expect(add.textContent).toBe('Add account')
 })
+
+test('opens to the side that has room', async () => {
+    const at = (left: number) => {
+        menu().getBoundingClientRect = () => new DOMRect(left, 0, 120, 40)
+    }
+    const side = () => screen.getByRole('listbox').parentElement?.dataset.side
+    at(20)
+    await userEvent.click(menu())
+    expect(side()).toBe('right')
+    await userEvent.click(menu())
+    at(window.innerWidth - 140)
+    await userEvent.click(menu())
+    expect(side()).toBe('left')
+})

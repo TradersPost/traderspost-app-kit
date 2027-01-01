@@ -365,3 +365,19 @@ test('signs in to a page and an app of this computer, and to nothing else', asyn
     expect(await statusOf('')).toBe(400)
     await mock.close()
 })
+
+test('goes back at once when the app says that nobody is to be asked', async () => {
+    const mock = await startMock({ port: 0 })
+    const page = new URL('/oauth/authorize', mock.url)
+    page.searchParams.set('redirect_uri', 'http://localhost:8899/')
+    page.searchParams.set('state', 'mine')
+    page.searchParams.set('prompt', 'none')
+    const answer = await fetch(page, { redirect: 'manual' })
+    const back = new URL(answer.headers.get('location') ?? '')
+
+    expect(answer.status).toBe(302)
+    expect(back.origin).toBe('http://localhost:8899')
+    expect(back.searchParams.get('state')).toBe('mine')
+    expect(back.searchParams.get('code')).toBeTruthy()
+    await mock.close()
+})
