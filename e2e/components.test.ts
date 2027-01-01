@@ -39,8 +39,10 @@ test('an option is picked from its chain into the form', async ({ page }) => {
     await page.goto(PAGE)
     await page.getByRole('button', { name: 'Options' }).click()
     const chain = page.getByRole('dialog', { name: 'AAPL options' })
+    // The contracts are there a moment before their prices, and one without a price leaves the limit empty.
     await chain
         .getByTitle(/^Buy AAPL .* call/)
+        .filter({ hasText: /\d/ })
         .first()
         .click()
     await expect(chain).toBeHidden()
@@ -94,7 +96,8 @@ test('both switches of the theme on a page show what is chosen', async ({
 test('the light theme colors the page and stays', async ({ page }) => {
     await page.goto(PAGE)
     const body = page.locator('body')
-    await page.getByRole('radio', { name: 'Light' }).check({ force: true })
+    // By the keyboard: the page grows while its data loads, and a click could miss.
+    await page.getByRole('radio', { name: 'Light' }).press('Space')
     await expect(body).toHaveCSS('background-color', 'rgb(255, 255, 255)')
     await page.reload()
     await expect(body).toHaveCSS('background-color', 'rgb(255, 255, 255)')
