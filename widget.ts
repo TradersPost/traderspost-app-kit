@@ -1,12 +1,20 @@
 // What a widget is. Each one is a file in `widgets/`, and gets only what it asks for in `needs`.
 import type {
+    Account,
     AccountBook,
     Instrument,
+    LiveStream,
+    Notice,
     Portfolio,
+    Signals,
     Watchlist,
 } from '@traderspost/accounts'
 import type { Results } from '@traderspost/analytics'
-import type { TradingChart } from '@traderspost/chart'
+import type { ChartGrid, TradingChart } from '@traderspost/chart'
+import type { Strategy } from '@traderspost/engine'
+import type { QuickTrader, Ticket, Trader } from '@traderspost/orders'
+import type { Backtest, Study } from '@traderspost/runner'
+import type { TradersPostClient } from '@traderspost/sdk'
 import type { ReactNode } from 'react'
 
 interface Given {
@@ -42,6 +50,47 @@ interface Given {
     /** A live chart of the symbol in front, with the trades of the account on it. For the parts of `@traderspost/react/chart`. */
     chart: {
         chart: TradingChart
+    }
+    /** Several charts beside each other. For the `ChartGridView` of `@traderspost/react/chart`. */
+    grid: {
+        grid: ChartGrid
+    }
+    /** A strategy on past prices. All widgets with it show the same test. Wherever its numbers are, `TestNotes` has to be too. */
+    test: {
+        test: Backtest
+        /** Looks for better inputs. */
+        study: Study
+        /** Those of the library, and one to start with. */
+        strategies: Strategy[]
+    }
+    /** Tells when an order of the account fills. For `SignalToasts` and `SignalSettings`. */
+    signals: {
+        signals: Signals
+    }
+    /** To place orders in the chosen account. Have the `ReviewDialog` with it. */
+    orders: {
+        book: AccountBook
+        /** The price of the symbol in front, or null while it is not known. */
+        price: number | null
+        orders: {
+            /** The order form, for the symbol in front. */
+            ticket: Ticket
+            /** Asks with a review before anything goes out: `trader.confirmation`. */
+            trader: Trader
+            /** One-tap trading, which is off until the person turns it on. */
+            quick: QuickTrader
+            /** What was done, in words. */
+            notice: Notice
+            /** Signs in again to be allowed to trade. */
+            allow: () => void
+        }
+    }
+    /** All there is: every call of the SDK, signed in as the person, with orders too. */
+    sdk: {
+        client: TradersPostClient
+        /** What happens live. */
+        stream: LiveStream
+        account: Account
     }
     /** How the chosen account traded in the last 90 days. */
     results: {
