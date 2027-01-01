@@ -3,7 +3,7 @@
 The React Native components of a trading app on TradersPost, for iPhone, Android and the Mac: order form, live chart, option chain, watchlist, sheets,
 menu and sign-in. Part of the [TradersPost App Kit](https://github.com/TradersPost/traderspost-app-kit).
 
-A whole app made with it: [traderspost-react-native-demo](https://github.com/TradersPost/traderspost-react-native-demo).
+A whole app made with it: [traderspost-react-native-app](https://github.com/TradersPost/traderspost-react-native-app).
 
 ## What you need
 

@@ -8,9 +8,9 @@ such an app can lose real money by a mistake in it.
 1. **Look for a part before you write one.** The tables below have them. What the kit does is tried at real brokers: do not write it again.
 2. **Read the README of a package before you use it:** `node_modules/@traderspost/<name>/README.md`. The types are in its `src/`. Never guess an option.
 3. **See the components with pictures and code:** https://github.com/TradersPost/traderspost-app-kit/blob/main/docs/components.md
-4. **For a larger example, look at a demo:** [chart](https://github.com/TradersPost/traderspost-chart-demo),
-   [portfolio](https://github.com/TradersPost/traderspost-portfolio-demo), [one-tap buttons](https://github.com/TradersPost/traderspost-scalping-demo),
-   [copier](https://github.com/TradersPost/traderspost-copier-demo).
+4. **For a larger example, look at an app of TradersPost:** [chart](https://github.com/TradersPost/traderspost-chart-app),
+   [portfolio](https://github.com/TradersPost/traderspost-portfolio-app), [one-tap buttons](https://github.com/TradersPost/traderspost-scalping-app),
+   [copier](https://github.com/TradersPost/traderspost-copier-app).
 
 ## Which part for what
 

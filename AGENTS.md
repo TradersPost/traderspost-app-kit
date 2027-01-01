@@ -80,7 +80,7 @@ A package uses the built files of another one: `npm run build` first when you ru
 - `react` has the components of a trading app. Where they are on the page is the app's. A component only draws: what it shows and what a key does is in
   `accounts`, `analytics`, `orders` or `chart`, without React, so that another framework can use it.
 - `react-native` is bundled by Metro, so its imports have no ending, and a file with `.web` in its name is the one for a browser. It is tried out in
-  [traderspost-react-native-demo](https://github.com/TradersPost/traderspost-react-native-demo), on a phone and on a Mac, not by `test:packed`.
+  [traderspost-react-native-app](https://github.com/TradersPost/traderspost-react-native-app), on a phone and on a Mac, not by `test:packed`.
 - The styles of `react` are Tailwind with the prefix `tp:`, built into `dist/styles.css`, and `src/parts.css` with classes that start with `tp-`. All of it
   is in the layer `components`, so that an app wins. Never put two classes for the same thing on one element: which one wins is not their order in the
   markup. Colors are variables with a fallback. A new component goes into `examples/components`,
