@@ -7,6 +7,10 @@ import { useChartStatus } from '../src/chart.ts'
 
 afterEach(cleanup)
 
+function Status({ chart }: { chart: TradingChart }) {
+    return <p role="status">{useChartStatus(chart)[0]}</p>
+}
+
 test('says that the past is replayed, and not whether the market is open now', () => {
     const replay = Object.assign(new Store(), { state: 'off' })
     const chart = {
@@ -18,8 +22,7 @@ test('says that the past is replayed, and not whether the market is open now', (
         quote: new Store(),
         tools: { replay },
     } as unknown as TradingChart
-    const Status = () => <p role="status">{useChartStatus(chart)[0]}</p>
-    render(<Status />)
+    render(<Status chart={chart} />)
     expect(screen.getByRole('status').textContent).toBe('Live')
 
     act(() => {
