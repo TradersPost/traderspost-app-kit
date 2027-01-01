@@ -99,8 +99,10 @@ The components for orders are in `@traderspost/react/orders`, those for results 
 
 - **Look at it on the mock.** `startMock({ accounts: [...] })` takes the accounts, positions and cash you need. Its prices move and its orders fill, and
   the page of its sign-in only asks "Allow". Look at the page after a change, also as narrow as a phone.
-- **Try what goes wrong too:** no positions, no orders, a broker that shares no market data (`tradovate` in the mock), and an account that can only be
-  looked at.
+- **Try what goes wrong too.** The mock has a scenario for each: `startMock({ scenario: 'everything' })` has an account of every kind and orders in every
+  state, and `new-person`, `no-broker`, `connection-lost`, `market-closed`, `slow-api`, `api-errors`, `stream-drops`, `sign-in-expired` and `read-only`
+  show what a person sees when something is missing. `SCENARIOS` lists them all. `mock.play(name)`, or `PUT /mock/scenario` with `{ "name": … }` at the
+  address of the mock, goes to another one while the app runs.
 - **A change of what the app does needs a test.** For anything that sends an order, test that nothing is sent before the yes.
 - **The mock is no broker.** It fills at once and at the price it shows. Before real money is used, the person should have the code that sends orders
   reviewed, and try the app on a paper account.
