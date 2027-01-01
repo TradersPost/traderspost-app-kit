@@ -4,7 +4,7 @@
 
 ### Minor Changes
 
-- 45fcbfa: With `prompt=none` the sign-in of the mock goes back to your app at once, and does not ask "Allow" first. `npm run dev` of an app can open it with `?iss=` and the address of the mock, and starts signed in.
+- 45fcbfa: With `prompt=none` the sign-in of the mock goes back to your app at once, and does not ask "Allow" first. Opened with `?iss=` and the address of the mock, an app starts the sign-in at once. `@traderspost/sign-in` does not send `prompt=none`, so there you still click "Allow".
 
 ## 0.8.0
 
