@@ -1,5 +1,11 @@
 # @traderspost/sign-in
 
+## 0.5.0
+
+### Minor Changes
+
+- 5cca97d: An app can be opened to sign in at once: give `SignIn` its `scopes`, and open it with `?iss=` and the address of the API.
+
 ## 0.4.1
 
 ### Patch Changes

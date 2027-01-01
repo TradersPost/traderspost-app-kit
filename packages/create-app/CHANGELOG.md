@@ -1,5 +1,12 @@
 # @traderspost/create-app
 
+## 0.2.11
+
+### Patch Changes
+
+- 31e6cd4: The example apps have their new names, such as `traderspost-chart-app`
+- 5cca97d: An app can be opened to sign in at once: give `SignIn` its `scopes`, and open it with `?iss=` and the address of the API.
+
 ## 0.2.10
 
 ### Patch Changes

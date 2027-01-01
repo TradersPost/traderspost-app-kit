@@ -1,5 +1,13 @@
 # @traderspost/react-native
 
+## 0.2.3
+
+### Patch Changes
+
+- 31e6cd4: The example apps have their new names, such as `traderspost-chart-app`
+- Updated dependencies [5cca97d]
+    - @traderspost/sign-in@0.5.0
+
 ## 0.2.2
 
 ### Patch Changes
