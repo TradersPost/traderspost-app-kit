@@ -22,11 +22,15 @@
             "types": "./dist/index.d.ts",
             "default": "./dist/index.js"
         },
+        "./library": {
+            "types": "./library.d.ts"
+        },
         "./package.json": "./package.json"
     },
     "files": [
         "dist",
         "src",
+        "library.d.ts",
         "CHANGELOG.md"
     ],
     "engines": {

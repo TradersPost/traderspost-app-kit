@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import type { Instrument } from '@traderspost/accounts'
-import { beforeEach, expect, test } from 'vitest'
+import { beforeEach, expect, test, vi } from 'vitest'
 import { ACCOUNT } from '../../accounts/test/orders.ts'
-import { readLink, writeLink } from '../src/link.ts'
+import { followLink, readLink, writeLink } from '../src/link.ts'
 
 const AAPL: Instrument = {
     symbol: 'AAPL',
@@ -49,4 +49,20 @@ test('what the link makes up is not taken', async () => {
         ticker: AAPL,
         timeframe: '1',
     })
+})
+
+test('another address of the open page is told, until nobody listens', async () => {
+    const onChange = vi.fn()
+    const stop = followLink({ accounts: [ACCOUNT, OTHER], symbols }, onChange)
+    history.replaceState(null, '', '/?account=account2&symbol=AAPL')
+    dispatchEvent(new PopStateEvent('popstate'))
+    await vi.waitFor(() => expect(onChange).toHaveBeenCalledTimes(1))
+    expect(onChange.mock.calls[0]?.[0]).toMatchObject({
+        account: OTHER,
+        ticker: AAPL,
+    })
+    stop()
+    dispatchEvent(new PopStateEvent('popstate'))
+    await read()
+    expect(onChange).toHaveBeenCalledTimes(1)
 })

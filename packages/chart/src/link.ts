@@ -44,6 +44,33 @@ export async function readLink({
     }
 }
 
+/**
+ * Calls back with what to chart when the address of the open page changes, as somebody goes back, or another program puts a link in it.
+ * What `writeLink` does is not told. Gives how to stop that.
+ */
+export function followLink(
+    options: Parameters<typeof readLink>[0],
+    onChange: (chosen: Chosen) => void,
+): () => void {
+    let latest = 0
+    const read = () => {
+        latest += 1
+        const mine = latest
+        readLink(options).then(chosen => {
+            // Another one came while the symbol was looked up.
+            if (mine === latest) {
+                onChange(chosen)
+            }
+        }, console.error)
+    }
+    addEventListener('popstate', read)
+
+    return () => {
+        latest += 1
+        removeEventListener('popstate', read)
+    }
+}
+
 /** What to chart: what was asked for, or else the first thing the account can show. */
 async function tickerOf(
     symbols: Pick<SymbolSearch, 'find'>,

@@ -1,5 +1,11 @@
 // Everything an app may use of this package. What is not here can change at any time.
 export {
+    defineIndicator,
+    type Indicator,
+    type IndicatorLine,
+    indicate,
+} from './indicator.ts'
+export {
     type Luck,
     type LuckOptions,
     luckOf,

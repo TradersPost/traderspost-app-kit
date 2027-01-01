@@ -56,10 +56,12 @@ test('a filter that is chosen in the bars is shown, and can be taken off', async
             <BreakdownBars results={results} />
         </>,
     )
-    fireEvent.click(screen.getByRole('button', { name: 'NVDA' }))
-    expect(results.filters.symbol).toBe('NVDA')
+    // Which symbols were traded depends on the day.
+    const symbol = results.breakdown.now?.groups[0]?.key ?? ''
+    fireEvent.click(screen.getByRole('button', { name: symbol }))
+    expect(results.filters.symbol).toBe(symbol)
     fireEvent.click(
-        screen.getByRole('button', { name: 'Remove the filter NVDA' }),
+        screen.getByRole('button', { name: `Remove the filter ${symbol}` }),
     )
 
     expect(results.filters.symbol).toBeNull()

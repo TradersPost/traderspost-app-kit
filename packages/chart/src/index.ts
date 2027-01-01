@@ -19,8 +19,9 @@ export {
     type GridChart,
     type GridLayout,
 } from './grid.ts'
+export { addIndicators, type OwnIndicator } from './indicators.ts'
 export type { TestedTrade } from './lines.ts'
-export { readLink, writeLink } from './link.ts'
+export { followLink, readLink, writeLink } from './link.ts'
 export { type Colors, DEFAULT_LOOK, LIGHT_LOOK, type Look } from './look.ts'
 export { type Chosen, Market, TIMEFRAMES } from './market.ts'
 export type { Stepped, TradeActions, TradeOverlay } from './overlay.ts'

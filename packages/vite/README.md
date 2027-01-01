@@ -41,6 +41,28 @@ Put this in the head of `index.html`. The build stops when it is missing:
 
 A frame around your page cannot be forbidden from a `<meta>`. Send the header `Content-Security-Policy: frame-ancestors 'none'` where you host it.
 
+## Your own indicators and strategies
+
+`library()` gives an app the indicators and strategies that you keep in a folder, one file for each. The same file is drawn on a chart and used in a
+test. Add it beside `traderspost()`:
+
+```ts
+plugins: [react(), library(), traderspost({ port: 8900 })]
+```
+
+```ts
+import { addIndicators } from '@traderspost/chart'
+import { indicators, strategies, problems } from 'virtual:traderspost-library'
+
+// Before the charts are made. Each is then in the list of indicators of every chart.
+addIndicators(indicators)
+```
+
+They are in `library/indicators` and `library/strategies` of the app. `TRADERSPOST_LIBRARY` in the environment is one more such folder, for all of your
+apps. The page follows when a file changes. One with a mistake is in `problems`, and the others work. What is built has what was there when it was built.
+How to write one is in the README of [`@traderspost/engine`](https://github.com/TradersPost/traderspost-app-kit/tree/main/packages/engine). For its types, put
+`"types": ["@traderspost/vite/library"]` in `tsconfig.json`.
+
 ## License
 
 [Apache 2.0](LICENSE)
