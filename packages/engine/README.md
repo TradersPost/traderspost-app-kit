@@ -171,6 +171,8 @@ A bar does not tell how the price moved inside of it, so every backtest has to g
 - A market or a stop order gets `slippage` steps less than it met. After a gap, a stop fills at the open.
 - An entry is made smaller when the account cannot pay for it, with `margin` as the part it has to have. `result.refusals` says so.
   With `shortOfMoney: 'margin call'` it is refused instead, and when the money runs out later, four times what is missing is closed.
+- An exit is for what is open and for the entries that wait when it is given. So give it together with its entry: when a position turns around, or is closed and opened again at once, the new one has it from its first moment on.
+  An exit without `entry` that is given while a position is open is not for a waiting entry in the other direction when its prices only make sense for the position.
 - An exit of a part, as `quantity: 5` or `{ percent: 50 }` of what the entry bought, keeps that part for itself. The exits given after it get out of the rest.
 - `orders.close({ now: true })` fills at the close of the same bar.
 - A run ends when nothing is left.

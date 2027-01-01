@@ -26,6 +26,8 @@ import type {
 /** A part of the position that one order opened. */
 interface Lot {
     id: string
+    /** Later ones have a higher number. */
+    number: number
     quantity: number
     /** What the entry bought. */
     bought: number
@@ -53,6 +55,8 @@ interface Waiting extends Base {
     group: Group | undefined
     /** The last bar it waits in. */
     until: number
+    /** The turn of the first one, when it only was given again with another price or quantity. */
+    first: number
 }
 
 interface Leaving extends Base {
@@ -64,8 +68,12 @@ interface Leaving extends Base {
     trail: Trail | undefined
     /** The best price since the trailing stop started. */
     best: number | undefined
-    /** Whether what it gets out of was open since it was given. It is then gone together with that. */
+    /** Whether what it gets out of was open since it was given. It is then gone together with that, unless it is for an entry that still waits. */
     isBound: boolean
+    /** The entries that waited when it was given, and that it is for too: the `first` of each. */
+    awaits: number[]
+    /** It is only for what was opened after the lot with this number. */
+    after: number
 }
 
 type Working = Waiting | Leaving
@@ -146,6 +154,8 @@ export class Simulator implements Orders {
     #side: Side = 'long'
     #orders: Working[] = []
     #turn = 0
+    /** How many lots there were so far. */
+    #opened = 0
     #price = Number.NaN
     #time = 0
     #index = -1
@@ -312,7 +322,41 @@ export class Simulator implements Orders {
             // One that is given again at every bar goes on from the best price it had.
             best: old?.kind === 'exit' ? old.best : undefined,
             isBound: this.#lotsOf(entry).length > 0,
+            awaits: this.#orders.flatMap(order =>
+                !isLeaving(order) &&
+                (entry === undefined || order.id === entry) &&
+                this.#isMeantFor(order, { takeProfit, stopLoss, trail })
+                    ? [order.first]
+                    : [],
+            ),
+            after: 0,
         })
+    }
+
+    /** Whether the prices of an exit can be for an entry that waits. In the other direction than the position, they can be for that only. */
+    #isMeantFor(
+        { side, limit, stop }: Waiting,
+        {
+            takeProfit,
+            stopLoss,
+            trail,
+        }: Pick<Leaving, 'takeProfit' | 'stopLoss' | 'trail'>,
+    ): boolean {
+        if (this.#lots.length === 0 || side === sideOf(this.#side)) {
+            return true
+        }
+        const entry = limit ?? stop ?? this.#price
+        const loss = typeof stopLoss === 'number' ? stopLoss : undefined
+        const win = [takeProfit, trail?.after].find(
+            one => typeof one === 'number',
+        )
+        // Both tell the direction by themselves. Distances fit both.
+        const [low, high] =
+            side === 'buy'
+                ? [loss ?? entry, win ?? entry]
+                : [win ?? entry, loss ?? entry]
+
+        return low <= high
     }
 
     close({ id = 'close', entry, quantity, now }: CloseOrder = {}): void {
@@ -329,6 +373,8 @@ export class Simulator implements Orders {
             trail: undefined,
             best: undefined,
             isBound: true,
+            awaits: [],
+            after: 0,
         })
         const order = this.#orders.at(-1)
         if (now === true && order !== undefined) {
@@ -683,7 +729,7 @@ export class Simulator implements Orders {
     }
 
     #hitOfExit(order: Leaving, from: number, to: number): Hit | undefined {
-        const lots = this.#lotsOf(order.entry)
+        const lots = this.#lotsFor(order)
         if (lots.length === 0) {
             return undefined
         }
@@ -771,7 +817,7 @@ export class Simulator implements Orders {
         let closing: number
         let opening = 0
         if (isLeaving(order)) {
-            const there = this.#quantityOf(this.#lotsOf(order.entry))
+            const there = this.#quantityOf(this.#lotsFor(order))
             closing = this.#leavingOf(order, there)
         } else if (order.kind === 'entry') {
             closing = opposite
@@ -821,13 +867,19 @@ export class Simulator implements Orders {
                 (fee * closing) / quantity,
                 order.id,
                 isLeaving(order) && this.#settings.closes === 'its entry'
-                    ? order.entry
-                    : undefined,
+                    ? this.#lotsFor(order)
+                    : this.#lots,
+                isLeaving(order) || opening === 0 ? undefined : order,
             )
+            if (isLeaving(order) && this.#isAwaiting(order)) {
+                this.#orders.push(this.#forTheNext(order))
+            }
             if (opening > 0) {
                 this.#side = side === 'buy' ? 'long' : 'short'
+                this.#opened += 1
                 this.#lots.push({
                     id: order.id,
+                    number: this.#opened,
                     quantity: opening,
                     bought: opening,
                     price,
@@ -838,7 +890,7 @@ export class Simulator implements Orders {
                     low: price,
                 })
                 for (const one of this.#orders) {
-                    if (isLeaving(one) && this.#lotsOf(one.entry).length > 0) {
+                    if (isLeaving(one) && this.#lotsFor(one).length > 0) {
                         one.isBound = true
                     }
                 }
@@ -857,15 +909,16 @@ export class Simulator implements Orders {
 
     /** How much an exit gets out of. What older exits of a part are for is theirs. */
     #leavingOf(order: Leaving, there: number): number {
-        const partOf = ({ quantity, entry }: Leaving): number | undefined =>
-            typeof quantity === 'object'
+        const lots = this.#lotsFor(order)
+        const partOf = (one: Leaving): number | undefined =>
+            typeof one.quantity === 'object'
                 ? downToStep(
-                      (sum(this.#lotsOf(entry).map(({ bought }) => bought)) *
-                          quantity.percent) /
+                      (sum(this.#lotsFor(one).map(({ bought }) => bought)) *
+                          one.quantity.percent) /
                           100,
                       this.#instrument.quantityStep,
                   )
-                : quantity
+                : one.quantity
         const others =
             order.kind === 'close'
                 ? 0
@@ -873,7 +926,8 @@ export class Simulator implements Orders {
                       this.#orders.map(one =>
                           one.kind === 'exit' &&
                           one.entry === order.entry &&
-                          one.turn < order.turn
+                          one.turn < order.turn &&
+                          this.#lotsFor(one).some(lot => lots.includes(lot))
                               ? (partOf(one) ?? 0)
                               : 0,
                       ),
@@ -903,10 +957,11 @@ export class Simulator implements Orders {
         price: number,
         fee: number,
         id: string,
-        entry: string | undefined,
+        lots: Lot[],
+        coming: Waiting | undefined,
     ): void {
         let left = quantity
-        for (const lot of this.#lotsOf(entry)) {
+        for (const lot of lots) {
             if (left <= 0) {
                 break
             }
@@ -926,14 +981,32 @@ export class Simulator implements Orders {
             left = clean(left - closed)
         }
         this.#lots = this.#lots.filter(lot => lot.quantity > 0)
-        // The prices of an exit are those of the position it was for. The next one must not get them.
-        this.#orders = this.#orders.filter(
-            order =>
-                !isLeaving(order) ||
-                !order.isBound ||
-                this.#lotsOf(order.entry).length > 0,
+        // The prices of an exit are those of the position it was for. The next one must not get them, unless it was given for that too.
+        this.#orders = this.#orders.flatMap(order =>
+            !isLeaving(order) ||
+            !order.isBound ||
+            this.#lotsFor(order).length > 0
+                ? [order]
+                : this.#isAwaiting(order, coming)
+                  ? [this.#forTheNext(order)]
+                  : [],
         )
     }
+
+    /** Whether an entry that an exit was given for still waits, or comes right now. */
+    #isAwaiting = ({ awaits }: Leaving, coming?: Waiting): boolean =>
+        awaits.length > 0 &&
+        [...this.#orders, ...(coming === undefined ? [] : [coming])].some(
+            one => !isLeaving(one) && awaits.includes(one.first),
+        )
+
+    /** The same exit, for the entry that still waits and not for what is open. */
+    #forTheNext = (order: Leaving): Leaving => ({
+        ...order,
+        best: undefined,
+        isBound: false,
+        after: this.#opened,
+    })
 
     #tradeOf(
         lot: Lot,
@@ -987,7 +1060,7 @@ export class Simulator implements Orders {
     }
 
     #follow(order: Leaving, price: number): void {
-        const lots = this.#lotsOf(order.entry)
+        const lots = this.#lotsFor(order)
         if (lots.length === 0) {
             return
         }
@@ -1005,18 +1078,32 @@ export class Simulator implements Orders {
         }
     }
 
-    #add(order: Omit<Waiting, 'turn'> | Omit<Leaving, 'turn'>): void {
+    #add(order: Omit<Waiting, 'turn' | 'first'> | Omit<Leaving, 'turn'>): void {
         this.#turn += 1
+        const turn = this.#turn
+        const old = this.#orders.find(({ id }) => id === order.id)
+        const isMoved =
+            old !== undefined &&
+            !isLeaving(old) &&
+            'side' in order &&
+            old.side === order.side
         this.#orders = [
-            ...this.#orders.filter(({ id }) => id !== order.id),
-            { ...order, turn: this.#turn } as Working,
+            ...this.#orders.filter(one => one !== old),
+            'side' in order
+                ? { ...order, turn, first: isMoved ? old.first : turn }
+                : { ...order, turn },
         ]
     }
 
     /** An exit is of no use when what it was for is gone and will not come. */
     #dropUseless(): void {
         this.#orders = this.#orders.filter(
-            order => !isLeaving(order) || this.#hasSomethingFor(order.entry),
+            order =>
+                !isLeaving(order) ||
+                this.#lotsFor(order).length > 0 ||
+                (order.after === 0
+                    ? this.#hasSomethingFor(order.entry)
+                    : this.#isAwaiting(order)),
         )
     }
 
@@ -1036,6 +1123,10 @@ export class Simulator implements Orders {
         entry === undefined
             ? this.#lots
             : this.#lots.filter(({ id }) => id === entry)
+
+    /** What an exit gets out of now. */
+    #lotsFor = ({ entry, after }: Leaving): Lot[] =>
+        this.#lotsOf(entry).filter(({ number }) => number > after)
 
     #quantityOf = (lots: Lot[]): number =>
         clean(sum(lots.map(({ quantity }) => quantity)))
