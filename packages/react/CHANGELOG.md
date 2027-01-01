@@ -1,5 +1,14 @@
 # @traderspost/react
 
+## 0.10.1
+
+### Patch Changes
+
+- Updated dependencies [cb5b363]
+    - @traderspost/engine@0.4.0
+    - @traderspost/chart@0.11.0
+    - @traderspost/runner@0.3.1
+
 ## 0.10.0
 
 ### Minor Changes

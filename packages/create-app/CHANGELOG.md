@@ -1,5 +1,11 @@
 # @traderspost/create-app
 
+## 0.2.13
+
+### Patch Changes
+
+- cb5b363: Indicators of your own: write one with `defineIndicator`, put it on a chart with `addIndicators`, and use the same one in a strategy. `library()` of `vite` gives an app the indicators and strategies that you keep in a folder. `followLink` tells when the address of an open chart changes.
+
 ## 0.2.12
 
 ### Patch Changes

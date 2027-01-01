@@ -1,5 +1,13 @@
 # @traderspost/react-native
 
+## 0.2.4
+
+### Patch Changes
+
+- Updated dependencies [cb5b363]
+    - @traderspost/chart@0.11.0
+    - @traderspost/react@0.10.1
+
 ## 0.2.3
 
 ### Patch Changes
