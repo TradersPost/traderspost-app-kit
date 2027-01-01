@@ -1,5 +1,14 @@
 # @traderspost/react
 
+## 0.10.3
+
+### Patch Changes
+
+- dd554da: The list of the symbol box stays inside of the page on a phone. It made the page scroll sideways.
+- Updated dependencies [3279e4b]
+    - @traderspost/engine@0.5.0
+    - @traderspost/runner@0.3.3
+
 ## 0.10.2
 
 ### Patch Changes
