@@ -1,6 +1,7 @@
 import type {
     BrokerCapabilities,
     ConnectionAccount,
+    Scope,
     TradersPostClient,
 } from '@traderspost/sdk'
 import { expect, test } from 'vitest'
@@ -96,4 +97,27 @@ test('reads the accounts while the stream is asked for', async () => {
         'all bars',
         'TradersPost',
     ])
+})
+
+test('gives those first where the app can trade', async () => {
+    const both = {
+        ...client,
+        connectionAccounts: {
+            async *listAll() {
+                for (const mode of ['live', 'paper']) {
+                    yield {
+                        id: mode,
+                        name: mode,
+                        broker: 'Alpaca',
+                        mode,
+                    } as ConnectionAccount
+                }
+            },
+        },
+    } as unknown as TradersPostClient
+    const firstFor = async (scopes: Scope[]) =>
+        (await accountsOf(both, new LiveStream(both), scopes))[0].mode
+
+    expect(await firstFor(['write:trading:paper'])).toBe('paper')
+    expect(await firstFor([])).toBe('live')
 })

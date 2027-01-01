@@ -107,7 +107,6 @@
     position: absolute;
     z-index: 1000;
     top: 100%;
-    right: 0;
     min-width: max(100%, 260px);
     max-width: calc(100vw - 24px);
     margin-top: 4px;
@@ -155,17 +154,15 @@
 .tp-account-connect:hover {
     text-decoration: underline;
 }
-.tp-account-button[data-empty] ~ .tp-account-menu {
-    right: auto;
+.tp-account-menu[data-side="left"] {
+    right: 0;
+}
+.tp-account-menu[data-side="right"] {
     left: 0;
 }
 @media (max-width: 640px) {
     .tp-account {
         flex: 1;
-    }
-    .tp-account-menu {
-        right: auto;
-        left: 0;
     }
     .tp-account-option {
         padding: 11px 8px;

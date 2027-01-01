@@ -38,6 +38,8 @@ export function AccountMenu({
     /** The one the keyboard is at, or null while the menu is closed. */
     const [active, setActive] = useState<number | null>(null)
     const isOpen = active !== null
+    /** To which side it has room. */
+    const [side, setSide] = useState<'left' | 'right'>('left')
     const button = useRef<HTMLButtonElement>(null)
     useEffect(() => {
         if (active !== null) {
@@ -48,7 +50,12 @@ export function AccountMenu({
     }, [active, id])
 
     const at = chosen === null ? -1 : rows.indexOf(chosen)
-    const open = () => setActive(Math.max(at, 0))
+    const open = () => {
+        const { left = 0, right = 0 } =
+            button.current?.getBoundingClientRect() ?? {}
+        setSide(left + right > window.innerWidth ? 'left' : 'right')
+        setActive(Math.max(at, 0))
+    }
     const close = () => setActive(null)
     const choose = (account: Account | undefined) => {
         close()
@@ -121,6 +128,7 @@ export function AccountMenu({
                 // biome-ignore lint/a11y/noStaticElementInteractions: it only keeps the focus at the button, without which the menu closes.
                 <div
                     className="tp-account-menu"
+                    data-side={side}
                     onMouseDown={event => event.preventDefault()}
                 >
                     <div id={`${id}-list`} role="listbox" aria-label="Accounts">

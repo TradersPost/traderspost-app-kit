@@ -67,8 +67,10 @@ export class MockOAuth {
         }
     }
 
-    /** The page that asks. Only an app on this computer is sent back to. */
-    page(asked: URLSearchParams): string | null {
+    /**
+     * The page that asks, or where to go at once with `prompt=none`, as OpenID calls it. Only an app on this computer is sent back to.
+     */
+    page(asked: URLSearchParams): { html: string } | { to: string } | null {
         const back = asked.get('redirect_uri') ?? ''
         if (!isHere(back)) {
             return null
@@ -88,14 +90,21 @@ export class MockOAuth {
                 url.searchParams.set(name, value)
             }
 
-            return url.href.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
+            return url.href
         }
+        if (asked.get('prompt') === 'none') {
+            return { to: link({ code }) }
+        }
+        const written = (to: string) =>
+            to.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
 
-        return signInPage({
-            scopes,
-            allow: link({ code }),
-            refuse: link({ error: 'access_denied' }),
-        })
+        return {
+            html: signInPage({
+                scopes,
+                allow: written(link({ code })),
+                refuse: written(link({ error: 'access_denied' })),
+            }),
+        }
     }
 
     token(sent: URLSearchParams): OAuthAnswer {
