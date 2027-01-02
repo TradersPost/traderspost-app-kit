@@ -1062,6 +1062,7 @@
     padding: 0;
 }
 .tp-month-day {
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
@@ -1107,6 +1108,18 @@ button.tp-month-day:is(:hover, [aria-pressed="true"]) {
 }
 .tp-month-day small {
     font-size: 12px;
+}
+/* Where a day is narrow, "11 trades" still has to fit. */
+@container (max-width: 56px) {
+    .tp-month-day strong {
+        font-size: 12px;
+        letter-spacing: -0.03em;
+    }
+    .tp-month-day small {
+        font-size: 10px;
+        letter-spacing: -0.02em;
+        white-space: nowrap;
+    }
 }
 .tp-month-week {
     text-align: right;

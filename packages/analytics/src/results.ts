@@ -14,6 +14,7 @@ import {
     type OrderSide,
     type TradersPostClient,
 } from '@traderspost/sdk'
+import { shiftMonth } from './month.ts'
 
 /** A range by its name, or from one day to another, both as `2026-01-31` and both in it. */
 export type Range = DateRange | { from: string; to: string }
@@ -112,6 +113,8 @@ export class Results extends Store {
     hasMore = false
     #client: ResultSource
     #cursor: string | null = null
+    /** Whether somebody chose the month. Until then it is the newest one with trades. */
+    #isMonthChosen = false
     /** Whether what is read now says so. */
     #isQuiet = false
     /** What stops the last read of each part. */
@@ -182,6 +185,7 @@ export class Results extends Store {
     }
 
     setMonth(month: string): void {
+        this.#isMonthChosen = true
         this.month = month
         this.calendar = emptyPart()
         this.#readCalendar()
@@ -232,15 +236,28 @@ export class Results extends Store {
         )
 
     #readCalendar = () =>
-        this.#read('calendar', signal =>
-            this.#client.analytics.getCalendar(
-                this.#query({
-                    from: `${this.month}-01`,
-                    to: lastDayOf(this.month),
-                }),
-                { signal },
-            ),
-        )
+        this.#read('calendar', async signal => {
+            const ask = (month: string) =>
+                this.#client.analytics.getCalendar(
+                    this.#query({ from: `${month}-01`, to: lastDayOf(month) }),
+                    { signal },
+                )
+            if (this.#isMonthChosen) {
+                return await ask(this.month)
+            }
+            // On the first days of a month there is often nothing in it yet, and the one before says more.
+            const month = monthOfDay(today())
+            const before = shiftMonth(month, -1)
+            const answer = await ask(month)
+            const earlier =
+                answer.periods.length === 0 ? await ask(before) : answer
+            const isEarlier = answer !== earlier && earlier.periods.length > 0
+            if (!signal.aborted) {
+                this.month = isEarlier ? before : month
+            }
+
+            return isEarlier ? earlier : answer
+        })
 
     #readTrades = (cursor?: string) =>
         this.#read('trades', async signal => {
