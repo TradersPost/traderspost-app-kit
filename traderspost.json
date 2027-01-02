@@ -8,6 +8,158 @@
             "docs/components-results.png",
             "docs/components-trading.png",
             "docs/components-backtest.png"
-        ]
+        ],
+        "pieces": {
+            "components/account-list": {
+                "says": "Each of your accounts with its balance and its profit",
+                "category": "Portfolio",
+                "picture": "docs/components/accounts.png"
+            },
+            "components/all-accounts": {
+                "says": "The sum of all your accounts, live and paper apart",
+                "category": "Portfolio",
+                "picture": "docs/components/totals.png"
+            },
+            "components/all-numbers": {
+                "says": "Every number about how you traded, in one list",
+                "category": "Analysis",
+                "picture": "docs/components/metric-list.png"
+            },
+            "components/balance": {
+                "says": "Balance, buying power and the profit of today in one line",
+                "category": "Portfolio",
+                "picture": "docs/components/balance.png"
+            },
+            "components/best-hours": {
+                "says": "At which hours of the day you made and lost money",
+                "category": "Analysis",
+                "picture": "docs/components/hour-bars.png"
+            },
+            "components/by-symbol": {
+                "says": "What each symbol made or lost for you",
+                "category": "Analysis",
+                "picture": "docs/components/breakdown-bars.png"
+            },
+            "components/chart": {
+                "says": "A chart with your own trades on it and a hundred indicators",
+                "category": "Charts",
+                "picture": "docs/components/chart.png"
+            },
+            "components/charts": {
+                "says": "Several charts side by side that can move together",
+                "category": "Charts",
+                "picture": "docs/components/chart-grid.png"
+            },
+            "components/close-and-cancel": {
+                "says": "Your positions and waiting orders, each with a button to get out",
+                "category": "Trading",
+                "picture": "docs/components/positions.png"
+            },
+            "components/closed-trades": {
+                "says": "Each trade you closed, with what it made",
+                "category": "Analysis",
+                "picture": "docs/components/results-table.png"
+            },
+            "components/fill-alerts": {
+                "says": "Tells you when an order fills, as long as it is open",
+                "category": "Alerts",
+                "picture": "docs/components/signals.png"
+            },
+            "components/one-tap": {
+                "says": "Buy and sell with one tap, after you turn it on",
+                "category": "Trading",
+                "picture": "docs/components/tap-buttons.png"
+            },
+            "components/open-orders": {
+                "says": "The orders that still wait, only to look at",
+                "category": "Portfolio",
+                "picture": "docs/components/open-orders.png"
+            },
+            "components/option-chain": {
+                "says": "Calls and puts by strike and date, and a press fills in the order",
+                "category": "Options",
+                "picture": "docs/components/option-chain.png"
+            },
+            "components/order-form": {
+                "says": "Buy or sell, with a review before each order goes out",
+                "category": "Trading",
+                "picture": "docs/components/order-form.png"
+            },
+            "components/past-orders": {
+                "says": "The orders that are done, with their prices",
+                "category": "Portfolio",
+                "picture": "docs/components/past-orders.png"
+            },
+            "components/pnl-calendar": {
+                "says": "What you made or lost on each day of the month",
+                "category": "Analysis",
+                "picture": "docs/components/pnl-calendar.png"
+            },
+            "components/pnl-curve": {
+                "says": "How your profit went up and down over time",
+                "category": "Analysis",
+                "picture": "docs/components/pnl-curve.png"
+            },
+            "components/position": {
+                "says": "What you hold of the symbol you look at, and its profit",
+                "category": "Portfolio",
+                "picture": "docs/components/position-card.png"
+            },
+            "components/positions": {
+                "says": "All you hold in an account, with the profit of each",
+                "category": "Portfolio",
+                "picture": "docs/components/positions.png"
+            },
+            "components/quotes": {
+                "says": "The symbols you keep an eye on, with their prices",
+                "category": "Charts",
+                "picture": "docs/components/watchlist.png"
+            },
+            "components/results": {
+                "says": "Your profit, trades won and lost, and averages at a glance",
+                "category": "Analysis",
+                "picture": "docs/components/result-totals.png"
+            },
+            "components/test-better-inputs": {
+                "says": "Looks for better inputs, and tries them on prices not seen before",
+                "category": "Strategies",
+                "picture": "docs/components/study.png"
+            },
+            "components/test-luck": {
+                "says": "How differently the same simulated trades could have come out",
+                "category": "Strategies",
+                "picture": "docs/components/luck-chart.png"
+            },
+            "components/test-months": {
+                "says": "What each month of a simulated test made or lost",
+                "category": "Strategies",
+                "picture": "docs/components/month-table.png"
+            },
+            "components/test-numbers": {
+                "says": "Every number of a simulated test, long and short apart",
+                "category": "Strategies",
+                "picture": "docs/components/measure-tables.png"
+            },
+            "components/test-performance": {
+                "says": "How the money of a simulated test went, beside just holding",
+                "category": "Strategies",
+                "picture": "docs/components/performance-chart.png"
+            },
+            "components/test-results": {
+                "says": "The sums of a simulated test at a glance",
+                "category": "Strategies",
+                "picture": "docs/components/result-totals.png"
+            },
+            "components/test-setup": {
+                "says": "Choose a strategy, a symbol and dates to test on past prices",
+                "category": "Strategies",
+                "picture": "docs/components/test-fields.png"
+            },
+            "components/test-trades": {
+                "says": "Each trade that a simulated test made",
+                "category": "Strategies",
+                "picture": "docs/components/results-table.png"
+            }
+        }
     }
 }
