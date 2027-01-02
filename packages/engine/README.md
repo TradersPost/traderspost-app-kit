@@ -72,7 +72,7 @@ console.log(result.summary.net, result.summary.maxDrawdown, result.trades)
 | `backtestTogether(strategy, members, options)` | Several symbols at the same time with the money of one account, and the result of each and of all                                                                |
 | `insideOf(bars, small)`                        | Finds the smaller bars inside of each bar, for the option `inside`                                                                                               |
 | `measuresOf(result)`                           | Everything there is to say about a result: Sharpe, Sortino, Calmar, SQN, alpha and beta, every drawdown, long and short, months and years                        |
-| `curveOf(result)`                              | The worth of the account at each bar as columns of numbers. With many bars that is faster than `result.equity`, which makes an object for each |
+| `curveOf(result)`                              | The worth of the account at each bar as columns of numbers. With many bars that is faster than `result.equity`, which makes an object for each                   |
 | `search(asked, { space, goal })`               | Tries many inputs: all of them, some at random, or `smart`, which goes on from the best ones                                                                     |
 | `walkForward(asked, options)`                  | Finds inputs on some bars and tries them on the next ones, again and again                                                                                       |
 | `luckOf(result)`                               | Draws the trades again a thousand times, to see how much was luck                                                                                                |
@@ -151,8 +151,41 @@ const { result, efficiency } = await walkForward(asked, options)
 
 - `nearby` is the average score of the neighbors. A good score between bad ones was found by chance.
 - After trying many inputs, the best one looks better than it is. The result of `walkForward` is what to believe.
-- `run` of `search` can send each run to a worker, with `atOnce` as the number of them.
+- With `workers`, a search uses all cores of the computer. What it finds is the same. See below.
+- `run` of `search` runs each one in a way of your own, with `atOnce` as the number of them at a time.
 - `inspect` cuts the bars off and compares. It finds most mistakes and not all of them.
+
+### On all cores
+
+A worker cannot be given a strategy, as that is code. It gets a file of its own that has the same ones:
+
+```ts
+// tester.worker.ts
+import { work } from '@traderspost/engine'
+import { averages } from './averages.ts'
+
+work([averages])
+```
+
+```ts
+import { Workers } from '@traderspost/engine'
+
+const workers = new Workers(
+    () =>
+        new Worker(new URL('./tester.worker.ts', import.meta.url), {
+            type: 'module',
+        }),
+)
+await search(asked, { ...options, workers })
+```
+
+- They start with the first search and keep the bars. `workers.close()` ends them.
+- In Node, `Worker` and `parentPort` come from `node:worker_threads`, and the file calls `work([averages], parentPort)`.
+- A strategy is found by its name. Before a search, one worker runs the first bars and has to come to the same as the page. Otherwise, and when a worker does
+  not start, the search runs in the page.
+- A `goal` that is a function of your own stays in the page too. Only the runs go to the workers.
+- `workers.luck(result)` is `luckOf` on all cores, and `luckInPieces(result)` the same in the page without holding it up.
+- Several symbols share the money of one account, so one such run is on one core. A search over them uses all.
 
 ## Rules and costs
 

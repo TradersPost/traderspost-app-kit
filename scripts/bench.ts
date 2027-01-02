@@ -4,8 +4,9 @@ import { existsSync } from 'node:fs'
 import { availableParallelism, cpus, loadavg } from 'node:os'
 import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
+import { Worker } from 'node:worker_threads'
 import type * as Engine from '../packages/engine/src/index.ts'
-import type * as Indicators from '../packages/engine/src/indicators.ts'
+import { strategiesOf } from './bench-strategies.ts'
 
 const { values } = parseArgs({
     options: {
@@ -16,12 +17,13 @@ const { values } = parseArgs({
 })
 const from = resolve(values.engine)
 const ending = existsSync(`${from}/index.js`) ? 'js' : 'ts'
-const engine: typeof Engine = await import(`${from}/index.${ending}`)
-const { atr, cross, ema, rsi, sma }: typeof Indicators = await import(
-    `${from}/indicators.${ending}`
-)
-const { backtest, backtestInPieces, backtestTogether, defineStrategy, search } =
-    engine
+const files = {
+    engine: `${from}/index.${ending}`,
+    indicators: `${from}/indicators.${ending}`,
+}
+const engine: typeof Engine = await import(files.engine)
+const { backtest, backtestInPieces, backtestTogether, search } = engine
+const { usual, busy } = strategiesOf(engine, await import(files.indicators))
 
 const DAY = 86_400_000
 const YEARS = 20
@@ -75,80 +77,6 @@ function barsOf(minutes: number | 'day', seed = 1): Engine.Bar[] {
 
     return bars
 }
-
-/** The usual one: two averages, RSI, a stop and a target. */
-const usual = defineStrategy({
-    name: 'Two averages',
-    inputs: {
-        fast: { kind: 'number', default: 20, min: 1 },
-        slow: { kind: 'number', default: 50, min: 1 },
-    },
-    settings: {
-        size: { percentOfEquity: 25 },
-        commission: { perOrder: 1 },
-        slippage: 1,
-    },
-    start({ inputs, orders }) {
-        const fast = ema(inputs.fast)
-        const slow = ema(inputs.slow)
-        const strength = rsi(14)
-        const range = atr(14)
-        const crossed = cross()
-
-        return bar => {
-            const usually = range.next(bar)
-            const strong = strength.next(bar.close)
-            const went = crossed.next(
-                fast.next(bar.close),
-                slow.next(bar.close),
-            )
-            if (went === 'up' && strong < 70) {
-                orders.enter('long', {
-                    stopLoss: { points: 2 * usually },
-                    takeProfit: { points: 3 * usually },
-                })
-            } else if (went === 'down' && strong > 30) {
-                orders.enter('short', {
-                    stopLoss: { points: 2 * usually },
-                    takeProfit: { points: 3 * usually },
-                })
-            }
-        }
-    },
-})
-
-/** Much work for the engine: long simple averages, a stop that follows, and limits that are given again at each bar. */
-const busy = defineStrategy({
-    name: 'Busy',
-    settings: {
-        size: { quantity: 10 },
-        commission: { percent: 0.01 },
-        entries: 3,
-        rules: {
-            dayLoss: { percent: 2 },
-            hours: { from: '09:30', to: '15:55' },
-        },
-        timezone: 'America/New_York',
-    },
-    start(desk) {
-        const calm = sma(200)
-        const range = atr(14)
-
-        return bar => {
-            const middle = calm.next(bar.close)
-            const usually = range.next(bar)
-            if (bar.close > middle) {
-                desk.orders.enter('long', {
-                    limit: bar.close - usually,
-                    trail: { by: { points: 2 * usually } },
-                    bars: 5,
-                })
-            } else if (desk.position.side !== null) {
-                desk.orders.close()
-            }
-        }
-    },
-})
 
 const instrument = { symbol: 'TEST' }
 const show = (name: string, ms: number, what = '') => {
@@ -223,20 +151,59 @@ await best('luck, 1,000 times', () => engine.luckOf(result), {
     times: 3,
     what: trades,
 })
+const space = {
+    fast: { from: 5, to: 23, step: 2 },
+    slow: { from: 30, to: 75, step: 5 },
+}
 await best(
     'search, 100 inputs on 1 day, here',
-    () =>
-        search(
-            { strategy: usual, bars: day, instrument },
-            {
-                space: {
-                    fast: { from: 5, to: 23, step: 2 },
-                    slow: { from: 30, to: 75, step: 5 },
-                },
-            },
-        ),
+    () => search({ strategy: usual, bars: day, instrument }, { space }),
     { times: 3 },
 )
+// An older engine has none.
+if (engine.Workers !== undefined) {
+    const workers = new engine.Workers(
+        () =>
+            new Worker(new URL('./bench-worker.ts', import.meta.url), {
+                workerData: files,
+            }),
+    )
+    for (const [name, bars] of [
+        ['1 day', day],
+        ['5 minutes', five],
+    ] as const) {
+        let since = 0
+        let first = Infinity
+        await best(
+            `search, 100 inputs on ${name}, in workers`,
+            () => {
+                since = performance.now()
+
+                return search(
+                    { strategy: usual, bars, instrument },
+                    {
+                        space,
+                        workers,
+                        onTried: (_, count) => {
+                            if (count === 1) {
+                                first = Math.min(
+                                    first,
+                                    performance.now() - since,
+                                )
+                            }
+                        },
+                    },
+                )
+            },
+            {
+                times: bars === day ? 3 : 1,
+                what: () => `the first one after ${first.toFixed(0)} ms`,
+            },
+        )
+    }
+    await best('luck, 1,000 times, in workers', () => workers.luck(result))
+    workers.close()
+}
 const members = Array.from({ length: 20 }, (_, index) => ({
     instrument: { symbol: `T${index}` },
     bars: barsOf('day', index + 1),

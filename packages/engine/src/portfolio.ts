@@ -1,17 +1,11 @@
 // One account and several symbols, each with the same strategy. They share the money, so what one has open is not there for the others.
 import { CurveMaker, changed } from './curve.ts'
 import { clean, sum } from './numbers.ts'
-import {
-    advance,
-    hasOpen,
-    Run,
-    type RunOptions,
-    readFrom,
-    Turns,
-} from './run.ts'
+import { advance, hasOpen, Run, type RunOptions, readFrom } from './run.ts'
 import type { Others } from './simulator.ts'
 import type { Inputs, InputValue, Strategy } from './strategy.ts'
 import { summaryOf } from './summary.ts'
+import { Turns } from './turns.ts'
 import type { Bar, Instrument, Result, Trade } from './types.ts'
 
 export interface Member {

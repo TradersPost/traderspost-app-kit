@@ -20,6 +20,7 @@ import {
     type Settings,
     type Strategy,
     valuesOf,
+    type Workers,
 } from '@traderspost/engine'
 import type {
     AssetClass,
@@ -114,6 +115,7 @@ export class Backtest extends Store {
     /** What the result was made from, for more runs of the same. The one of the plan is the first. */
     members: Member[] = []
     readonly results: Results
+    readonly workers: Workers | undefined
     #reader: BarReader
     #assets: AssetReader
     #tested: TestedAnalytics | null = null
@@ -122,8 +124,18 @@ export class Backtest extends Store {
     #range: string
     #measures: { of: Result; are: Measures } | null = null
 
-    constructor(client: TradersPostClient, plan: Plan) {
+    constructor(
+        client: TradersPostClient,
+        plan: Plan,
+        {
+            workers,
+        }: {
+            /** For a `Study` of the test, which then runs on all cores. */
+            workers?: Workers
+        } = {},
+    ) {
         super()
+        this.workers = workers
         this.#reader = new BarReader(client)
         this.#assets = new AssetReader(client)
         this.plan = plan

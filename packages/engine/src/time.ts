@@ -116,6 +116,12 @@ export function minuteOf(time: string): number {
     return Number(hour) * 60 + Number(minute)
 }
 
+/** What a finder of `insideOf` was made from, for a worker, which cannot be given a function. */
+const finders = new WeakMap<object, readonly Bar[]>()
+
+export const smallOf = (inside: object): readonly Bar[] | undefined =>
+    finders.get(inside)
+
 /** Finds the small bars inside of each big one. Both have to be in order. */
 export function insideOf(
     bars: readonly Bar[],
@@ -135,7 +141,10 @@ export function insideOf(
         found.set(time, small.slice(first, at))
     }
 
-    return ({ time }) => found.get(time) ?? []
+    const inside = ({ time }: Bar) => found.get(time) ?? []
+    finders.set(inside, small)
+
+    return inside
 }
 
 /** Bigger bars out of small ones, as 1h out of 5m. It gives one only when it is over, at the first small bar of the next. */
