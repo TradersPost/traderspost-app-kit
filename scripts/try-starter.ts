@@ -11,6 +11,7 @@ const PACKAGES = [
     'analytics',
     'chart',
     'orders',
+    'ui',
     'react',
     'sign-in',
     'vite',

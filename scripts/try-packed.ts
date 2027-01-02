@@ -19,6 +19,7 @@ const PACKAGES = [
     'runner',
     'chart',
     'orders',
+    'ui',
     'react',
     'sign-in',
     'vite',
@@ -76,6 +77,7 @@ import { OrderForm, ReviewDialog } from '@traderspost/react/orders'
 import { Backtest } from '@traderspost/runner'
 import { FileJournal } from '@traderspost/runner/node'
 import { StrategyFields } from '@traderspost/react/backtest'
+import { Card } from '@traderspost/ui/card'
 import { SIMULATED_TEXT } from '@traderspost/runner/text'
 import { SignIn } from '@traderspost/sign-in'
 import { PaperGate } from '@traderspost/sign-in/node'
@@ -102,6 +104,8 @@ export const tried: number = Backtest
 export const simulated: number = SIMULATED_TEXT
 // @ts-expect-error
 export const fields: number = StrategyFields
+// @ts-expect-error
+export const card: number = Card
 // @ts-expect-error
 export const chart: number = TradingChart
 // @ts-expect-error
@@ -165,6 +169,12 @@ console.log(Object.keys(TIMEFRAMES).length)
     )
     if (!readFileSync(styles, 'utf8').includes('.tp\\:bg-buy')) {
         throw new Error('The styles have no color for the buy button.')
+    }
+    const theme = join(project, 'node_modules/@traderspost/ui')
+    for (const name of ['theme.css', 'colors.css', 'dist/styles.css']) {
+        if (!readFileSync(join(theme, name), 'utf8').includes('--')) {
+            throw new Error(`${name} of ui has no colors.`)
+        }
     }
     run('npx', ['--no-install', 'traderspost-mock', '--help'])
     console.log(`Installed and used: ${files.join(', ')}`)

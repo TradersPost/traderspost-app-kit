@@ -1,7 +1,7 @@
 'use dom'
 
 // The charts run here, in a web view: they are drawn by Vela, which needs a page. They get their data from the app and tell it what was tapped.
-import '@traderspost/react/theme.css'
+import '@traderspost/ui/theme.css'
 import '@traderspost/react/styles.css'
 import {
     type Account,

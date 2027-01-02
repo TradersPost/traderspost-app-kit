@@ -10,14 +10,14 @@ A whole app made with it: [traderspost-react-native-app](https://github.com/Trad
 An app of [Expo](https://docs.expo.dev) 58 or newer with builds of its own, as Expo Go does not have all of the parts. Take only the parts you want, each
 with what it needs:
 
-| Import                      | What is in it                                                        | It needs besides `accounts`, `sdk`, `expo-glass-effect`, `expo-haptics`, `react-native-svg` and `react-native-safe-area-context`                   |
-| --------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@traderspost/react-native` | The theme, the menu, screens, sheets, lists and the first screen     |                                                                                                                                                    |
-| `/setup`                    | What a phone lacks for the SDK, and where the app keeps its settings | `expo-crypto`, `expo-sqlite`                                                                                                                       |
-| `/sign-in`                  | The sign-in, with its tokens in the keychain                         | `@traderspost/sign-in`, `expo-linking`, `expo-secure-store`, `expo-web-browser`                                                                    |
-| `/orders`                   | The order form, the question before an order, positions and options  | `@traderspost/orders`                                                                                                                              |
-| `/chart`                    | The live chart, all about a symbol, and price alerts                 | `@traderspost/chart`, `@traderspost/orders`, `@traderspost/react`, `@luxalgo/vela`, `react-dom`, `expo-file-system`, `expo-sharing`, `expo-sqlite` |
-| `/sounds`                   | The sounds and voices of `Signals`                                   | `expo-audio`, `expo-file-system`                                                                                                                   |
+| Import                      | What is in it                                                        | It needs besides `accounts`, `sdk`, `expo-glass-effect`, `expo-haptics`, `react-native-svg` and `react-native-safe-area-context`                                      |
+| --------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@traderspost/react-native` | The theme, the menu, screens, sheets, lists and the first screen     |                                                                                                                                                                       |
+| `/setup`                    | What a phone lacks for the SDK, and where the app keeps its settings | `expo-crypto`, `expo-sqlite`                                                                                                                                          |
+| `/sign-in`                  | The sign-in, with its tokens in the keychain                         | `@traderspost/sign-in`, `expo-linking`, `expo-secure-store`, `expo-web-browser`                                                                                       |
+| `/orders`                   | The order form, the question before an order, positions and options  | `@traderspost/orders`                                                                                                                                                 |
+| `/chart`                    | The live chart, all about a symbol, and price alerts                 | `@traderspost/chart`, `@traderspost/orders`, `@traderspost/react`, `@traderspost/ui`, `@luxalgo/vela`, `react-dom`, `expo-file-system`, `expo-sharing`, `expo-sqlite` |
+| `/sounds`                   | The sounds and voices of `Signals`                                   | `expo-audio`, `expo-file-system`                                                                                                                                      |
 
 Add the packages of Expo with `npx expo install`, which picks the versions that fit.
 
