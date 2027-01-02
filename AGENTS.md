@@ -29,6 +29,7 @@ An npm workspace of TypeScript packages for trading apps on TradersPost. Each is
 | Command                 | What it does                                                                                                                                                              |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm run check`         | Lint, types, unit tests, and an install of the packed packages. Has to pass before a change is done                                                                       |
+| `npm run bench`         | How long a test of a strategy takes, on made-up bars of 20 years. `packages/engine/test/reference.test.ts` says whether it still gives the same                           |
 | `npm run test:e2e`      | The chart and the sign-in in a browser                                                                                                                                    |
 | `npm run test:packed`   | Installs the packages in an empty project as a customer gets them                                                                                                         |
 | `npm run test:starter`  | Makes an app with `create-app` from the packages as they are here, and runs its checks. With `-- --browser` its browser tests too                                         |

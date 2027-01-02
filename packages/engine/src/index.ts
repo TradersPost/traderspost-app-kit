@@ -1,4 +1,5 @@
 // Everything an app may use of this package. What is not here can change at any time.
+export { type Curve, curveOf } from './curve.ts'
 export {
     defineIndicator,
     type Indicator,

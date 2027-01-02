@@ -74,6 +74,20 @@ interface Leaving extends Base {
     awaits: number[]
     /** It is only for what was opened after the lot with this number. */
     after: number
+    /** Its prices, as they were worked out last. */
+    levels: Levels | null
+}
+
+/** The prices of an exit. They stay the same until what is open changes, or the best price it follows. */
+interface Levels {
+    /** Of which state of the lots, and of which best price. */
+    state: number
+    best: number | undefined
+    limit: number | undefined
+    /** Where the price has to go for the limit, which can be past it. */
+    touch: number | undefined
+    stop: number | undefined
+    trailAfter: number | undefined
 }
 
 type Working = Waiting | Leaving
@@ -90,13 +104,30 @@ const sideOf = (side: Side): OrderSide => (side === 'long' ? 'buy' : 'sell')
 const isLeaving = (order: Working): order is Leaving =>
     order.kind === 'exit' || order.kind === 'close'
 
+const isOf = (
+    { id, number }: Lot,
+    entry: string | undefined,
+    after: number,
+): boolean => number > after && (entry === undefined || id === entry)
+
 const isClose = (order: Working): boolean => order.kind === 'close'
 
+const isAtMarket = (order: Working): boolean =>
+    isLeaving(order)
+        ? order.kind === 'close'
+        : order.limit === undefined && order.stop === undefined
+
 /** The way through a bar is not known. As in most backtesters, the price goes first to the end that is nearer to the open. */
-export const wayThrough = ({ open, high, low, close }: Bar): number[] =>
+const isHighFirst = ({ open, high, low }: Bar): boolean =>
     high - open < open - low
+
+const wayThrough = (bar: Bar): number[] => {
+    const { open, high, low, close } = bar
+
+    return isHighFirst(bar)
         ? [open, high, low, close]
         : [open, low, high, close]
+}
 
 /** Where a price that goes from one to the other meets a limit order. It may already be past it. */
 const meetsLimit = (
@@ -139,6 +170,7 @@ export interface Others {
     invested: number
 }
 const NOBODY: Others = { made: 0, invested: 0 }
+const NO_LOTS: Lot[] = []
 
 export class Simulator implements Orders {
     readonly trades: Trade[] = []
@@ -161,9 +193,39 @@ export class Simulator implements Orders {
     #index = -1
     /** What the closed trades made. */
     #made = 0
+    /** The sums of the lots: how much is open, what was paid for it, and what the entries cost. Each change of the lots works them out again. */
+    #quantity = 0
+    #paid = 0
+    #fees = 0
+    /** Goes up with each change of the lots. */
+    #state = 0
+    /**
+     * What a price has to get to before anything happens: as high as `#above`, or as low as `#below`. Nearly every bar stays between them, and then only
+     * the worth of the account has to be looked at. They count only while `#isKnown`, which every change of the orders and the lots ends.
+     */
+    #isKnown = false
+    #above = Infinity
+    #below = -Infinity
+    /** Whether an order fills at any price, or follows the price. */
+    #isBusy = false
+    /** Whether an exit that waits follows the price. */
+    #isTrailing = false
+    /** The last bar that every order still waits in. */
+    #until = Infinity
+    /** The last worth of the account, before and after its last digits were cleaned. */
+    #worth = Number.NaN
+    #cleaned = Number.NaN
     #peak: number
     #others: () => Others
     #clock: ((time: number) => Clock) | null
+    /** The hours of the rules, in minutes of the day. */
+    #hours: { from: number; to: number } | null
+    /** Whether a rule looks at what the account is worth, or at how many orders there were. */
+    #hasLimits: boolean
+    /** Whether it costs something to hold a position. */
+    #isHoldingPaid: boolean
+    /** Whether the money can run out while something is open. */
+    #canMarginCall: boolean
     #day = ''
     /** What the account was worth when the day began. */
     #morning: number
@@ -183,7 +245,20 @@ export class Simulator implements Orders {
         this.#peak = settings.capital
         this.#morning = settings.capital
         this.#others = others
-        const { dayLoss, ordersADay, losingDays, hours } = settings.rules
+        const { drawdown, dayLoss, ordersADay, losingDays, hours } =
+            settings.rules
+        this.#hours =
+            hours === undefined
+                ? null
+                : { from: minuteOf(hours.from), to: minuteOf(hours.to) }
+        this.#hasLimits =
+            drawdown !== undefined ||
+            dayLoss !== undefined ||
+            ordersADay !== undefined
+        const { short, margin } = settings.holding
+        this.#isHoldingPaid = short !== 0 || margin !== 0
+        this.#canMarginCall =
+            settings.shortOfMoney === 'margin call' && settings.margin !== 0
         this.#clock = [dayLoss, ordersADay, losingDays, hours].every(
             rule => rule === undefined,
         )
@@ -192,20 +267,20 @@ export class Simulator implements Orders {
     }
 
     get position(): Position {
-        const quantity = this.#quantityOf(this.#lots)
-        const price =
-            quantity === 0
-                ? Number.NaN
-                : sum(this.#lots.map(lot => lot.price * lot.quantity)) /
-                  quantity
+        const quantity = this.#quantity
 
         return {
             side: quantity === 0 ? null : this.#side,
             quantity,
             size: this.#side === 'long' ? quantity : -quantity || 0,
-            price: clean(price),
+            price: quantity === 0 ? Number.NaN : clean(this.#paid / quantity),
             profit: clean(this.#profitAt(this.#price)),
         }
+    }
+
+    /** Whether something is open. */
+    get isOpen(): boolean {
+        return this.#quantity > 0
     }
 
     /** What this symbol adds to the account. */
@@ -217,7 +292,13 @@ export class Simulator implements Orders {
     }
 
     get equity(): number {
-        return clean(this.#equityAt(this.#price))
+        const worth = this.#equityAt(this.#price)
+        if (worth !== this.#worth) {
+            this.#worth = worth
+            this.#cleaned = clean(worth)
+        }
+
+        return this.#cleaned
     }
 
     /** Those still open, as if they were closed at the last price. */
@@ -322,6 +403,7 @@ export class Simulator implements Orders {
             // One that is given again at every bar goes on from the best price it had.
             best: old?.kind === 'exit' ? old.best : undefined,
             isBound: this.#lotsOf(entry).length > 0,
+            levels: null,
             awaits: this.#orders.flatMap(order =>
                 !isLeaving(order) &&
                 (entry === undefined || order.id === entry) &&
@@ -373,6 +455,7 @@ export class Simulator implements Orders {
             trail: undefined,
             best: undefined,
             isBound: true,
+            levels: null,
             awaits: [],
             after: 0,
         })
@@ -413,18 +496,21 @@ export class Simulator implements Orders {
     }
 
     cancel(id: string): void {
+        this.#isKnown = false
         this.#orders = this.#orders.filter(order => order.id !== id)
         this.#dropUseless()
     }
 
     cancelAll(): void {
+        this.#isKnown = false
         this.#orders = []
     }
 
     /** The next bar: what waits is filled on the way through it. */
     walk(bar: Bar, inside: readonly Bar[] = []): void {
-        this.start(bar.time, bar.open)
+        this.#open(bar.time, bar.open)
         if (inside.length > 1) {
+            this.#jump(bar.open)
             for (const one of inside) {
                 const [open = one.open, ...way] = wayThrough(one)
                 this.#jump(open)
@@ -436,22 +522,37 @@ export class Simulator implements Orders {
 
             return
         }
-        const [, ...way] = wayThrough(bar)
-        for (const next of way) {
-            this.go(next)
+        if (this.#passes(bar)) {
+            return
         }
+        const { open, high, low, close } = bar
+        this.#jump(open)
+        if (isHighFirst(bar)) {
+            this.go(high)
+            this.go(low)
+        } else {
+            this.go(low)
+            this.go(high)
+        }
+        this.go(close)
     }
 
     /** A bar opens. The price jumps there, and what waits in between is filled at the open. */
     start(time: number, open: number): void {
-        this.#payForHolding(time)
+        this.#open(time, open)
+        this.#jump(open)
+    }
+
+    #open(time: number, open: number): void {
+        if (this.#isHoldingPaid) {
+            this.#payForHolding(time)
+        }
         this.#index += 1
         this.#time = time
-        if (
-            this.#orders.some(
-                order => !isLeaving(order) && order.until < this.#index,
-            )
-        ) {
+        if (!this.#isKnown) {
+            this.#know()
+        }
+        if (this.#until < this.#index) {
             this.#orders = this.#orders.filter(
                 order => isLeaving(order) || order.until >= this.#index,
             )
@@ -460,7 +561,116 @@ export class Simulator implements Orders {
         if (this.#clock !== null) {
             this.#beginDay(this.#clock(time), open)
         }
-        this.#jump(open)
+    }
+
+    /** Goes through a whole bar at once when nothing can happen in it, which is so for most of them. Otherwise it does nothing and gives false. */
+    #passes(bar: Bar): boolean {
+        const { open, high, low, close } = bar
+        if (!this.#isKnown) {
+            this.#know()
+        }
+        const isOpen = this.#lots.length > 0
+        if (this.#isBusy || (isOpen && this.#canMarginCall)) {
+            return false
+        }
+        const top = Math.max(open, high, low, close)
+        const bottom = Math.min(open, high, low, close)
+        if (!(top < this.#above && bottom > this.#below)) {
+            return false
+        }
+        if (this.#hasLimits && this.#halt === 'no') {
+            if (isOpen) {
+                return false
+            }
+            this.#moveTo(open)
+            if (this.#ruleBroken(open, open) !== undefined) {
+                return false
+            }
+        }
+        if (!isOpen) {
+            // The account is worth the same at every price.
+            this.#price = close
+            this.#weigh(this.#equityAt(close))
+
+            return true
+        }
+        for (const lot of this.#lots) {
+            lot.high = Math.max(lot.high, top)
+            lot.low = Math.min(lot.low, bottom)
+        }
+        const before = this.#settings.capital + this.#others().made
+        this.#price = close
+        // The account is worth the most at one end of the bar, and the least at the other.
+        const atTop = before + this.#ownAt(top)
+        const atBottom = before + this.#ownAt(bottom)
+        if (
+            Math.max(atTop, atBottom) < this.#peak &&
+            this.#peak - Math.min(atTop, atBottom) <= this.maxDrawdown
+        ) {
+            return true
+        }
+        this.#weigh(before + this.#ownAt(open))
+        if (isHighFirst(bar)) {
+            this.#weigh(before + this.#ownAt(high))
+            this.#weigh(before + this.#ownAt(low))
+        } else {
+            this.#weigh(before + this.#ownAt(low))
+            this.#weigh(before + this.#ownAt(high))
+        }
+        this.#weigh(before + this.#ownAt(close))
+
+        return true
+    }
+
+    /** Finds out at which prices the orders that wait do something. */
+    #know(): void {
+        let above = Infinity
+        let below = -Infinity
+        let until = Infinity
+        this.#isBusy = false
+        this.#isTrailing = false
+        for (const order of this.#orders) {
+            let rises: number | undefined
+            let falls: number | undefined
+            if (isLeaving(order)) {
+                this.#isTrailing ||= order.trail !== undefined
+                if (!this.#hasLotsFor(order)) {
+                    continue
+                }
+                if (order.kind === 'close' || order.trail !== undefined) {
+                    this.#isBusy = true
+                    continue
+                }
+                const { touch, stop } = this.#levelsOf(order)
+                const isLong = this.#side === 'long'
+                rises = isLong ? touch : stop
+                falls = isLong ? stop : touch
+            } else {
+                const { side, limit, stop } = order
+                until = Math.min(until, order.until)
+                if (stop !== undefined) {
+                    rises = side === 'buy' ? stop : undefined
+                    falls = side === 'buy' ? undefined : stop
+                } else if (limit === undefined) {
+                    this.#isBusy = true
+                } else {
+                    const touch = this.#touchOf(side, limit)
+                    rises = side === 'buy' ? undefined : touch
+                    falls = side === 'buy' ? touch : undefined
+                }
+            }
+            // A price that is no number is never met.
+            if (rises !== undefined && rises < above) {
+                above = rises
+            }
+            if (falls !== undefined && falls > below) {
+                below = falls
+            }
+        }
+        this.#above = above
+        this.#below = below
+        this.#until = until
+        this.#isKnown = true
     }
 
     /** The price is there without having been in between. */
@@ -479,44 +689,67 @@ export class Simulator implements Orders {
         this.#fillBetween(this.#price, this.#price)
     }
 
+    /** Whether no order does anything between two prices. */
+    #isQuiet(from: number, to: number): boolean {
+        if (!this.#isKnown) {
+            this.#know()
+        }
+
+        return (
+            !this.#isBusy &&
+            Math.max(from, to) < this.#above &&
+            Math.min(from, to) > this.#below
+        )
+    }
+
     #fillBetween(from: number, to: number): void {
         let at = from
         for (;;) {
-            let next: { order: Working; hit: Hit } | undefined
-            for (const order of this.#orders) {
-                const hit = this.#hitOf(order, at, to)
-                if (
-                    hit !== undefined &&
-                    (next === undefined || this.#isBefore(hit, order, next, at))
-                ) {
-                    next = { order, hit }
+            let order: Working | undefined
+            let hit: Hit | undefined
+            if (!this.#isQuiet(at, to)) {
+                for (const one of this.#orders) {
+                    const its = this.#hitOf(one, at, to)
+                    if (
+                        its !== undefined &&
+                        (order === undefined ||
+                            hit === undefined ||
+                            this.#isBefore(its, one, hit, order, at))
+                    ) {
+                        order = one
+                        hit = its
+                    }
                 }
             }
-            const broken = this.#ruleBroken(at, to)
+            const broken = this.#hasLimits
+                ? this.#ruleBroken(at, to)
+                : undefined
             if (
                 broken !== undefined &&
-                (next === undefined ||
-                    Math.abs(broken.price - at) <=
-                        Math.abs(next.hit.price - at))
+                (hit === undefined ||
+                    Math.abs(broken.price - at) <= Math.abs(hit.price - at))
             ) {
                 at = broken.price
                 this.#moveTo(at)
                 this.#stopTrading(broken.id, broken.halt)
                 continue
             }
-            if (next === undefined) {
+            if (order === undefined || hit === undefined) {
                 break
             }
-            at = next.hit.price
+            at = hit.price
             this.#moveTo(at)
-            if (next.hit.does === 'limit' && !isLeaving(next.order)) {
-                next.order.stop = undefined
+            if (hit.does === 'limit' && !isLeaving(order)) {
+                order.stop = undefined
+                this.#isKnown = false
             } else {
-                this.#fill(next.order, next.hit)
+                this.#fill(order, hit)
             }
         }
         this.#moveTo(to)
-        this.#callMargin()
+        if (this.#canMarginCall) {
+            this.#callMargin()
+        }
     }
 
     /** Whether a rule keeps the strategy from trading now. */
@@ -530,7 +763,8 @@ export class Simulator implements Orders {
     }
 
     #beginDay({ day, hour, minute }: Clock, open: number): void {
-        const { losingDays = Infinity, hours } = this.#settings.rules
+        const { losingDays = Infinity } = this.#settings.rules
+        const hours = this.#hours
         if (day !== this.#day) {
             const equity = this.#equityAt(
                 Number.isNaN(this.#price) ? open : this.#price,
@@ -542,7 +776,7 @@ export class Simulator implements Orders {
             this.#morning = equity
             this.#ordersToday = 0
             // Whoever is only there during the day has nothing overnight.
-            const isLeft = hours !== undefined && this.#day !== ''
+            const isLeft = hours !== null && this.#day !== ''
             this.#day = day
             this.#halt = this.#halt === 'today' ? 'no' : this.#halt
             this.#moveTo(open)
@@ -552,10 +786,9 @@ export class Simulator implements Orders {
                 this.#stopTrading('end of the day', this.#halt)
             }
         }
-        if (hours !== undefined) {
+        if (hours !== null) {
             const now = hour * 60 + minute
-            const isAway =
-                now < minuteOf(hours.from) || now >= minuteOf(hours.to)
+            const isAway = now < hours.from || now >= hours.to
             if (isAway && !this.#isAway) {
                 this.#moveTo(open)
                 this.#stopTrading('end of the day', this.#halt)
@@ -601,7 +834,7 @@ export class Simulator implements Orders {
         ) {
             return undefined
         }
-        const each = this.#quantityOf(this.#lots) * this.#instrument.pointValue
+        const each = this.#quantity * this.#instrument.pointValue
         const direction = this.#side === 'long' ? 1 : -1
 
         return {
@@ -633,22 +866,38 @@ export class Simulator implements Orders {
             this.#side === 'short'
                 ? invested * short * part
                 : Math.min(invested, borrowed) * margin * part
-        const quantity = this.#quantityOf(this.#lots)
         for (const lot of this.#lots) {
-            lot.fees += (cost * lot.quantity) / quantity
+            lot.fees += (cost * lot.quantity) / this.#quantity
         }
+        this.#addUp()
     }
 
-    #investedAt = (price: number): number =>
-        this.#lots.length === 0
+    #investedAt(price: number): number {
+        return this.#lots.length === 0
             ? 0
-            : this.#quantityOf(this.#lots) * price * this.#instrument.pointValue
+            : this.#quantity * price * this.#instrument.pointValue
+    }
+
+    /** The lots are others now. */
+    #addUp(): void {
+        let paid = 0
+        let fees = 0
+        for (const lot of this.#lots) {
+            paid += lot.price * lot.quantity
+            fees += lot.fees
+        }
+        this.#quantity = this.#quantityOf(this.#lots)
+        this.#paid = paid
+        this.#fees = fees
+        this.#state += 1
+        this.#isKnown = false
+    }
 
     /** Closes a part of the position when the account no longer has the margin for it: four times what is missing. */
     #callMargin(): void {
-        const { margin, shortOfMoney } = this.#settings
-        const there = this.#quantityOf(this.#lots)
-        if (shortOfMoney !== 'margin call' || margin === 0 || there === 0) {
+        const { margin } = this.#settings
+        const there = this.#quantity
+        if (there === 0) {
             return
         }
         const { pointValue, quantityStep } = this.#instrument
@@ -668,25 +917,18 @@ export class Simulator implements Orders {
     #isBefore(
         hit: Hit,
         order: Working,
-        other: { order: Working; hit: Hit },
+        otherHit: Hit,
+        other: Working,
         at: number,
     ): boolean {
-        const nearer = Math.abs(hit.price - at) - Math.abs(other.hit.price - at)
+        const nearer = Math.abs(hit.price - at) - Math.abs(otherHit.price - at)
         if (nearer !== 0) {
             return nearer < 0
         }
-        const isNow = this.#isAtMarket(order)
+        const isNow = isAtMarket(order)
 
-        return isNow === this.#isAtMarket(other.order)
-            ? order.turn < other.order.turn
-            : isNow
+        return isNow === isAtMarket(other) ? order.turn < other.turn : isNow
     }
-
-    #isAtMarket = (order: Working): boolean =>
-        isClose(order) ||
-        (!isLeaving(order) &&
-            order.limit === undefined &&
-            order.stop === undefined)
 
     #hitOf(order: Working, from: number, to: number): Hit | undefined {
         if (isLeaving(order)) {
@@ -703,25 +945,38 @@ export class Simulator implements Orders {
         if (limit === undefined) {
             return { price: from, does: 'market' }
         }
-        const price = this.#meetsLimit(side, limit, from, to)
+        const price = this.#meetsLimit(
+            side,
+            limit,
+            this.#touchOf(side, limit),
+            from,
+            to,
+        )
 
         return price === undefined ? undefined : { price, does: 'fill' }
     }
 
-    /** With `beyond` the price has to go past the limit, and it still fills at the limit. */
+    /** Where the price has to go before a limit fills. With `beyond` it has to go past it. */
+    #touchOf(side: OrderSide, limit: number): number {
+        const { beyond } = this.#settings
+
+        return this.#toTick(
+            limit +
+                (side === 'buy' ? -1 : 1) * beyond * this.#instrument.minMove,
+        )
+    }
+
+    /** Also when the price has to go past the limit, it fills at the limit. */
     #meetsLimit(
         side: OrderSide,
         limit: number,
+        touch: number,
         from: number,
         to: number,
     ): number | undefined {
-        const beyond =
-            (side === 'buy' ? -1 : 1) *
-            this.#settings.beyond *
-            this.#instrument.minMove
-        const met = meetsLimit(side, this.#toTick(limit + beyond), from, to)
+        const met = meetsLimit(side, touch, from, to)
 
-        return met === undefined || beyond === 0
+        return met === undefined || this.#settings.beyond === 0
             ? met
             : side === 'buy'
               ? Math.min(limit, Math.max(met, from))
@@ -729,15 +984,14 @@ export class Simulator implements Orders {
     }
 
     #hitOfExit(order: Leaving, from: number, to: number): Hit | undefined {
-        const lots = this.#lotsFor(order)
-        if (lots.length === 0) {
+        if (!this.#hasLotsFor(order)) {
             return undefined
         }
         if (order.kind === 'close') {
             return { price: from, does: 'market' }
         }
         const side = this.#side === 'long' ? 'sell' : 'buy'
-        const { limit, stop } = this.#levelsOf(order, lots)
+        const { limit, touch, stop } = this.#levelsOf(order)
         // When both are met at once, the loss counts.
         const lost =
             stop === undefined ? undefined : meetsStop(side, stop, from, to)
@@ -745,17 +999,30 @@ export class Simulator implements Orders {
             return { price: lost, does: 'market' }
         }
         const won =
-            limit === undefined
+            limit === undefined || touch === undefined
                 ? undefined
-                : this.#meetsLimit(side, limit, from, to)
+                : this.#meetsLimit(side, limit, touch, from, to)
 
         return won === undefined ? undefined : { price: won, does: 'fill' }
     }
 
     /** The prices of an exit, for what it gets out of. */
-    #levelsOf(order: Leaving, lots: Lot[]) {
-        const quantity = this.#quantityOf(lots)
-        const entry = sum(lots.map(lot => lot.price * lot.quantity)) / quantity
+    #levelsOf(order: Leaving): Levels {
+        const { levels: known, best } = order
+        if (
+            known !== null &&
+            known.state === this.#state &&
+            known.best === best
+        ) {
+            return known
+        }
+        const lots = this.#lotsFor(order)
+        const isAll = lots === this.#lots
+        const entry =
+            (isAll
+                ? this.#paid
+                : sum(lots.map(lot => lot.price * lot.quantity))) /
+            (isAll ? this.#quantity : this.#quantityOf(lots))
         const direction = this.#side === 'long' ? 1 : -1
         const priceOf = (level: Level, sign: number) =>
             this.#toTick(
@@ -763,37 +1030,45 @@ export class Simulator implements Orders {
                     ? level
                     : entry + sign * direction * distanceOf(level, entry),
             )
-        const stops: number[] = []
-        if (order.stopLoss !== undefined) {
-            stops.push(priceOf(order.stopLoss, -1))
-        }
-        if (order.trail !== undefined && order.best !== undefined) {
-            stops.push(
-                this.#toTick(
-                    order.best - direction * distanceOf(order.trail.by, entry),
-                ),
-            )
-        }
-
-        return {
-            limit:
-                order.takeProfit === undefined
+        const { stopLoss, takeProfit, trail } = order
+        const fixed = stopLoss === undefined ? undefined : priceOf(stopLoss, -1)
+        const following =
+            trail === undefined || best === undefined
+                ? undefined
+                : this.#toTick(best - direction * distanceOf(trail.by, entry))
+        const limit =
+            takeProfit === undefined ? undefined : priceOf(takeProfit, 1)
+        const levels: Levels = {
+            state: this.#state,
+            best,
+            limit,
+            touch:
+                limit === undefined
                     ? undefined
-                    : priceOf(order.takeProfit, 1),
+                    : this.#touchOf(
+                          this.#side === 'long' ? 'sell' : 'buy',
+                          limit,
+                      ),
             // The nearer one.
             stop:
-                stops.length === 0
-                    ? undefined
-                    : direction *
-                      Math.max(...stops.map(one => direction * one)),
+                fixed === undefined
+                    ? following
+                    : following === undefined
+                      ? fixed
+                      : direction *
+                        Math.max(direction * fixed, direction * following),
             trailAfter:
-                order.trail?.after === undefined
+                trail?.after === undefined
                     ? undefined
-                    : priceOf(order.trail.after, 1),
+                    : priceOf(trail.after, 1),
         }
+        order.levels = levels
+
+        return levels
     }
 
     #fill(order: Working, { price: met, does }: Hit): void {
+        this.#isKnown = false
         this.#orders = this.#orders.filter(one => one !== order)
         const side = isLeaving(order)
             ? this.#side === 'long'
@@ -812,7 +1087,7 @@ export class Simulator implements Orders {
                 : met
         const opposite =
             this.#lots.length > 0 && sideOf(this.#side) !== side
-                ? this.#quantityOf(this.#lots)
+                ? this.#quantity
                 : 0
         let closing: number
         let opening = 0
@@ -843,7 +1118,7 @@ export class Simulator implements Orders {
         const room = Math.max(
             0,
             (this.#settings.rules.quantity ?? Infinity) -
-                (closing > 0 ? 0 : this.#quantityOf(this.#lots)),
+                (closing > 0 ? 0 : this.#quantity),
         )
         if (room < opening) {
             this.#refuse(order.id, 'against the rules')
@@ -889,8 +1164,9 @@ export class Simulator implements Orders {
                     high: price,
                     low: price,
                 })
+                this.#addUp()
                 for (const one of this.#orders) {
-                    if (isLeaving(one) && this.#lotsFor(one).length > 0) {
+                    if (isLeaving(one) && this.#hasLotsFor(one)) {
                         one.isBound = true
                     }
                 }
@@ -981,11 +1257,10 @@ export class Simulator implements Orders {
             left = clean(left - closed)
         }
         this.#lots = this.#lots.filter(lot => lot.quantity > 0)
+        this.#addUp()
         // The prices of an exit are those of the position it was for. The next one must not get them, unless it was given for that too.
         this.#orders = this.#orders.flatMap(order =>
-            !isLeaving(order) ||
-            !order.isBound ||
-            this.#lotsFor(order).length > 0
+            !isLeaving(order) || !order.isBound || this.#hasLotsFor(order)
                 ? [order]
                 : this.#isAwaiting(order, coming)
                   ? [this.#forTheNext(order)]
@@ -994,19 +1269,26 @@ export class Simulator implements Orders {
     }
 
     /** Whether an entry that an exit was given for still waits, or comes right now. */
-    #isAwaiting = ({ awaits }: Leaving, coming?: Waiting): boolean =>
-        awaits.length > 0 &&
-        [...this.#orders, ...(coming === undefined ? [] : [coming])].some(
-            one => !isLeaving(one) && awaits.includes(one.first),
+    #isAwaiting({ awaits }: Leaving, coming?: Waiting): boolean {
+        return (
+            awaits.length > 0 &&
+            (this.#orders.some(
+                one => !isLeaving(one) && awaits.includes(one.first),
+            ) ||
+                (coming !== undefined && awaits.includes(coming.first)))
         )
+    }
 
     /** The same exit, for the entry that still waits and not for what is open. */
-    #forTheNext = (order: Leaving): Leaving => ({
-        ...order,
-        best: undefined,
-        isBound: false,
-        after: this.#opened,
-    })
+    #forTheNext(order: Leaving): Leaving {
+        return {
+            ...order,
+            best: undefined,
+            isBound: false,
+            levels: null,
+            after: this.#opened,
+        }
+    }
 
     #tradeOf(
         lot: Lot,
@@ -1044,29 +1326,37 @@ export class Simulator implements Orders {
             lot.high = Math.max(lot.high, price)
             lot.low = Math.min(lot.low, price)
         }
-        for (const order of this.#orders) {
-            if (order.kind === 'exit' && order.trail !== undefined) {
-                this.#follow(order, price)
+        if (!this.#isKnown || this.#isTrailing) {
+            for (const order of this.#orders) {
+                if (order.kind === 'exit' && order.trail !== undefined) {
+                    this.#follow(order, price)
+                }
             }
         }
-        const equity = this.#equityAt(price)
-        this.#peak = Math.max(this.#peak, equity)
-        const below = this.#peak - equity
-        this.maxDrawdown = Math.max(this.maxDrawdown, below)
-        this.maxDrawdownPercent = Math.max(
-            this.maxDrawdownPercent,
-            (100 * below) / this.#peak,
-        )
+        this.#weigh(this.#equityAt(price))
+    }
+
+    /** The account is worth this much now: how high it got, and how deep it fell. */
+    #weigh(equity: number): void {
+        if (equity >= this.#peak) {
+            this.#peak = equity
+        } else if (this.#peak - equity > this.maxDrawdown) {
+            // A fall that is not deeper in money is not deeper in percent of a higher peak either.
+            this.maxDrawdown = this.#peak - equity
+            this.maxDrawdownPercent = Math.max(
+                this.maxDrawdownPercent,
+                (100 * this.maxDrawdown) / this.#peak,
+            )
+        }
     }
 
     #follow(order: Leaving, price: number): void {
-        const lots = this.#lotsFor(order)
-        if (lots.length === 0) {
+        if (!this.#hasLotsFor(order)) {
             return
         }
         const direction = this.#side === 'long' ? 1 : -1
         if (order.best === undefined) {
-            const { trailAfter } = this.#levelsOf(order, lots)
+            const { trailAfter } = this.#levelsOf(order)
             if (
                 trailAfter === undefined ||
                 direction * price >= direction * trailAfter
@@ -1079,6 +1369,7 @@ export class Simulator implements Orders {
     }
 
     #add(order: Omit<Waiting, 'turn' | 'first'> | Omit<Leaving, 'turn'>): void {
+        this.#isKnown = false
         this.#turn += 1
         const turn = this.#turn
         const old = this.#orders.find(({ id }) => id === order.id)
@@ -1097,39 +1388,77 @@ export class Simulator implements Orders {
 
     /** An exit is of no use when what it was for is gone and will not come. */
     #dropUseless(): void {
+        this.#isKnown = false
         this.#orders = this.#orders.filter(
             order =>
                 !isLeaving(order) ||
-                this.#lotsFor(order).length > 0 ||
+                this.#hasLotsFor(order) ||
                 (order.after === 0
                     ? this.#hasSomethingFor(order.entry)
                     : this.#isAwaiting(order)),
         )
     }
 
-    #isFull = (side: Side): boolean =>
-        this.#side === side &&
-        this.#lots.length >= Math.max(1, this.#settings.entries)
-
-    #hasSomethingFor = (entry: string | undefined): boolean =>
-        this.#lotsOf(entry).length > 0 ||
-        this.#orders.some(
-            order =>
-                !isLeaving(order) &&
-                (entry === undefined || order.id === entry),
+    #isFull(side: Side): boolean {
+        return (
+            this.#side === side &&
+            this.#lots.length >= Math.max(1, this.#settings.entries)
         )
+    }
 
-    #lotsOf = (entry: string | undefined): Lot[] =>
-        entry === undefined
-            ? this.#lots
-            : this.#lots.filter(({ id }) => id === entry)
+    #hasSomethingFor(entry: string | undefined): boolean {
+        return (
+            this.#lotsOf(entry).length > 0 ||
+            this.#orders.some(
+                order =>
+                    !isLeaving(order) &&
+                    (entry === undefined || order.id === entry),
+            )
+        )
+    }
+
+    #lotsOf(entry: string | undefined): Lot[] {
+        return this.#lotsSince(entry, 0)
+    }
 
     /** What an exit gets out of now. */
-    #lotsFor = ({ entry, after }: Leaving): Lot[] =>
-        this.#lotsOf(entry).filter(({ number }) => number > after)
+    #lotsFor({ entry, after }: Leaving): Lot[] {
+        return this.#lotsSince(entry, after)
+    }
 
-    #quantityOf = (lots: Lot[]): number =>
-        clean(sum(lots.map(({ quantity }) => quantity)))
+    /** The lots themselves when it is all of them, as it mostly is. */
+    #lotsSince(entry: string | undefined, after: number): Lot[] {
+        const lots = this.#lots
+        let count = 0
+        for (const lot of lots) {
+            count += isOf(lot, entry, after) ? 1 : 0
+        }
+
+        return count === lots.length
+            ? lots
+            : count === 0
+              ? NO_LOTS
+              : lots.filter(lot => isOf(lot, entry, after))
+    }
+
+    #hasLotsFor({ entry, after }: Leaving): boolean {
+        for (const lot of this.#lots) {
+            if (isOf(lot, entry, after)) {
+                return true
+            }
+        }
+
+        return false
+    }
+
+    #quantityOf(lots: Lot[]): number {
+        let quantity = 0
+        for (const lot of lots) {
+            quantity += lot.quantity
+        }
+
+        return clean(quantity)
+    }
 
     #quantityFor(size: Size, price: number): number {
         const { pointValue, quantityStep } = this.#instrument
@@ -1151,7 +1480,7 @@ export class Simulator implements Orders {
             return opening
         }
         const { pointValue, quantityStep } = this.#instrument
-        const kept = closing > 0 ? 0 : this.#quantityOf(this.#lots)
+        const kept = closing > 0 ? 0 : this.#quantity
         const most =
             (this.#equityAt(price) / margin - this.#others().invested) /
                 (price * pointValue) -
@@ -1179,25 +1508,23 @@ export class Simulator implements Orders {
 
     #profitAt(price: number): number {
         const direction = this.#side === 'long' ? 1 : -1
+        const { pointValue } = this.#instrument
+        let profit = 0
+        for (const lot of this.#lots) {
+            profit +=
+                direction * (price - lot.price) * lot.quantity * pointValue
+        }
 
-        return sum(
-            this.#lots.map(
-                lot =>
-                    direction *
-                    (price - lot.price) *
-                    lot.quantity *
-                    this.#instrument.pointValue,
-            ),
-        )
+        return profit
     }
 
-    #equityAt = (price: number): number =>
-        this.#settings.capital + this.#others().made + this.#ownAt(price)
+    #equityAt(price: number): number {
+        return this.#settings.capital + this.#others().made + this.#ownAt(price)
+    }
 
-    #ownAt = (price: number): number =>
-        this.#made +
-        (this.#lots.length === 0 ? 0 : this.#profitAt(price)) -
-        sum(this.#lots.map(({ fees }) => fees))
+    #ownAt(price: number): number {
+        return this.#made + this.#profitAt(price) - this.#fees
+    }
 
     #pricesOf = (prices: {
         limit: number | undefined
@@ -1208,7 +1535,9 @@ export class Simulator implements Orders {
         stop: prices.stop === undefined ? undefined : this.#toTick(prices.stop),
     })
 
-    #toTick = (price: number): number => toStep(price, this.#instrument.minMove)
+    #toTick(price: number): number {
+        return toStep(price, this.#instrument.minMove)
+    }
 
     #refuse(id: string, reason: Refusal['reason']): void {
         this.refusals.push({ id, time: this.#time, reason })

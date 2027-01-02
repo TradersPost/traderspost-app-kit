@@ -1,4 +1,5 @@
 // Finds good inputs for a strategy, and whether they are good on bars they were not found with.
+import { type Curve, changed, curveOf, joinedCurves } from './curve.ts'
 import { randomFrom } from './luck.ts'
 import { type Measures, measuresOf } from './measures.ts'
 import { clean, sum } from './numbers.ts'
@@ -6,7 +7,7 @@ import { backtestInPieces, type RunOptions, Turns } from './run.ts'
 import type { Inputs, InputValue, Strategy } from './strategy.ts'
 import { valuesOf } from './strategy.ts'
 import { summaryOf } from './summary.ts'
-import type { Bar, EquityPoint, Result, Summary, Trade } from './types.ts'
+import type { Bar, Result, Summary, Trade } from './types.ts'
 
 /** The values of an input that are tried. */
 export type Values =
@@ -439,74 +440,75 @@ function joined(results: Result[]): Result {
     }
     const all = <Value>(of: (result: Result) => Value[]): Value[] =>
         results.flatMap(of)
-    const equity = all(one => one.equity)
+    const curve = joinedCurves(results.map(curveOf))
     const trades = all(one => one.trades)
     const bars = sum(results.map(one => one.bars))
     const part = (of: (result: Result) => number) =>
         bars === 0 ? 0 : sum(results.map(one => of(one) * one.bars)) / bars
 
-    return {
-        ...first,
-        to: last.to,
-        bars,
-        trades,
-        open: last.open,
-        fills: all(one => one.fills),
-        refusals: all(one => one.refusals),
-        equity,
-        plots: Object.fromEntries(
-            Object.keys(first.plots).map(name => [
-                name,
-                all(one => one.plots[name] ?? []),
-            ]),
-        ),
-        mostInvested: Math.max(...results.map(one => one.mostInvested)),
-        detail: part(one => one.detail),
-        isBroke: last.isBroke,
-        summary: joinedSummary({
-            capital: first.settings.capital,
+    return changed(
+        first,
+        {
+            to: last.to,
+            bars,
             trades,
             open: last.open,
-            equity,
-            timeInMarket: part(({ summary }) => summary.timeInMarket),
-            // Inside of a bar it can have been a little deeper, which each one knows of itself.
-            results,
-        }),
-    }
+            fills: all(one => one.fills),
+            refusals: all(one => one.refusals),
+            plots: Object.fromEntries(
+                Object.keys(first.plots).map(name => [
+                    name,
+                    all(one => one.plots[name] ?? []),
+                ]),
+            ),
+            mostInvested: Math.max(...results.map(one => one.mostInvested)),
+            detail: part(one => one.detail),
+            isBroke: last.isBroke,
+            summary: joinedSummary({
+                capital: first.settings.capital,
+                trades,
+                open: last.open,
+                curve,
+                timeInMarket: part(({ summary }) => summary.timeInMarket),
+                // Inside of a bar it can have been a little deeper, which each one knows of itself.
+                results,
+            }),
+        },
+        curve,
+    )
 }
 
 function joinedSummary({
     capital,
     trades,
     open,
-    equity,
+    curve,
     timeInMarket,
     results,
 }: {
     capital: number
     trades: Trade[]
     open: Trade[]
-    equity: EquityPoint[]
+    curve: Curve
     timeInMarket: number
     results: Result[]
 }): Summary {
     let peak = capital
     let money = 0
     let percent = 0
-    for (const point of equity) {
-        peak = Math.max(peak, point.equity)
-        money = Math.max(money, peak - point.equity)
-        percent = Math.max(percent, (100 * (peak - point.equity)) / peak)
+    for (const equity of curve.equities) {
+        peak = Math.max(peak, equity)
+        money = Math.max(money, peak - equity)
+        percent = Math.max(percent, (100 * (peak - equity)) / peak)
     }
-    const [first] = results
 
     return {
         ...summaryOf({
             capital,
             trades,
             open,
-            equity,
-            firstPrice: first?.equity[0]?.price ?? 0,
+            curve,
+            firstPrice: curve.prices[0] ?? 0,
             barsOpen: 0,
             maxDrawdown: Math.max(
                 money,

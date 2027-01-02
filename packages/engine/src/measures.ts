@@ -1,6 +1,8 @@
 // What there is to say about a result, beyond its summary. Everything is worked out from the result alone.
+import { type Curve, curveOf } from './curve.ts'
 import { clean, sum } from './numbers.ts'
-import type { EquityPoint, Result, Trade } from './types.ts'
+import { daysOf } from './summary.ts'
+import type { Result, Trade } from './types.ts'
 
 const DAY = 86_400_000
 const YEAR = 365.25 * DAY
@@ -179,14 +181,6 @@ export function tradeMeasuresOf(
 const higher = (a: number, b: number) => Math.max(a, b)
 const lower = (a: number, b: number) => Math.min(a, b)
 
-/** The last point of each day, month or year. */
-function lastOfEach(
-    equity: EquityPoint[],
-    keyOf: (time: number) => string | number,
-): Map<string | number, EquityPoint> {
-    return new Map(equity.map(point => [keyOf(point.time), point]))
-}
-
 function changesOf(values: number[], first: number): number[] {
     let before = first
 
@@ -198,58 +192,101 @@ function changesOf(values: number[], first: number): number[] {
     })
 }
 
-function fallsOf(equity: EquityPoint[], capital: number): Fall[] {
+/** What can be told from one walk over every bar. */
+function walkOver({ length, times, equities, prices }: Curve, capital: number) {
     const falls: Fall[] = []
-    let peak = { time: equity[0]?.time ?? 0, equity: capital }
+    let peakTime = times[0] ?? 0
+    let peak = capital
     let now: Fall | null = null
-    for (const point of equity) {
-        if (point.equity >= peak.equity) {
+    let deepest = 0
+    let lowest = capital
+    let mostRise = 0
+    let squares = 0
+    let peakPrice = prices[0] ?? 0
+    let deepestPrice = 0
+    for (let index = 0; index < length; index += 1) {
+        const time = times[index] ?? 0
+        const equity = equities[index] ?? 0
+        const price = prices[index] ?? 0
+        if (equity >= peak) {
             if (now !== null) {
-                now.to = point.time
-                now.days = (point.time - now.from) / DAY
+                now.to = time
+                now.days = (time - now.from) / DAY
                 now = null
             }
-            peak = point
-            continue
-        }
-        if (now === null) {
-            now = {
-                from: peak.time,
-                bottom: point.time,
-                to: null,
-                money: 0,
-                percent: 0,
-                days: 0,
+            peak = equity
+            peakTime = time
+        } else {
+            const money = peak - equity
+            if (now === null) {
+                now = {
+                    from: peakTime,
+                    bottom: time,
+                    to: null,
+                    money: 0,
+                    percent: 0,
+                    days: 0,
+                }
+                falls.push(now)
+                deepest = 0
             }
-            falls.push(now)
+            now.days = (time - now.from) / DAY
+            if (money > deepest) {
+                deepest = clean(money)
+                now.money = deepest
+                now.percent = clean((100 * money) / peak)
+                now.bottom = time
+            }
         }
-        const money = peak.equity - point.equity
-        now.days = (point.time - now.from) / DAY
-        if (money > now.money) {
-            now.money = clean(money)
-            now.percent = clean((100 * money) / peak.equity)
-            now.bottom = point.time
-        }
+        const below = (100 * (peak - equity)) / peak
+        squares += below ** 2
+        lowest = Math.min(lowest, equity)
+        mostRise = Math.max(mostRise, equity - lowest)
+        peakPrice = Math.max(peakPrice, price)
+        deepestPrice = Math.max(
+            deepestPrice,
+            (100 * (peakPrice - price)) / peakPrice,
+        )
     }
 
-    return falls.sort((a, b) => b.percent - a.percent)
+    return {
+        falls: falls.sort((a, b) => b.percent - a.percent),
+        mostRise,
+        ulcer: length === 0 ? 0 : clean(Math.sqrt(squares / length)),
+        deepestPrice,
+    }
 }
 
+/** What each month or year made, from the last bar of each day. */
 function periodsOf(
-    equity: EquityPoint[],
+    { times, equities }: Curve,
+    days: number[],
     capital: number,
     length: number,
 ): Period[] {
+    const last = new Map<string, number>()
+    let name = ''
+    let from = Number.NaN
+    let to = Number.NaN
+    for (const index of days) {
+        const time = times[index] ?? 0
+        if (!(time >= from && time < to)) {
+            // Another month or year. Writing a date takes long, so it is not done for each day.
+            const date = new Date(time)
+            const year = date.getUTCFullYear()
+            const month = length === 4 ? 0 : date.getUTCMonth()
+            name = date.toISOString().slice(0, length)
+            from = Date.UTC(year, month)
+            to = Date.UTC(year, length === 4 ? 12 : month + 1)
+        }
+        last.set(name, equities[index] ?? 0)
+    }
     let before = capital
 
-    return [
-        ...lastOfEach(equity, time =>
-            new Date(time).toISOString().slice(0, length),
-        ),
-    ].map(([name, { equity: value }]) => {
+    return [...last].map(([name, value]) => {
         const net = value - before
         const period = {
-            name: String(name),
+            name,
             net: clean(net),
             percent: before <= 0 ? 0 : clean((100 * net) / before),
         }
@@ -284,21 +321,19 @@ export function measuresOf(
         riskFree = 0,
     }: { riskFree?: number } = {},
 ): Measures {
-    const { trades, equity, settings, instrument, summary } = result
+    const { trades, settings, instrument, summary } = result
+    const curve = curveOf(result)
     const { capital } = settings
     const { pointValue } = instrument
     const measure = (some: Trade[]) => tradeMeasuresOf(some, pointValue)
-    const first = equity[0]
-    const last = equity.at(-1)
-    const span = (last?.time ?? 0) - (first?.time ?? 0) + DAY
-    const days = [
-        ...lastOfEach(equity, time => Math.floor(time / DAY)).values(),
-    ]
+    const last = curve.equities.at(-1)
+    const span = (curve.times.at(-1) ?? 0) - (curve.times[0] ?? 0) + DAY
+    const days = daysOf(curve)
     const isLong = days.length >= FEWEST_DAYS
     const aYear = (days.length * YEAR) / span
     const free = riskFree / 100 / aYear
     const changes = changesOf(
-        days.map(point => point.equity),
+        days.map(at => curve.equities[at] ?? 0),
         capital,
     )
     const extra = changes.map(change => change - free)
@@ -310,25 +345,15 @@ export function measuresOf(
     )
     const yearly =
         isLong && last !== undefined
-            ? last.equity <= 0
+            ? last <= 0
                 ? -100
-                : clean(100 * ((last.equity / capital) ** (YEAR / span) - 1))
+                : clean(100 * ((last / capital) ** (YEAR / span) - 1))
             : null
-    const falls = fallsOf(equity, capital)
-    let peak = capital
-    let lowest = capital
-    let mostRise = 0
-    const below = equity.map(point => {
-        peak = Math.max(peak, point.equity)
-        lowest = Math.min(lowest, point.equity)
-        mostRise = Math.max(mostRise, point.equity - lowest)
-
-        return (100 * (peak - point.equity)) / peak
-    })
+    const { falls, mostRise, ulcer, deepestPrice } = walkOver(curve, capital)
     // The price of a day against that of the day before.
     const prices = changesOf(
-        days.map(({ price }) => price),
-        days[0]?.price ?? 0,
+        days.map(at => curve.prices[at] ?? 0),
+        curve.prices[days[0] ?? 0] ?? 0,
     )
     const { beta, alpha } =
         isLong && spread > 0
@@ -356,15 +381,7 @@ export function measuresOf(
             isLong && down > 0 ? clean((mean / down) * Math.sqrt(aYear)) : null,
         calmar: ratio(yearly, summary.maxDrawdownPercent),
         recovery: ratio(summary.net, summary.maxDrawdown),
-        ulcer:
-            below.length === 0
-                ? 0
-                : clean(
-                      Math.sqrt(
-                          sum(below.map(percent => percent ** 2)) /
-                              below.length,
-                      ),
-                  ),
+        ulcer,
         falls,
         averageFallPercent: average(falls.map(({ percent }) => percent)),
         longestFallDays: falls.reduce(
@@ -372,7 +389,7 @@ export function measuresOf(
             0,
         ),
         mostRise: clean(mostRise),
-        held: heldOf(equity, capital),
+        held: heldOf(curve, deepestPrice, capital),
         beta,
         alpha,
         sqn:
@@ -390,20 +407,18 @@ export function measuresOf(
                       Math.max(0, all.winRate - (1 - all.winRate) / all.payoff),
                   ),
         tradesAYear: isLong ? clean((trades.length * YEAR) / span) : null,
-        months: periodsOf(equity, capital, 7),
-        years: periodsOf(equity, capital, 4),
+        months: periodsOf(curve, days, capital, 7),
+        years: periodsOf(curve, days, capital, 4),
     }
 }
 
-function heldOf(equity: EquityPoint[], capital: number): Measures['held'] {
-    const first = equity[0]?.price ?? 0
-    const last = equity.at(-1)?.price ?? 0
-    let peak = first
-    let deepest = 0
-    for (const { price } of equity) {
-        peak = Math.max(peak, price)
-        deepest = Math.max(deepest, (100 * (peak - price)) / peak)
-    }
+function heldOf(
+    { prices }: Curve,
+    deepest: number,
+    capital: number,
+): Measures['held'] {
+    const first = prices[0] ?? 0
+    const last = prices.at(-1) ?? 0
     const percent = first === 0 ? 0 : (100 * (last - first)) / first
 
     return {

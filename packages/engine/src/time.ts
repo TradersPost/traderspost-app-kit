@@ -9,10 +9,16 @@ export interface Clock {
     weekday: number
 }
 
+const MINUTE = 60_000
 const HOUR = 3_600_000
+const DAY = 86_400_000
+const WEEK = 7 * DAY
 
-/** What a clock shows in a time zone, as `America/New_York`. Make it once: finding out about a zone takes a while. */
-export function clockIn(timezone: string): (time: number) => Clock {
+/**
+ * How far the clocks of a time zone are from UTC. Asking for that is slow, so it is asked once for a week in which they did not change. No zone
+ * changes twice within one.
+ */
+function offsetsOf(timezone: string): (time: number) => number {
     const format = new Intl.DateTimeFormat('en-CA', {
         timeZone: timezone,
         hourCycle: 'h23',
@@ -22,36 +28,83 @@ export function clockIn(timezone: string): (time: number) => Clock {
         hour: '2-digit',
         minute: '2-digit',
     })
-    // The clocks change at full hours, so all minutes of one hour are this far from the same offset.
-    const offsets = new Map<number, number>()
+    const read = (time: number): number => {
+        const parts = Object.fromEntries(
+            format
+                .formatToParts(time)
+                .map(({ type, value }) => [type, Number(value)]),
+        )
+
+        return (
+            Date.UTC(
+                parts.year ?? 0,
+                (parts.month ?? 1) - 1,
+                parts.day ?? 1,
+                parts.hour ?? 0,
+                parts.minute ?? 0,
+            ) - time
+        )
+    }
+    /** At the start of each week, and at each hour of one in which the clocks changed. */
+    const known = new Map<number, number>()
+    const at = (time: number): number => {
+        let offset = known.get(time)
+        if (offset === undefined) {
+            offset = read(time)
+            known.set(time, offset)
+        }
+
+        return offset
+    }
+    // Most questions are about the same week or hour as the one before.
+    let from = Number.NaN
+    let to = Number.NaN
+    let now = 0
 
     return time => {
-        const hour = Math.floor(time / HOUR)
-        let offset = offsets.get(hour)
-        if (offset === undefined) {
-            const parts = Object.fromEntries(
-                format
-                    .formatToParts(hour * HOUR)
-                    .map(({ type, value }) => [type, Number(value)]),
-            )
-            offset =
-                Date.UTC(
-                    parts.year ?? 0,
-                    (parts.month ?? 1) - 1,
-                    parts.day ?? 1,
-                    parts.hour ?? 0,
-                    parts.minute ?? 0,
-                ) -
-                hour * HOUR
-            offsets.set(hour, offset)
+        if (!(time >= from && time < to)) {
+            const week = Math.floor(time / WEEK) * WEEK
+            const before = at(week)
+            if (before === at(week + WEEK)) {
+                from = week
+                to = week + WEEK
+                now = before
+            } else {
+                // The clocks change at full hours, so all minutes of one hour are this far from UTC.
+                from = Math.floor(time / HOUR) * HOUR
+                to = from + HOUR
+                now = at(from)
+            }
         }
-        const there = new Date(time + offset)
+
+        return now
+    }
+}
+
+/** What a clock shows in a time zone, as `America/New_York`. Make it once: finding out about a zone takes a while. */
+export function clockIn(timezone: string): (time: number) => Clock {
+    const offsetAt = offsetsOf(timezone)
+    /** The day that is shown, as how many there were since 1970, and its name. */
+    let shown = Number.NaN
+    let day = ''
+    let weekday = 0
+
+    return time => {
+        const there = time + offsetAt(time)
+        const number = Math.floor(there / DAY)
+        if (number !== shown) {
+            const date = new Date(number * DAY)
+            day = date.toISOString().slice(0, 10)
+            weekday = date.getUTCDay() || 7
+            shown = number
+        }
+        const minutes = Math.floor((there - number * DAY) / MINUTE)
 
         return {
-            day: there.toISOString().slice(0, 10),
-            hour: there.getUTCHours(),
-            minute: there.getUTCMinutes(),
-            weekday: there.getUTCDay() || 7,
+            day,
+            hour: Math.floor(minutes / 60),
+            minute: minutes % 60,
+            weekday,
         }
     }
 }

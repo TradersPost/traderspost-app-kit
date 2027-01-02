@@ -1,10 +1,18 @@
 // One account and several symbols, each with the same strategy. They share the money, so what one has open is not there for the others.
+import { CurveMaker, changed } from './curve.ts'
 import { clean, sum } from './numbers.ts'
-import { Run, type RunOptions, Turns } from './run.ts'
+import {
+    advance,
+    hasOpen,
+    Run,
+    type RunOptions,
+    readFrom,
+    Turns,
+} from './run.ts'
 import type { Others } from './simulator.ts'
 import type { Inputs, InputValue, Strategy } from './strategy.ts'
 import { summaryOf } from './summary.ts'
-import type { Bar, EquityPoint, Instrument, Result, Trade } from './types.ts'
+import type { Bar, Instrument, Result, Trade } from './types.ts'
 
 export interface Member {
     instrument: Partial<Instrument> & { symbol: string }
@@ -77,83 +85,97 @@ function* together(
         throw new Error('A portfolio needs at least one symbol.')
     }
     const runs: Run[] = []
+    // What each of them adds to the account. It only changes while that one goes on.
+    const made = new Float64Array(members.length)
+    const invested = new Float64Array(members.length)
+    /** Goes up with each change of them. */
+    let state = 0
+    const tell = (run: Run, index: number) => {
+        const { share } = run
+        made[index] = share.made
+        invested[index] = share.invested
+        state += 1
+    }
     for (const [
         index,
-        { bars: _, strategy: own, ...member },
+        { bars, strategy: own, ...member },
     ] of members.entries()) {
+        let known = -1
+        let all: Others = { made: 0, invested: 0 }
         const others = (): Others => {
-            let made = 0
-            let invested = 0
-            for (const [other, run] of runs.entries()) {
-                if (other !== index) {
-                    made += run.share.made
-                    invested += run.share.invested
+            if (known !== state) {
+                all = {
+                    made: sumWithout(made, index),
+                    invested: sumWithout(invested, index),
                 }
+                known = state
             }
 
-            return { made, invested }
+            return all
         }
-        runs.push(new Run(own ?? strategy, { ...options, ...member, others }))
+        const run = new Run(own ?? strategy, { ...options, ...member, others })
+        readFrom(run, bars)
+        runs.push(run)
     }
-    const equity: EquityPoint[] = []
+    const from = options.from ?? -Infinity
+    const curve = new CurveMaker()
     const firsts: number[] = []
     const lasts: number[] = []
-    const next = members.map(() => 0)
-    let deepest = { money: 0, percent: 0 }
+    const next = new Uint32Array(members.length)
+    const deepest = { money: 0, percent: 0 }
     let peak = runs[0]?.settings.capital ?? 0
     const capital = peak
     let barsOpen = 0
     let mostInvested = 0
     const count = sum(members.map(({ bars }) => bars.length))
+    let done = 0
     for (;;) {
-        yield sum(next) / count
-        const time = members.reduce(
-            (soonest, { bars }, index) =>
-                Math.min(soonest, bars[next[index] ?? 0]?.time ?? Infinity),
-            Infinity,
-        )
+        yield done / count
+        let time = Infinity
+        for (const [index, { bars }] of members.entries()) {
+            time = Math.min(time, bars[next[index] ?? 0]?.time ?? Infinity)
+        }
         if (time === Infinity) {
             break
         }
-        for (const [index, { bars }] of members.entries()) {
-            const bar = bars[next[index] ?? 0]
+        for (const [index, run] of runs.entries()) {
+            const at = next[index] ?? 0
+            const bar = members[index]?.bars[at]
             if (bar?.time !== time) {
                 continue
             }
-            runs[index]?.next(bar)
-            next[index] = (next[index] ?? 0) + 1
-            if (time >= (options.from ?? -Infinity)) {
+            advance(run, bar)
+            tell(run, index)
+            next[index] = at + 1
+            done += 1
+            if (time >= from) {
                 firsts[index] ??= bar.open
             }
             lasts[index] = bar.close
         }
-        if (time < (options.from ?? -Infinity)) {
+        if (time < from) {
             continue
         }
-        const worth = clean(capital + sum(runs.map(({ share }) => share.made)))
+        const worth = clean(capital + sum(made))
         peak = Math.max(peak, worth)
-        deepest = {
-            money: Math.max(deepest.money, peak - worth),
-            percent: Math.max(deepest.percent, (100 * (peak - worth)) / peak),
+        deepest.money = Math.max(deepest.money, peak - worth)
+        deepest.percent = Math.max(
+            deepest.percent,
+            (100 * (peak - worth)) / peak,
+        )
+        mostInvested = Math.max(mostInvested, sum(invested))
+        barsOpen += runs.some(hasOpen) ? 1 : 0
+        let grown = 0
+        for (let index = 0; index < runs.length; index += 1) {
+            const last = lasts[index] ?? 1
+            grown += last / (firsts[index] ?? last)
         }
-        mostInvested = Math.max(
-            mostInvested,
-            sum(runs.map(({ share }) => share.invested)),
-        )
-        barsOpen += runs.some(({ position }) => position.side !== null) ? 1 : 0
-        const grown = members.map(
-            (_, index) =>
-                (lasts[index] ?? 1) / (firsts[index] ?? lasts[index] ?? 1),
-        )
-        equity.push({
-            time,
-            equity: worth,
-            price: clean((100 * sum(grown)) / members.length),
-        })
+        curve.add(time, worth, clean((100 * grown) / members.length))
     }
     if (options.isClosedAtEnd === true) {
-        for (const run of runs) {
+        for (const [index, run] of runs.entries()) {
             run.finish()
+            tell(run, index)
         }
     }
     const results = runs.map(run => run.result())
@@ -170,45 +192,65 @@ function* together(
         (a, b) => (a.exit?.time ?? 0) - (b.exit?.time ?? 0),
     )
     const open = all(one => one.open.map(nameIn(one)))
+    const whole = curve.take()
 
     return {
         members: results,
-        result: {
-            ...first,
-            instrument: {
-                ...first.instrument,
-                symbol: results
-                    .map(({ instrument }) => instrument.symbol)
-                    .join(', '),
-            },
-            from: equity[0]?.time ?? 0,
-            to: equity.at(-1)?.time ?? 0,
-            bars: equity.length,
-            trades,
-            open,
-            fills: all(one => one.fills).sort((a, b) => a.time - b.time),
-            refusals: all(one => one.refusals).sort((a, b) => a.time - b.time),
-            equity,
-            plots: {},
-            mostInvested,
-            detail: sum(results.map(({ detail }) => detail)) / results.length,
-            isBroke: results.some(({ isBroke }) => isBroke),
-            summary: summaryOf({
-                capital,
+        result: changed(
+            first,
+            {
+                instrument: {
+                    ...first.instrument,
+                    symbol: results
+                        .map(({ instrument }) => instrument.symbol)
+                        .join(', '),
+                },
+                from: whole.times[0] ?? 0,
+                to: whole.times.at(-1) ?? 0,
+                bars: whole.length,
                 trades,
                 open,
-                equity,
-                firstPrice: 100,
-                barsOpen,
-                maxDrawdown: Math.max(
-                    deepest.money,
-                    ...results.map(({ summary }) => summary.maxDrawdown),
+                fills: all(one => one.fills).sort((a, b) => a.time - b.time),
+                refusals: all(one => one.refusals).sort(
+                    (a, b) => a.time - b.time,
                 ),
-                maxDrawdownPercent: Math.max(
-                    deepest.percent,
-                    ...results.map(({ summary }) => summary.maxDrawdownPercent),
-                ),
-            }),
-        },
+                plots: {},
+                mostInvested,
+                detail:
+                    sum(results.map(({ detail }) => detail)) / results.length,
+                isBroke: results.some(({ isBroke }) => isBroke),
+                summary: summaryOf({
+                    capital,
+                    trades,
+                    open,
+                    curve: whole,
+                    firstPrice: 100,
+                    barsOpen,
+                    maxDrawdown: Math.max(
+                        deepest.money,
+                        ...results.map(({ summary }) => summary.maxDrawdown),
+                    ),
+                    maxDrawdownPercent: Math.max(
+                        deepest.percent,
+                        ...results.map(
+                            ({ summary }) => summary.maxDrawdownPercent,
+                        ),
+                    ),
+                }),
+            },
+            whole,
+        ),
     }
+}
+
+/** The sum of all but one, in their order. */
+function sumWithout(values: Float64Array, left: number): number {
+    let total = 0
+    for (let index = 0; index < values.length; index += 1) {
+        if (index !== left) {
+            total += values[index] ?? 0
+        }
+    }
+
+    return total
 }

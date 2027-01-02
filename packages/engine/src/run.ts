@@ -1,3 +1,4 @@
+import { CurveMaker, withCurve } from './curve.ts'
 import { type Others, Simulator } from './simulator.ts'
 import {
     type Desk,
@@ -10,7 +11,6 @@ import { summaryOf } from './summary.ts'
 import { minuteOf } from './time.ts'
 import type {
     Bar,
-    EquityPoint,
     Fill,
     Instrument,
     Orders,
@@ -70,26 +70,62 @@ export interface Step {
 
 /** The orders of a strategy, which can keep them from the start. Before the first day of a run it can give some, and nobody takes them. */
 function gated(orders: Orders, isTrading: () => boolean): Orders {
-    const when =
-        <Given extends unknown[]>(send: (...given: Given) => void) =>
-        (...given: Given) => {
-            if (isTrading()) {
-                send(...given)
-            }
-        }
-
     return {
-        enter: when((side, order) => orders.enter(side, order)),
-        exit: when(order => orders.exit(order)),
-        close: when(order => orders.close(order)),
-        send: when(order => orders.send(order)),
-        cancel: when(id => orders.cancel(id)),
-        cancelAll: when(() => orders.cancelAll()),
+        enter: (side, order) => {
+            if (isTrading()) {
+                orders.enter(side, order)
+            }
+        },
+        exit: order => {
+            if (isTrading()) {
+                orders.exit(order)
+            }
+        },
+        close: order => {
+            if (isTrading()) {
+                orders.close(order)
+            }
+        },
+        send: order => {
+            if (isTrading()) {
+                orders.send(order)
+            }
+        },
+        cancel: id => {
+            if (isTrading()) {
+                orders.cancel(id)
+            }
+        },
+        cancelAll: () => {
+            if (isTrading()) {
+                orders.cancelAll()
+            }
+        },
     }
 }
 
+const NOTHING_INSIDE: readonly Bar[] = []
+
+/** Goes on with a closed bar without saying what it changed, for the many bars of the past. Only for this package. */
+export let advance: (run: Run, bar: Bar) => void
+/** Tells a run that has not begun where all of its bars will come from, so that it does not have to keep them a second time. Only for this package. */
+export let readFrom: (run: Run, bars: readonly Bar[]) => void
+/** Whether anything is open. Only for this package. */
+export let hasOpen: (run: Run) => boolean
+
 /** A strategy on its way through bars, whether they are past ones or come one by one. The same bars always give the same result. */
 export class Run {
+    static {
+        advance = (run, bar) => {
+            run.#advance(bar)
+        }
+        readFrom = (run, bars) => {
+            run.#bars = bars
+            run.#curve = new CurveMaker(bars.length)
+        }
+        hasOpen = run => run.#simulator.isOpen
+    }
+
     readonly instrument: Instrument
     readonly settings: Settings
     readonly inputs: Record<string, InputValue>
@@ -97,10 +133,15 @@ export class Run {
     #simulator: Simulator
     #onBar: (bar: Bar) => void
     #from: number
-    #bars: Bar[] = []
+    /** Those up to now, and with `readFrom` also later ones, which nobody gets to see. */
+    #bars: readonly Bar[] = []
+    /** The same, when it keeps them itself. */
+    #own: Bar[] = []
+    /** How many there were. */
+    #count = 0
     /** Where the first bar with orders is, or -1. */
     #first = -1
-    #equity: EquityPoint[] = []
+    #curve = new CurveMaker()
     #barsOpen = 0
     #plots: Result['plots'] = {}
     #isBroke = false
@@ -117,7 +158,7 @@ export class Run {
             settings,
             inputs,
             from = -Infinity,
-            inside = () => [],
+            inside = () => NOTHING_INSIDE,
             others,
         }: RunOptions,
     ) {
@@ -130,8 +171,10 @@ export class Run {
         this.#inside = inside
         const simulator = new Simulator(this.instrument, this.settings, others)
         this.#simulator = simulator
-        const bars = this.#bars
         const plots = this.#plots
+        const index = () => this.#count - 1
+        const past = (count: number) =>
+            count < 0 ? undefined : this.#bars[index() - count]
         let isStarting = true
         // What is taken out of the desk at the start would stay as it was then, without a word.
         const now = <Value>(name: string, value: Value): Value => {
@@ -157,7 +200,7 @@ export class Run {
                 return now('equity', simulator.equity)
             },
             get index() {
-                return now('index', bars.length - 1)
+                return now('index', index())
             },
             get trades() {
                 return now('trades', simulator.trades)
@@ -168,10 +211,10 @@ export class Run {
             get waiting() {
                 return now('waiting', simulator.waiting)
             },
-            past: count => bars[bars.length - 1 - count],
+            past,
             plot: (name, value) => {
                 plots[name] ??= []
-                plots[name].push({ time: bars.at(-1)?.time ?? 0, value })
+                plots[name].push({ time: past(0)?.time ?? 0, value })
             },
         }
         this.#onBar = strategy.start(desk)
@@ -220,7 +263,7 @@ export class Run {
     }
 
     #mustFollow(time: number): void {
-        const last = this.#bars.at(-1)
+        const last = this.#bars[this.#count - 1]
         if (last !== undefined && time <= last.time) {
             throw new Error(
                 'The bars have to come in the order of their time, each once.',
@@ -230,48 +273,10 @@ export class Run {
 
     /** Goes on with the next closed bar. Of the one that `move` was in, only the way to its close is left. */
     next(bar: Bar): Step {
-        this.#mustFollow(bar.time)
-        if (this.#forming !== null && this.#forming !== bar.time) {
-            throw new Error('The bar before has to be closed first.')
-        }
-        if (
-            ![bar.time, bar.open, bar.high, bar.low, bar.close].every(
-                Number.isFinite,
-            )
-        ) {
-            throw new Error('A bar needs a time and four prices.')
-        }
         const simulator = this.#simulator
         const fills = simulator.fills.length
         const trades = simulator.trades.length
-        this.#bars.push(bar)
-        if (this.#first === -1 && bar.time >= this.#from) {
-            this.#first = this.#bars.length - 1
-        }
-        if (this.#forming === null) {
-            const inside = this.#inside(bar)
-            simulator.walk(bar, inside)
-            this.#known += this.#first !== -1 && inside.length > 1 ? 1 : 0
-        } else {
-            simulator.go(bar.close)
-            this.#forming = null
-            this.#known += this.#first === -1 ? 0 : 1
-        }
-        this.#onBar(bar)
-        if (this.settings.fillAt === 'close') {
-            simulator.settle()
-        }
-        const { equity } = simulator
-        if (this.#first !== -1) {
-            this.#equity.push({ time: bar.time, equity, price: bar.close })
-            this.#barsOpen += simulator.position.quantity > 0 ? 1 : 0
-        }
-        if (equity <= 0 && !this.#isBroke) {
-            simulator.cancelAll()
-            simulator.close({ id: 'broke' })
-            simulator.settle()
-            this.#isBroke = true
-        }
+        const equity = this.#advance(bar)
 
         return {
             bar,
@@ -281,51 +286,115 @@ export class Run {
         }
     }
 
+    #keep(bar: Bar): void {
+        if (this.#count === 0) {
+            this.#own = []
+            this.#bars = this.#own
+        }
+        this.#own.push(bar)
+    }
+
+    /** Gives what the account is worth then. */
+    #advance(bar: Bar): number {
+        const { time, open, high, low, close } = bar
+        this.#mustFollow(time)
+        const forming = this.#forming
+        if (forming !== null && forming !== time) {
+            throw new Error('The bar before has to be closed first.')
+        }
+        if (
+            !(
+                Number.isFinite(time) &&
+                Number.isFinite(open) &&
+                Number.isFinite(high) &&
+                Number.isFinite(low) &&
+                Number.isFinite(close)
+            )
+        ) {
+            throw new Error('A bar needs a time and four prices.')
+        }
+        const simulator = this.#simulator
+        if (this.#bars[this.#count] !== bar) {
+            this.#keep(bar)
+        }
+        this.#count += 1
+        if (this.#first === -1 && time >= this.#from) {
+            this.#first = this.#count - 1
+        }
+        if (forming === null) {
+            const inside = this.#inside(bar)
+            simulator.walk(bar, inside)
+            this.#known += this.#first !== -1 && inside.length > 1 ? 1 : 0
+        } else {
+            simulator.go(close)
+            this.#forming = null
+            this.#known += this.#first === -1 ? 0 : 1
+        }
+        this.#onBar(bar)
+        if (this.settings.fillAt === 'close') {
+            simulator.settle()
+        }
+        const { equity } = simulator
+        if (this.#first !== -1) {
+            this.#curve.add(time, equity, close)
+            this.#barsOpen += simulator.isOpen ? 1 : 0
+        }
+        if (equity <= 0 && !this.#isBroke) {
+            simulator.cancelAll()
+            simulator.close({ id: 'broke' })
+            simulator.settle()
+            this.#isBroke = true
+        }
+
+        return equity
+    }
+
     /** Closes what is open at the last price, when nothing comes anymore. */
     finish(): void {
         const simulator = this.#simulator
         simulator.cancelAll()
         simulator.close({ id: 'end', now: true })
-        const last = this.#equity.at(-1)
-        if (last !== undefined) {
-            last.equity = simulator.equity
-        }
+        this.#curve.correct(simulator.equity)
     }
 
     /** All of it up to the last bar. */
     result(): Result {
         const simulator = this.#simulator
-        const bars = this.#first === -1 ? [] : this.#bars.slice(this.#first)
+        const isTrading = this.#first !== -1
+        const first = isTrading ? this.#bars[this.#first] : undefined
+        const bars = isTrading ? this.#count - this.#first : 0
         const open = simulator.open
-
-        return {
+        const curve = this.#curve.take()
+        const result: Result = {
             strategy: this.#name,
             instrument: this.instrument,
             settings: this.settings,
             inputs: this.inputs,
-            from: bars[0]?.time ?? 0,
-            to: bars.at(-1)?.time ?? 0,
-            bars: bars.length,
+            from: first?.time ?? 0,
+            to: isTrading ? (this.#bars[this.#count - 1]?.time ?? 0) : 0,
+            bars,
             trades: [...simulator.trades],
             open,
             fills: [...simulator.fills],
             refusals: [...simulator.refusals],
-            equity: [...this.#equity],
+            equity: [],
             plots: this.#plots,
             mostInvested: simulator.mostInvested,
-            detail: bars.length === 0 ? 0 : this.#known / bars.length,
+            detail: bars === 0 ? 0 : this.#known / bars,
             isBroke: this.#isBroke,
             summary: summaryOf({
                 capital: this.settings.capital,
                 trades: simulator.trades,
                 open,
-                equity: this.#equity,
-                firstPrice: bars[0]?.open ?? 0,
+                curve,
+                firstPrice: first?.open ?? 0,
                 barsOpen: this.#barsOpen,
                 maxDrawdown: simulator.maxDrawdown,
                 maxDrawdownPercent: simulator.maxDrawdownPercent,
             }),
         }
+
+        return withCurve(result, curve)
     }
 }
 
@@ -384,8 +453,11 @@ export function backtest(
     options: RunOptions,
 ): Result {
     const run = new Run(strategy, options)
+    if (Array.isArray(bars)) {
+        readFrom(run, bars)
+    }
     for (const bar of bars) {
-        run.next(bar)
+        advance(run, bar)
     }
     if (options.isClosedAtEnd === true) {
         run.finish()
@@ -397,19 +469,51 @@ export function backtest(
 /** How long it works before it lets the page draw. */
 const TURN_MS = 12
 
+/** Gives the page a turn. A timer would wait for four milliseconds in a browser, each time. */
+const pause = (): Promise<void> => {
+    const { scheduler } = globalThis as {
+        scheduler?: { yield?: () => Promise<void> }
+    }
+
+    return scheduler?.yield === undefined
+        ? new Promise(resolve => setTimeout(resolve, 0))
+        : scheduler.yield()
+}
+
+/** How long it works at most before it looks at the time again, and how many steps that are at most. */
+const LOOK_MS = 1
+const MOST_STEPS = 1_024
+
 /** Lets the page draw now and then. */
 export class Turns {
     #since = performance.now()
+    #looked = this.#since
+    /** Looking at the time takes as long as a step, so it is not done at each one. */
+    #every = 1
+    #steps = 0
 
-    /** Whether it worked for long enough. */
+    /** Whether it worked for long enough. Ask it after each step. */
     get isOver(): boolean {
-        return performance.now() - this.#since > TURN_MS
+        this.#steps += 1
+        if (this.#steps < this.#every) {
+            return false
+        }
+        this.#steps = 0
+        const now = performance.now()
+        this.#every =
+            now - this.#looked < LOOK_MS
+                ? Math.min(MOST_STEPS, 2 * this.#every)
+                : Math.max(1, Math.floor(this.#every / 4))
+        this.#looked = now
+
+        return now - this.#since > TURN_MS
     }
 
     async next(signal?: AbortSignal): Promise<void> {
-        await new Promise(resolve => setTimeout(resolve, 0))
+        await pause()
         signal?.throwIfAborted()
         this.#since = performance.now()
+        this.#looked = this.#since
     }
 }
 
@@ -425,11 +529,14 @@ export async function backtestInPieces(
 ): Promise<Result> {
     const { onProgress, signal, ...rest } = options
     const run = new Run(strategy, rest)
+    readFrom(run, bars)
     const turns = new Turns()
-    for (const [index, bar] of bars.entries()) {
-        run.next(bar)
+    let count = 0
+    for (const bar of bars) {
+        advance(run, bar)
+        count += 1
         if (turns.isOver) {
-            onProgress?.((index + 1) / bars.length)
+            onProgress?.(count / bars.length)
             await turns.next(signal)
         }
     }
