@@ -1,5 +1,11 @@
 # @traderspost/analytics
 
+## 0.2.3
+
+### Patch Changes
+
+- f53012f: The calendar of `Results` starts with the month before while the month of today has no trades yet
+
 ## 0.2.2
 
 ### Patch Changes

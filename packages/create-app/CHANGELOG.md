@@ -1,5 +1,11 @@
 # @traderspost/create-app
 
+## 0.3.0
+
+### Minor Changes
+
+- f25addd: A new app has cards and tabs of `@traderspost/ui`, and the guide for agents says when to take a general component, when one for trading, and how to add another component library
+
 ## 0.2.17
 
 ### Patch Changes
