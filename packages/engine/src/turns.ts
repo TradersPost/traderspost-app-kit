@@ -1,16 +1,24 @@
 /** How long it works before it lets the page draw. */
 const TURN_MS = 12
 
-/** Gives the page a turn. A timer would wait for four milliseconds in a browser, each time. */
-const pause = (): Promise<void> => {
-    const { scheduler } = globalThis as {
-        scheduler?: { yield?: () => Promise<void> }
-    }
+/**
+ * Gives the page a turn. A timer would wait for four milliseconds in a browser, each time, and `scheduler.yield` comes back before all timers and messages,
+ * which React draws with. A message waits in line with the others.
+ */
+const pause = (): Promise<void> =>
+    new Promise(resolve => {
+        if (!('document' in globalThis)) {
+            setTimeout(resolve, 0)
 
-    return scheduler?.yield === undefined
-        ? new Promise(resolve => setTimeout(resolve, 0))
-        : scheduler.yield()
-}
+            return
+        }
+        const { port1, port2 } = new MessageChannel()
+        port1.onmessage = () => {
+            port1.close()
+            resolve()
+        }
+        port2.postMessage(null)
+    })
 
 /** How long it works at most before it looks at the time again, and how many steps that are at most. */
 const LOOK_MS = 1
