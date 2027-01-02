@@ -1,5 +1,11 @@
 # @traderspost/ui
 
+## 0.1.1
+
+### Patch Changes
+
+- Dialogs, menus and what else opens do so without motion for people who asked for less of it
+
 ## 0.1.0
 
 ### Minor Changes

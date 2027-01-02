@@ -25,7 +25,7 @@
         "@traderspost/react": "https://github.com/TradersPost/traderspost-app-kit/releases/download/v0.26.1/traderspost-react-0.11.1.tgz",
         "@traderspost/sdk": "0.7.0",
         "@traderspost/sign-in": "https://github.com/TradersPost/traderspost-app-kit/releases/download/v0.26.1/traderspost-sign-in-0.5.0.tgz",
-        "@traderspost/ui": "https://github.com/TradersPost/traderspost-app-kit/releases/download/v0.26.1/traderspost-ui-0.1.0.tgz",
+        "@traderspost/ui": "https://github.com/TradersPost/traderspost-app-kit/releases/download/v0.26.1/traderspost-ui-0.1.1.tgz",
         "react": "19.3.1",
         "react-dom": "19.3.1"
     },
