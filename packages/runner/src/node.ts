@@ -1,5 +1,5 @@
 // For a program on a server.
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import * as files from 'node:fs'
 import {
     mkdir,
@@ -55,6 +55,8 @@ export class FileJournal implements Journal {
     /** The write that did not begin yet and takes all lines there are by then. */
     #next: Promise<void> | null = null
     #timer: ReturnType<typeof setTimeout> | undefined
+    /** For those who added something for later. */
+    #soon: PromiseWithResolvers<void> | null = null
 
     constructor(path: string) {
         this.#path = path
@@ -92,12 +94,16 @@ export class FileJournal implements Journal {
         return this.#write()
     }
 
-    addSoon(entry: Entry): void {
+    addSoon(entry: Entry): Promise<void> {
         this.#lines.push(`${JSON.stringify(entry)}\n`)
-        // A failure shows at the next one that is waited for.
-        this.#timer ??= setTimeout(() => {
-            this.#write().catch(() => {})
-        }, SOON)
+        if (this.#soon === null) {
+            this.#soon = Promise.withResolvers()
+            // Whoever waits for it is told.
+            this.#soon.promise.catch(() => {})
+            this.#timer = setTimeout(() => this.#write(), SOON)
+        }
+
+        return this.#soon.promise
     }
 
     async close(): Promise<void> {
@@ -115,11 +121,15 @@ export class FileJournal implements Journal {
 
     /** One write after the other. Those that come while one is on its way go together in the next. */
     #write(): Promise<void> {
+        const next = this.#next ?? this.#begin()
         clearTimeout(this.#timer)
-        this.#timer = undefined
-        if (this.#next !== null) {
-            return this.#next
-        }
+        this.#soon?.resolve(next)
+        this.#soon = null
+
+        return next
+    }
+
+    #begin(): Promise<void> {
         const next = this.#written.then(async () => {
             this.#next = null
             const text = this.#lines.splice(0).join('')
@@ -182,11 +192,17 @@ export class FileBars implements BarStore {
 
     async write(key: string, kept: KeptBars): Promise<void> {
         const path = this.#pathOf(key)
-        const draft = `${path}.${process.pid}`
+        // Another one can write the same bars right now.
+        const draft = `${path}.${randomUUID()}`
         await mkdir(this.#folder, { recursive: true, mode: 0o700 })
-        await writeFile(draft, serialize(kept), { mode: 0o600 })
-        // At once, so that nobody reads half of it.
-        await rename(draft, path)
+        try {
+            await writeFile(draft, serialize(kept), { mode: 0o600 })
+            // At once, so that nobody reads half of it.
+            await rename(draft, path)
+        } catch (error) {
+            await rm(draft, { force: true })
+            throw error
+        }
     }
 
     async remove(key: string): Promise<void> {

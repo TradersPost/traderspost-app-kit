@@ -160,7 +160,7 @@ async function measure(
             }
         },
         ...(journal.addSoon && {
-            addSoon: entry => journal.addSoon?.(entry),
+            addSoon: journal.addSoon.bind(journal),
         }),
         close: async () => journal.close?.(),
     }

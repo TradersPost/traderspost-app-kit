@@ -49,8 +49,8 @@ const store = new PageBars(userId)
 const test = new Backtest(client, plan, { store })
 ```
 
-- **They are for that person only.** In a browser, those of one person are deleted when another one comes. Call `store.clear()` when somebody signs out. Do
-  not put them on a server for everybody.
+- **They are for that person only.** In a browser, those of one person are deleted when another one comes. Call `store.clear()` when somebody signs out. After
+  that a `PageBars` keeps nothing anymore: make a new one for the next sign-in. Do not put them on a server for everybody.
 - In Node it is `new FileBars(folder)` of `@traderspost/runner/node`, with a folder for each person.
 - Each time, some of them are compared with those of TradersPost first. After a split all are others, and everything is read again. So is everything after
   30 days, as one bar of long ago that was corrected can be missed until then. Bars of the last three days are never kept.
@@ -106,7 +106,7 @@ run.onChange(() => console.log(run.state, run.position, run.signals))
   for when the power goes. That is less than a millisecond to some on a server, and about five on a Mac. `npm run bench:live` measures it. How long the way
   to TradersPost takes, and its broker, comes on top and is much more.
 - Before a bar ends, and every three seconds while there is a position, it asks TradersPost for the market clock. So the connection is open when a signal
-  has to leave. That is up to 20 of the 300 questions a minute, for all runs of a program together.
+  has to leave. That is at most 24 of the 300 questions a minute, for all runs of a program together.
 - A bar is closed when the stream says so, or when the next one begins. No clock closes it before, as its last price can still be on the way.
 - A run starts without a position, and its first order can come when the bar that is forming closes.
 - A part of a position is closed as a percentage, so the account may trade another size. Futures are closed by their number of contracts.

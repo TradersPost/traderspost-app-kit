@@ -88,6 +88,8 @@ export class Forward extends Store {
     #size = 0
     /** The side TradersPost was told of. */
     #told: Side | null = null
+    /** The number of the last signal, also when it is not in `signals` yet. */
+    #number = 0
     #lastClosed = 0
     #forming: Bar | null = null
     /** The way of the price that is not in the journal yet. */
@@ -365,6 +367,7 @@ export class Forward extends Store {
             }
             for (const signal of entry.signals) {
                 this.signals.push({ ...signal })
+                this.#number = signal.number
                 this.#told =
                     signal.payload === null
                         ? this.#told
@@ -558,12 +561,13 @@ export class Forward extends Store {
         { id, price }: Pick<Fill, 'id' | 'price'>,
     ): SentSignal {
         const at = Date.now()
+        this.#number += 1
         if (asked !== null) {
             this.#told = toldBy(asked, this.#told)
         }
 
         return {
-            number: (this.signals.at(-1)?.number ?? 0) + 1,
+            number: this.#number,
             at,
             order: id,
             price,
@@ -590,7 +594,7 @@ export class Forward extends Store {
     async #keep(entry: Entry & { type: 'step' }): Promise<void> {
         if (entry.signals.length === 0 && this.#journal.addSoon) {
             // A price that comes right after it can have a signal, which must not wait for this.
-            this.#journal.addSoon(entry)
+            this.#journal.addSoon(entry).catch(error => this.#fail(error))
         } else {
             await this.#journal.add(entry)
         }
@@ -684,7 +688,7 @@ export class Forward extends Store {
         }
         Object.assign(signal, { state, signalId, problem })
         // What was refused did not happen, unless something else was asked for since.
-        if (state === 'refused' && signal === this.signals.at(-1)) {
+        if (state === 'refused' && number === this.#number) {
             this.#told = this.signals.reduce<Side | null>(
                 (told, one) =>
                     one.payload === null || one.state === 'refused'

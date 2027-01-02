@@ -314,7 +314,9 @@ describe('how fast a signal leaves', () => {
                     await promise
                 }
             },
-            addSoon: entry => soon.push(entry.type),
+            addSoon: async entry => {
+                soon.push(entry.type)
+            },
         }
         const forward = await started({}, slow)
         await enter()
@@ -326,6 +328,118 @@ describe('how fast a signal leaves', () => {
         resolve()
         await settle()
         expect(desk.sent).toHaveLength(1)
+    })
+
+    test('two that fill at the same price are two signals', async () => {
+        const twice = defineStrategy({
+            name: 'Twice',
+            settings: { entries: 2 },
+            start({ orders }) {
+                return ({ close }) => {
+                    if (close > 100) {
+                        for (const id of ['one', 'two']) {
+                            orders.enter('long', { id, size: { quantity: 1 } })
+                        }
+                    }
+                }
+            },
+        })
+        const forward = await started({ strategy: twice })
+        await enter()
+        await settle()
+        expect(desk.asked().map(([action]) => action)).toEqual(['buy', 'add'])
+        expect(new Set(desk.sent.map(({ key }) => key)).size).toBe(2)
+        expect(
+            forward.signals.map(({ number, state }) => [number, state]),
+        ).toEqual([
+            [1, 'sent'],
+            [2, 'sent'],
+        ])
+    })
+
+    test('it says at once when a bar could not be written down', async () => {
+        const full: Journal = {
+            read: async () => [],
+            add: async () => {},
+            addSoon: async () => {
+                throw new Error('No room.')
+            },
+        }
+        const forward = await started({}, full)
+        desk.close(flat(0))
+        await settle()
+        expect(forward.state).toBe('failed')
+        expect(forward.error).toEqual(new Error('No room.'))
+    })
+
+    test('a signal that leaves while it stops does not keep the way open', async () => {
+        const clock = vi
+            .spyOn(desk.client.market, 'getClock')
+            .mockResolvedValue({} as never)
+        const { promise, resolve } = Promise.withResolvers<void>()
+        const slow: Journal = {
+            read: async () => [],
+            add: entry => (entry.type === 'step' ? promise : Promise.resolve()),
+            addSoon: async () => {},
+        }
+        const forward = await started({}, slow)
+        await enter()
+        await settle()
+        const stopped = forward.stop()
+        resolve()
+        await stopped
+        expect(desk.sent).toHaveLength(1)
+        await vi.advanceTimersByTimeAsync(60_000)
+        expect(clock).not.toHaveBeenCalled()
+    })
+
+    test('a refusal that comes while the next one is written down does not take that back', async () => {
+        const turning = defineStrategy({
+            name: 'Turning',
+            start({ orders }) {
+                return ({ close }) => {
+                    if (close > 100) {
+                        orders.enter('long', { size: { quantity: 1 } })
+                        orders.enter('short', {
+                            size: { quantity: 1 },
+                            stop: 99,
+                            stopLoss: { points: 3 },
+                        })
+                    }
+                }
+            },
+        })
+        const { promise, resolve } = Promise.withResolvers<void>()
+        const refused = Promise.withResolvers<{ signalId: string }>()
+        let steps = 0
+        const slow: Journal = {
+            read: async () => [],
+            add: async entry => {
+                steps += entry.type === 'step' ? 1 : 0
+                if (entry.type === 'step' && steps === 2) {
+                    await promise
+                }
+            },
+            addSoon: async () => {},
+        }
+        desk.answer = () => refused.promise
+        await started({ strategy: turning }, slow)
+        await enter()
+        await settle()
+        desk.say(candle(1, [101, 101, 99, 99]))
+        await settle()
+        desk.answer = async () => ({ signalId: 'next' })
+        refused.reject(new ValidationError('No.', { status: 422 } as never))
+        await settle()
+        resolve()
+        await settle()
+        desk.say(candle(1, [101, 103, 99, 103]))
+        await settle()
+        expect(desk.asked().map(([action]) => action)).toEqual([
+            'buy',
+            'sell',
+            'exit',
+        ])
     })
 
     test('who listens is told after it left', async () => {
@@ -612,10 +726,13 @@ describe('a journal in a file', () => {
         one.addSoon(answer(1))
         one.addSoon(answer(2))
         const added = one.add(answer(3))
-        one.addSoon(answer(4))
+        const last = one.addSoon(answer(4))
         await added
         const lines = () => readFileSync(path, 'utf8').split('\n').length - 1
         expect(lines()).toBeGreaterThanOrEqual(3)
+        await vi.advanceTimersByTimeAsync(20)
+        await last
+        expect(lines()).toBe(4)
         await one.close()
         const two = new FileJournal(path)
         expect(await two.read()).toEqual([1, 2, 3, 4].map(answer))
@@ -625,8 +742,9 @@ describe('a journal in a file', () => {
     test('after something could not be written, nothing is', async () => {
         const path = join(folder, 'none', 'run.jsonl')
         const one = new FileJournal(path)
-        one.addSoon(answer(1))
+        const soon = one.addSoon(answer(1))
         await expect(one.add(answer(2))).rejects.toThrow()
+        await expect(soon).rejects.toThrow()
         mkdirSync(join(folder, 'none'))
         await expect(one.add(answer(3))).rejects.toThrow()
         await expect(one.close()).rejects.toThrow()

@@ -24,6 +24,7 @@ export class Ready {
     #heardAt = 0
     #atEnd: ReturnType<typeof setTimeout> | undefined
     #often: ReturnType<typeof setTimeout> | undefined
+    #isStopped = false
 
     constructor(
         client: TradersPostClient,
@@ -64,7 +65,9 @@ export class Ready {
         this.#watch()
     }
 
+    /** For good. A signal that was being written down can still leave after it. */
     stop(): void {
+        this.#isStopped = true
         clearTimeout(this.#atEnd)
         clearTimeout(this.#often)
     }
@@ -72,6 +75,7 @@ export class Ready {
     #watch(): void {
         if (
             isNode &&
+            !this.#isStopped &&
             this.#often === undefined &&
             this.#isIn() &&
             Date.now() < this.#heardAt + QUIET
