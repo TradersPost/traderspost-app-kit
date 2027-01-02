@@ -1,5 +1,18 @@
 # @traderspost/react-native
 
+## 0.2.6
+
+### Patch Changes
+
+- ae5e386: The chart needs `@traderspost/ui` too, and takes its theme from there. Add it to your app when you use `/chart`
+- Updated dependencies [42787fb]
+- Updated dependencies [f53012f]
+- Updated dependencies [ae5e386]
+- Updated dependencies [2bd470e]
+- Updated dependencies [72cc705]
+    - @traderspost/ui@0.1.0
+    - @traderspost/react@0.11.0
+
 ## 0.2.5
 
 ### Patch Changes
