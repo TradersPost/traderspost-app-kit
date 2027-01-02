@@ -11,27 +11,27 @@ It is not on npm yet. Until then take the file of each `@traderspost` package fr
 [newest release](https://github.com/TradersPost/traderspost-app-kit/releases/latest), whose text has the whole command. The SDK is on npm.
 
 ```ts
-import { Backtest } from '@traderspost/runner'
-import averages from './strategies/averages.ts'
+import { Backtest } from "@traderspost/runner";
+import averages from "./strategies/averages.ts";
 
 const test = new Backtest(client, {
-    strategy: averages,
-    ticker: { symbol: 'AAPL', assetClass: 'us_equity', about: 'Apple Inc.' },
-    account: null,
-    timeframe: '1h',
-    session: 'regular',
-    from: '2026-01-02',
-    to: '2026-06-30',
-    inputs: {},
-    settings: { commission: { perOrder: 1 }, slippage: 1 },
-})
+  strategy: averages,
+  ticker: { symbol: "AAPL", assetClass: "us_equity", about: "Apple Inc." },
+  account: null,
+  timeframe: "1h",
+  session: "regular",
+  from: "2026-01-02",
+  to: "2026-06-30",
+  inputs: {},
+  settings: { commission: { perOrder: 1 }, slippage: 1 },
+});
 test.onChange(() => {
-    if (test.state === 'ready') {
-        console.log(test.result.summary)
-    }
-})
+  if (test.state === "ready") {
+    console.log(test.result.summary);
+  }
+});
 // The bars are there already, so this takes a moment.
-test.setInput('fast', 12)
+test.setInput("fast", 12);
 ```
 
 For React, `StrategyFields`, `TestFields` and `TestNotes` are in [`@traderspost/react/backtest`](../react), and the components for results take
@@ -42,11 +42,11 @@ For React, `StrategyFields`, `TestFields` and `TestNotes` are in [`@traderspost/
 A test keeps its bars while the page is open. With a store they are there the next time too, and only the newest ones are read:
 
 ```ts
-import { Backtest, PageBars } from '@traderspost/runner'
+import { Backtest, PageBars } from "@traderspost/runner";
 
 // An id of the person who is signed in.
-const store = new PageBars(userId)
-const test = new Backtest(client, plan, { store })
+const store = new PageBars(userId);
+const test = new Backtest(client, plan, { store });
 ```
 
 - **They are for that person only.** In a browser, those of one person are deleted when another one comes. Call `store.clear()` when somebody signs out. After
@@ -70,29 +70,29 @@ npx traderspost-run averages.ts --symbol AAPL --timeframe 5m --send-to <strategy
 ```
 
 ```ts
-import { LiveStream } from '@traderspost/accounts'
-import { Forward } from '@traderspost/runner'
-import { FileJournal } from '@traderspost/runner/node'
+import { LiveStream } from "@traderspost/accounts";
+import { Forward } from "@traderspost/runner";
+import { FileJournal } from "@traderspost/runner/node";
 
-const live = new LiveStream(client)
-await live.open()
+const live = new LiveStream(client);
+await live.open();
 const run = new Forward(
-    client,
-    live,
-    {
-        strategy: averages,
-        ticker: { symbol: 'AAPL', assetClass: 'us_equity', about: '' },
-        account: null,
-        timeframe: '5m',
-        session: 'regular',
-        inputs: {},
-        settings: {},
-        // The id of a strategy at TradersPost, or null to only simulate.
-        sendTo: strategyId,
-    },
-    { journal: new FileJournal('averages.jsonl') },
-)
-run.onChange(() => console.log(run.state, run.position, run.signals))
+  client,
+  live,
+  {
+    strategy: averages,
+    ticker: { symbol: "AAPL", assetClass: "us_equity", about: "" },
+    account: null,
+    timeframe: "5m",
+    session: "regular",
+    inputs: {},
+    settings: {},
+    // The id of a strategy at TradersPost, or null to only simulate.
+    sendTo: strategyId,
+  },
+  { journal: new FileJournal("averages.jsonl") },
+);
+run.onChange(() => console.log(run.state, run.position, run.signals));
 ```
 
 - **A stop is only watched while the program runs.** It is not at the broker. Give the strategy at TradersPost a stop loss of its own to be safe.
