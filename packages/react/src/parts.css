@@ -1230,6 +1230,7 @@ button.tp-month-day:is(:hover, [aria-pressed="true"]) {
 }
 
 .tp-hours {
+    container-type: inline-size;
     display: flex;
     gap: 2px;
     height: 200px;
@@ -1282,8 +1283,13 @@ button.tp-month-day:is(:hover, [aria-pressed="true"]) {
     color: var(--muted-foreground);
     white-space: nowrap;
 }
-/* Every third is enough where the names would touch. */
-@media (max-width: 640px) {
+/* Every third is enough where the names would touch. The part can be narrow in a wide window. */
+@container (max-width: 820px) {
+    .tp-hours:has(li:nth-child(12)) li:not(:nth-child(3n + 1)) small {
+        visibility: hidden;
+    }
+}
+@container (max-width: 400px) {
     .tp-hours li:not(:nth-child(3n + 1)) small {
         visibility: hidden;
     }

@@ -158,3 +158,50 @@ test('a voice is heard when it is chosen, and stays', async ({ page }) => {
     await page.reload()
     await expect(voice).toHaveValue('emma')
 })
+
+test('the names of the hours do not touch, however narrow their part is', async ({
+    page,
+}) => {
+    await page.goto(PAGE)
+    const hours = page.getByRole('region', { name: 'By hour' }).locator('ul')
+    await expect(hours.locator('li').first()).toBeVisible()
+    for (const count of [7, 11, 24]) {
+        for (const width of [300, 380, 420, 600, 800, 900]) {
+            const names = await hours.evaluate(
+                (list, [count, width]) => {
+                    list.style.width = `${width}px`
+                    const [first] = list.children
+                    while (first && list.children.length < count) {
+                        list.append(first.cloneNode(true))
+                    }
+                    while (list.children.length > count) {
+                        list.lastElementChild?.remove()
+                    }
+
+                    return [...list.querySelectorAll('small')]
+                        .filter(
+                            name =>
+                                getComputedStyle(name).visibility === 'visible',
+                        )
+                        .map(name => {
+                            // The widest name there is.
+                            name.textContent = '10 AM'
+                            const text = document.createRange()
+                            text.selectNodeContents(name)
+                            const { left, right } = text.getBoundingClientRect()
+
+                            return { left, right }
+                        })
+                },
+                [count, width] as const,
+            )
+            expect(names.length).toBeGreaterThan(2)
+            for (const [index, { left }] of names.entries()) {
+                expect(
+                    left,
+                    `${count} hours in ${width} pixels`,
+                ).toBeGreaterThan(names[index - 1]?.right ?? -Infinity)
+            }
+        }
+    }
+})
