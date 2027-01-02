@@ -1,6 +1,7 @@
-// Runs the page and the mock it calls: `npm run example:components`.
+// Runs the page and the mock it calls: `npm run example:components`. With `--built` it is the page as an app ships it, for the browser tests:
+// it loads much faster than one that Vite makes file by file.
 import { startMock } from '@traderspost/mock'
-import { createServer } from 'vite'
+import { build, createServer, preview } from 'vite'
 
 const mock = await startMock({
     port: 8892,
@@ -52,9 +53,13 @@ broker.cancel(
         limit_price: '100',
     }),
 )
-const page = await createServer({
-    root: import.meta.dirname,
-    server: { host: '127.0.0.1', port: 8893 },
-})
-await page.listen()
-page.printUrls()
+const root = import.meta.dirname
+const at = { host: '127.0.0.1', port: 8893 }
+if (process.argv.includes('--built')) {
+    await build({ root, logLevel: 'error' })
+    await preview({ root, preview: { ...at, strictPort: true } })
+} else {
+    const page = await createServer({ root, server: at })
+    await page.listen()
+    page.printUrls()
+}
