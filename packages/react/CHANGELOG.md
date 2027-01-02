@@ -1,5 +1,11 @@
 # @traderspost/react
 
+## 0.11.1
+
+### Patch Changes
+
+- 24a8ae3: The button to sign in is as large on a phone as it was, and a box that is not ticked can be seen
+
 ## 0.11.0
 
 ### Minor Changes

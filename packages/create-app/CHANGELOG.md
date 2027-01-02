@@ -1,5 +1,12 @@
 # @traderspost/create-app
 
+## 0.3.1
+
+### Patch Changes
+
+- 5cc779b: A new app has an icon in the tab of the browser, to change for your own
+- 24a8ae3: The `NOTICE` of a new app has the licenses of shadcn/ui and what comes with it
+
 ## 0.3.0
 
 ### Minor Changes
