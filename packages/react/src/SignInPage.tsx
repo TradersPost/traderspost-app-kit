@@ -55,7 +55,7 @@ export function SignInPage({
                 )}
                 <Button
                     look="main"
-                    className="tp:h-13 tp:px-7 tp:text-[16px] tp:font-bold"
+                    className="tp:h-13 tp:max-phone:h-13 tp:px-7 tp:text-[16px] tp:font-bold"
                     disabled={isLeaving}
                     onClick={go}
                 >

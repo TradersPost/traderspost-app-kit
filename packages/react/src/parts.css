@@ -812,7 +812,8 @@
 .tp-signals {
     position: fixed;
     inset: auto 16px 16px auto;
-    z-index: 2000;
+    /* Right below a dialog and a menu. A new one is in the top layer first. */
+    z-index: 49;
     display: grid;
     gap: 8px;
     width: min(340px, calc(100vw - 32px));
@@ -845,7 +846,13 @@
     color: var(--muted-foreground);
 }
 .tp-signal > button:last-child {
-    grid-area: 1 / 2;
+    grid-area: 1 / 2 / span 2;
+}
+/* On a phone a dialog is at the bottom, and its buttons must never be covered. */
+@media (max-width: 640px) {
+    .tp-signals {
+        inset: max(16px, env(safe-area-inset-top)) 16px auto auto;
+    }
 }
 @media (prefers-reduced-motion: no-preference) {
     .tp-signal {

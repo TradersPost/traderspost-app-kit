@@ -1,6 +1,6 @@
 {
     "name": "@traderspost/ui",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "description": "The general components of an app: shadcn/ui, ready to use, in the colors of TradersPost",
     "keywords": [
         "traderspost",

@@ -66,6 +66,12 @@ test('an order that fills and a price that is reached are told', async ({
 
     await page.getByRole('button', { name: 'Set an alert' }).click()
     const dialog = page.getByRole('dialog', { name: 'Price alert: AAPL' })
+    // What is opened after it is over the news.
+    expect(
+        await page
+            .getByLabel('News of your orders and alerts')
+            .evaluate(node => node.matches(':popover-open')),
+    ).toBe(false)
     await dialog.getByRole('textbox').fill('400')
     await dialog.getByRole('button', { name: 'Set alert' }).click()
     await expect(dialog).toContainText('AAPL rises to 400.00')
@@ -80,6 +86,27 @@ test('an order that fills and a price that is reached are told', async ({
     await expect(news).toContainText('AAPL rose to 1.00')
     await page.getByRole('button', { name: /^Dismiss/ }).click()
     await expect(news).toHaveCount(0)
+})
+
+test('news on a phone is not over the buttons of a dialog', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(PAGE)
+    await page
+        .getByRole('form', { name: 'Order form' })
+        .getByRole('button', { name: /^Review/ })
+        .click()
+    const send = page
+        .getByRole('dialog')
+        .getByRole('button', { name: /^(Buy|Send)/ })
+    const buttons = await send.boundingBox()
+    await send.click()
+    const news = page.locator('.tp-signal')
+    await expect(news).toContainText('Bought 10 AAPL')
+    const box = await news.boundingBox()
+
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThan(buttons?.y ?? 0)
 })
 
 test('both switches of the theme on a page show what is chosen', async ({

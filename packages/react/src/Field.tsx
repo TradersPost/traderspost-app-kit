@@ -118,7 +118,9 @@ export const Check = ({ label, className, onChange, ...box }: CheckProps) => (
             className,
         )}
     >
+        {/* The line around a field is too faint for a box that is empty. */}
         <Checkbox
+            className="tp:border-muted-foreground"
             {...box}
             onCheckedChange={checked => onChange?.({ target: { checked } })}
         />

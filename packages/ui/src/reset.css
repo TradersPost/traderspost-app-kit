@@ -45,3 +45,11 @@
 :where([data-slot="sidebar-inner"]) {
     --surface: var(--sidebar);
 }
+
+/* For people who asked their device for less motion, what opens is there at once. */
+@media (prefers-reduced-motion: reduce) {
+    [data-slot]:is([data-open], [data-closed]) {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}
