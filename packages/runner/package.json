@@ -1,6 +1,6 @@
 {
     "name": "@traderspost/runner",
-    "version": "0.3.3",
+    "version": "0.4.0",
     "description": "Tries a trading strategy on past bars of TradersPost and its brokers, and runs it on live ones",
     "keywords": [
         "traderspost",
@@ -49,15 +49,15 @@
         "access": "public"
     },
     "peerDependencies": {
-        "@traderspost/accounts": "^0.12.0",
-        "@traderspost/analytics": "^0.2.2",
-        "@traderspost/engine": "^0.5.0",
+        "@traderspost/accounts": "^0.13.0",
+        "@traderspost/analytics": "^0.2.4",
+        "@traderspost/engine": "^0.6.0",
         "@traderspost/sdk": "^0.7.0"
     },
     "devDependencies": {
-        "@traderspost/accounts": "^0.12.0",
-        "@traderspost/analytics": "^0.2.2",
-        "@traderspost/engine": "^0.5.0",
+        "@traderspost/accounts": "^0.13.0",
+        "@traderspost/analytics": "^0.2.4",
+        "@traderspost/engine": "^0.6.0",
         "@traderspost/sdk": "0.7.0",
         "@traderspost/mock": "0.9.0"
     }

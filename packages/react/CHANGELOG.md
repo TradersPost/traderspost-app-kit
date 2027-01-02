@@ -1,5 +1,23 @@
 # @traderspost/react
 
+## 0.11.2
+
+### Patch Changes
+
+- 90a6029: A test can have 20 years of one-minute bars. Pages of bars are read side by side, and `PageBars` or `FileBars` keeps them for the next time. While an input is changed, each result shows before the next one runs
+- In `HourBars` the names of the hours no longer overlap when the part is narrow in a wide window
+- Updated dependencies [90a6029]
+- Updated dependencies [90a6029]
+- Updated dependencies [90a6029]
+- Updated dependencies [90a6029]
+- Updated dependencies [90a6029]
+    - @traderspost/engine@0.6.0
+    - @traderspost/runner@0.4.0
+    - @traderspost/accounts@0.13.0
+    - @traderspost/chart@0.11.2
+    - @traderspost/analytics@0.2.4
+    - @traderspost/orders@0.7.2
+
 ## 0.11.1
 
 ### Patch Changes

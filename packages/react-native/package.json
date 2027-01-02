@@ -1,6 +1,6 @@
 {
     "name": "@traderspost/react-native",
-    "version": "0.2.6",
+    "version": "0.2.7",
     "description": "React Native parts for trading apps on TradersPost: order form, option chain, live chart, watchlist, sheets, menu and sign-in for iPhone, Android and Mac",
     "keywords": [
         "traderspost",
@@ -65,10 +65,10 @@
         "access": "public"
     },
     "peerDependencies": {
-        "@traderspost/accounts": "^0.12.0",
-        "@traderspost/chart": "^0.11.1",
-        "@traderspost/orders": "^0.7.1",
-        "@traderspost/react": "^0.11.0",
+        "@traderspost/accounts": "^0.13.0",
+        "@traderspost/chart": "^0.11.2",
+        "@traderspost/orders": "^0.7.2",
+        "@traderspost/react": "^0.11.2",
         "@traderspost/sdk": "^0.7.0",
         "@traderspost/sign-in": "^0.5.0",
         "@traderspost/ui": "^0.1.0",
@@ -130,10 +130,10 @@
         }
     },
     "devDependencies": {
-        "@traderspost/accounts": "^0.12.0",
-        "@traderspost/chart": "^0.11.1",
-        "@traderspost/orders": "^0.7.1",
-        "@traderspost/react": "^0.11.0",
+        "@traderspost/accounts": "^0.13.0",
+        "@traderspost/chart": "^0.11.2",
+        "@traderspost/orders": "^0.7.2",
+        "@traderspost/react": "^0.11.2",
         "@traderspost/sdk": "0.7.0",
         "@traderspost/sign-in": "^0.5.0",
         "@traderspost/ui": "^0.1.0",

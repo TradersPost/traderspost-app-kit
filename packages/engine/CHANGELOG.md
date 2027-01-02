@@ -1,5 +1,13 @@
 # @traderspost/engine
 
+## 0.6.0
+
+### Minor Changes
+
+- 90a6029: Tests run about ten times as fast, with the same results to the last digit. `curveOf(result)` has the worth of the account as columns of numbers, without an object for each bar
+- 90a6029: A search and a walk forward can run on several cores: give `workers` to `search`, `walkForward` or `Backtest`. What they find is the same
+- 90a6029: A test can have 20 years of one-minute bars. Pages of bars are read side by side, and `PageBars` or `FileBars` keeps them for the next time. While an input is changed, each result shows before the next one runs
+
 ## 0.5.0
 
 ### Minor Changes

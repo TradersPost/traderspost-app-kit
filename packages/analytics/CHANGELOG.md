@@ -1,5 +1,12 @@
 # @traderspost/analytics
 
+## 0.2.4
+
+### Patch Changes
+
+- Updated dependencies [90a6029]
+    - @traderspost/accounts@0.13.0
+
 ## 0.2.3
 
 ### Patch Changes
