@@ -1,7 +1,8 @@
 import type { AccountBook } from '@traderspost/accounts'
 import { BALANCE_NAMES, balanceFacts, wayOf } from '@traderspost/accounts/text'
+import { cn } from 'cn'
 import { Button } from './Button.tsx'
-import { cx, WAY } from './looks.ts'
+import { WAY } from './looks.ts'
 import { Pending } from './Pending.tsx'
 import { useStore } from './use-store.ts'
 
@@ -27,7 +28,7 @@ export function BalanceStrip({
 
     return (
         <div
-            className={cx(
+            className={cn(
                 'tp:box-border tp:flex tp:min-h-12.5 tp:items-center tp:gap-3 tp:overflow-x-auto tp:px-3 tp:py-1.5 tp:[scrollbar-width:none]',
                 className,
             )}
@@ -49,7 +50,7 @@ export function BalanceStrip({
                                 {name}
                             </dt>
                             <dd
-                                className={cx(WAY, 'tp:m-0 tp:font-semibold')}
+                                className={cn(WAY, 'tp:m-0 tp:font-semibold')}
                                 data-way={wayOf(profit)}
                             >
                                 {value ?? <Pending width="9ch" />}

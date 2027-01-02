@@ -19,7 +19,6 @@ import {
     ResultsTable,
     ResultTotals,
 } from '../src/analytics.ts'
-import './dialogs.ts'
 
 let mock: Mock
 let client: TradersPostClient

@@ -10,6 +10,7 @@ import {
     warningText,
     whyText,
 } from '@traderspost/orders/text'
+import { cn } from 'cn'
 import {
     type ComponentProps,
     type ReactNode,
@@ -19,7 +20,7 @@ import {
 } from 'react'
 import { Button } from './Button.tsx'
 import { Check, NumberField, SelectField, SideChoice } from './Field.tsx'
-import { cx, HINT } from './looks.ts'
+import { HINT } from './looks.ts'
 import { Profit } from './Money.tsx'
 import { useStore } from './use-store.ts'
 
@@ -69,7 +70,7 @@ export function OrderForm({
             aria-label="Order form"
             {...rest}
             ref={form}
-            className={cx('tp:tabular-nums', className)}
+            className={cn('tp:tabular-nums', className)}
             onSubmit={event => {
                 event.preventDefault()
                 ticket.review()
@@ -228,7 +229,7 @@ function Field({
                     {field.worth !== undefined && (
                         <span
                             id={worthId}
-                            className={cx(
+                            className={cn(
                                 'tp:block tp:px-0.5 tp:text-[13px]',
                                 hasWorth && 'tp:min-h-5 tp:pt-0.5',
                             )}

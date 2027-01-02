@@ -1,7 +1,7 @@
 import { wayOf } from '@traderspost/accounts/text'
 import type { Backtest } from '@traderspost/runner'
 import { percentText } from '@traderspost/runner/text'
-import { cx } from './looks.ts'
+import { cn } from 'cn'
 import { useStore } from './use-store.ts'
 
 const MONTHS = Array.from({ length: 12 }, (_, index) =>
@@ -31,7 +31,7 @@ export function MonthTable({
     )
 
     return (
-        <div className={cx('tp-result-scroll', className)}>
+        <div className={cn('tp-result-scroll', className)}>
             <table className="tp-months">
                 <thead>
                     <tr>

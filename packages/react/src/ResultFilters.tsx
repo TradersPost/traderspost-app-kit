@@ -11,8 +11,13 @@ import type {
     DateRange,
     OrderSide,
 } from '@traderspost/sdk'
+import { Input } from '@traderspost/ui/input'
+import { cn } from 'cn'
+import { XIcon } from 'lucide-react'
 import { useState } from 'react'
-import { cx, FIELD, HINT } from './looks.ts'
+import { Button } from './Button.tsx'
+import { Choice as Plain } from './Field.tsx'
+import { HINT, TOUCH } from './looks.ts'
 import { useStore } from './use-store.ts'
 
 const RANGES = Object.entries(RANGE_NAMES)
@@ -37,7 +42,7 @@ export function ResultFilters({
     const chips = filterTexts(filters)
 
     return (
-        <div className={cx('tp-result-filters', className)}>
+        <div className={cn('tp-result-filters', className)}>
             <div className="tp-result-fields">
                 <Choice
                     label="Range"
@@ -113,13 +118,15 @@ export function ResultFilters({
                 <ul className="tp-result-chips" aria-label="Filters">
                     {chips.map(({ text, off }) => (
                         <li key={text}>
-                            <button
-                                type="button"
+                            <Button
+                                size="small"
+                                className="tp:rounded-full tp:border-link tp:font-normal"
                                 aria-label={`Remove the filter ${text}`}
                                 onClick={() => choose(off)}
                             >
                                 {text}
-                            </button>
+                                <XIcon className="tp:text-muted-foreground" />
+                            </Button>
                         </li>
                     ))}
                 </ul>
@@ -133,27 +140,20 @@ export function ResultFilters({
 
 const Choice = ({
     label,
-    value,
-    options,
     onChoose,
+    ...choice
 }: {
     label: string
     value: string
     options: readonly (readonly [value: string, text: string])[]
     onChoose: (value: string) => void
 }) => (
-    <select
+    <Plain
         aria-label={label}
-        value={value}
-        className={cx(FIELD, 'tp-select')}
+        className="tp:w-full tp:max-phone:[&>select]:h-9"
         onChange={({ target }) => onChoose(target.value)}
-    >
-        {options.map(([one, text]) => (
-            <option key={one} value={one}>
-                {text}
-            </option>
-        ))}
-    </select>
+        {...choice}
+    />
 )
 
 /** Two days. Nothing is asked for until both are there and in order. */
@@ -177,18 +177,18 @@ function Dates({
 
     return (
         <>
-            <input
+            <Input
                 type="date"
                 aria-label="From"
-                className={FIELD}
+                className={TOUCH}
                 value={days.from}
                 max={days.to || undefined}
                 onChange={({ target }) => set({ from: target.value })}
             />
-            <input
+            <Input
                 type="date"
                 aria-label="To"
-                className={FIELD}
+                className={TOUCH}
                 value={days.to}
                 min={days.from || undefined}
                 onChange={({ target }) => set({ to: target.value })}

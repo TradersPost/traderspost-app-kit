@@ -4,6 +4,7 @@
  */
 @layer theme, base, components, utilities;
 @import "tailwindcss/theme.css" layer(theme) prefix(tp);
+@import "../colors.css" layer(theme);
 @import "tw-animate-css/prefix";
 @import "shadcn/tailwind.css";
 @import "./tokens.css";

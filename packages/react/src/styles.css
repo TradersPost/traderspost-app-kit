@@ -4,12 +4,14 @@
  */
 @layer theme, base, components, utilities;
 @import "tailwindcss/theme.css" layer(theme) prefix(tp);
+@import "../../ui/colors.css" layer(theme);
 @import "tw-animate-css/prefix";
 @import "shadcn/tailwind.css";
 @import "../../ui/src/tokens.css";
 @import "../../ui/src/reset.css" layer(base);
 @import "./parts.css" layer(components.parts);
 @import "tailwindcss/utilities.css" layer(components.looks) source(none);
+@import "./table.css" layer(components.table);
 @source "./**/*.tsx";
 @source "./looks.ts";
 @source "../../ui/src/**/*.tsx";

@@ -16,6 +16,7 @@
         "@traderspost/react": "^0.10.3",
         "@traderspost/runner": "^0.3.3",
         "@traderspost/sdk": "0.7.0",
+        "@traderspost/ui": "^0.0.0",
         "react": "19.3.1",
         "react-dom": "19.3.1"
     }

@@ -139,15 +139,17 @@ function Bar({
     return (
         <li>
             {onChoose === undefined ? (
-                <span className="tp-bars-name">{name}</span>
+                <span className="tp:block tp:truncate tp:font-[650]">
+                    {name}
+                </span>
             ) : (
-                <button
-                    type="button"
-                    className="tp-bars-name"
+                <Button
+                    look="link"
+                    className="tp:block tp:truncate tp:text-left tp:font-[650] tp:whitespace-nowrap tp:text-foreground"
                     onClick={onChoose}
                 >
                     {name}
-                </button>
+                </Button>
             )}
             <small>{plural(tradeCount, 'trade')}</small>
             <span className="tp-bars-plot" aria-hidden="true">

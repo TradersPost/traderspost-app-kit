@@ -9,8 +9,9 @@ import {
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { Button } from './Button.tsx'
 import { CompareDialog } from './CompareDialog.tsx'
+import { Choice } from './Field.tsx'
 import { IndicatorDialog } from './IndicatorDialog.tsx'
-import { BAR_SELECT } from './looks.ts'
+import { BAR_CHOICE } from './looks.ts'
 import { ShortcutDialog } from './ShortcutDialog.tsx'
 import { useStore } from './use-store.ts'
 
@@ -109,34 +110,26 @@ export function ChartToolbar({
                 aria-label="Chart"
             >
                 {children}
-                <select
+                <Choice
+                    size="sm"
                     aria-label="Chart type"
-                    className={BAR_SELECT}
+                    className={BAR_CHOICE}
+                    options={CHART_STYLES}
                     value={tools.style}
                     onChange={({ target }) =>
                         tools.setStyle(target.value as ChartStyle)
                     }
-                >
-                    {CHART_STYLES.map(([style, name]) => (
-                        <option key={style} value={style}>
-                            {name}
-                        </option>
-                    ))}
-                </select>
-                <select
+                />
+                <Choice
+                    size="sm"
                     aria-label="Scale"
-                    className={BAR_SELECT}
+                    className={BAR_CHOICE}
+                    options={CHART_SCALES}
                     value={tools.scale}
                     onChange={({ target }) =>
                         tools.setScale(target.value as ChartScale)
                     }
-                >
-                    {CHART_SCALES.map(([scale, name]) => (
-                        <option key={scale} value={scale}>
-                            {name}
-                        </option>
-                    ))}
-                </select>
+                />
                 <Tool onClick={() => setOpen('indicators')}>Indicators</Tool>
                 <Tool onClick={() => setOpen('compare')}>Compare</Tool>
                 <Tool isOn={replay.state !== 'off'} onClick={replayed}>

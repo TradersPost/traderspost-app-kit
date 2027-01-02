@@ -1,8 +1,8 @@
 import type { Rules, Settings } from '@traderspost/engine'
 import { type Backtest, finerOf } from '@traderspost/runner'
+import { cn } from 'cn'
 import { useState } from 'react'
 import { Check, NumberField, SelectField } from './Field.tsx'
-import { cx } from './looks.ts'
 import { TypedNumber } from './TypedNumber.tsx'
 import { useStore } from './use-store.ts'
 
@@ -40,7 +40,7 @@ export function RuleFields({
     const limit = (value: number) => (value === 0 ? undefined : value)
 
     return (
-        <section aria-label="Rules" className={cx('tp-test-fields', className)}>
+        <section aria-label="Rules" className={cn('tp-test-fields', className)}>
             <p>With 0 there is no limit. The hours are those of New York.</p>
             {finerOf(plan) !== null && (
                 <Check

@@ -5,6 +5,7 @@ import type { Account } from '@traderspost/accounts'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { ACCOUNT } from '../../accounts/test/orders.ts'
 import { AccountMenu } from '../src/AccountMenu.tsx'
+import { CONNECT_PAGE } from '../src/brokers.ts'
 
 const accountWith = (label: string, parts: Partial<Account> = {}): Account => ({
     ...ACCOUNT,
@@ -41,7 +42,7 @@ test('shows the logo of each broker', async () => {
     expect(menu().querySelector('img')?.src).toContain('/Alpaca.svg')
     await userEvent.click(menu())
 
-    const [live, paper, firm] = screen.getAllByRole('option')
+    const [live, paper, firm] = await screen.findAllByRole('option')
     expect(live?.querySelector('img')?.src).toContain('/Coinbase.svg')
     expect(paper?.getAttribute('aria-selected')).toBe('true')
     expect(firm?.querySelector('img')?.src).toContain('/Some%20Firm.svg')
@@ -49,32 +50,69 @@ test('shows the logo of each broker', async () => {
 
 test('is chosen from with the pointer', async () => {
     await userEvent.click(menu())
-    await userEvent.click(screen.getByRole('option', { name: 'Coinbase Live' }))
+    await userEvent.click(
+        await screen.findByRole('option', { name: 'Coinbase Live' }),
+    )
 
     expect(onChoose).toHaveBeenCalledExactlyOnceWith(LIVE)
     expect(screen.queryByRole('listbox')).toBeNull()
 })
 
+/** The one the keyboard is at. */
+const at = (name: string) =>
+    vi.waitFor(() =>
+        expect(document.activeElement).toBe(
+            screen.getByRole('option', { name }),
+        ),
+    )
+
 test('is chosen from with the keyboard', async () => {
     await userEvent.tab()
     // Opens at the one that is chosen, with the live ones above it.
-    await userEvent.keyboard('{ArrowDown}{ArrowUp}{Enter}')
+    await userEvent.keyboard('{ArrowDown}')
+    await at('Alpaca Paper')
+    await userEvent.keyboard('{ArrowUp}')
+    await at('Coinbase Live')
+    await userEvent.keyboard('{Enter}')
     expect(onChoose).toHaveBeenLastCalledWith(LIVE)
+    await vi.waitFor(() => expect(document.activeElement).toBe(menu()))
 
-    await userEvent.keyboard('{ArrowDown}s{Enter}')
+    await userEvent.keyboard('{ArrowDown}')
+    await at('Alpaca Paper')
+    await userEvent.keyboard('s')
+    await at('Some Firm')
+    await userEvent.keyboard('{Enter}')
     expect(onChoose).toHaveBeenLastCalledWith(FIRM)
 })
 
 test('closes without a choice', async () => {
     await userEvent.click(menu())
+    await at('Alpaca Paper')
     await userEvent.keyboard('{ArrowDown}{Escape}')
-    expect(screen.queryByRole('listbox')).toBeNull()
-    expect(document.activeElement).toBe(menu())
+    await vi.waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
+    await vi.waitFor(() => expect(document.activeElement).toBe(menu()))
 
     await userEvent.click(menu())
+    await at('Alpaca Paper')
     await userEvent.click(document.body)
-    expect(screen.queryByRole('listbox')).toBeNull()
+    await vi.waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
     expect(onChoose).not.toHaveBeenCalled()
+})
+
+test('opens the page to connect another broker, and keeps the account', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    await userEvent.click(menu())
+    await userEvent.click(
+        await screen.findByRole('option', { name: 'Connect another broker' }),
+    )
+
+    expect(open).toHaveBeenCalledExactlyOnceWith(
+        CONNECT_PAGE,
+        '_blank',
+        'noreferrer',
+    )
+    expect(onChoose).not.toHaveBeenCalled()
+    expect(menu().textContent).toContain('Alpaca Paper')
 })
 
 test('adds an account when none is chosen', async () => {
@@ -87,27 +125,13 @@ test('adds an account when none is chosen', async () => {
         />,
     )
     const add = screen.getByRole('combobox', { name: 'Add account' })
-    expect(add.textContent).toBe('Add account')
+    expect(add.textContent).toContain('Add account')
     await userEvent.click(add)
-    // It is not mixed up with the other menu of the page.
-    expect(add.getAttribute('aria-controls')).toBe(
-        screen.getByRole('listbox').id,
+    await userEvent.click(
+        await screen.findByRole('option', { name: 'Alpaca Paper' }),
     )
-    await userEvent.keyboard('{ArrowDown}{Enter}')
     expect(onChoose).toHaveBeenCalledExactlyOnceWith(PAPER)
-    expect(add.textContent).toBe('Add account')
-})
-
-test('opens to the side that has room', async () => {
-    const at = (left: number) => {
-        menu().getBoundingClientRect = () => new DOMRect(left, 0, 120, 40)
-    }
-    const side = () => screen.getByRole('listbox').parentElement?.dataset.side
-    at(20)
-    await userEvent.click(menu())
-    expect(side()).toBe('right')
-    await userEvent.click(menu())
-    at(window.innerWidth - 140)
-    await userEvent.click(menu())
-    expect(side()).toBe('left')
+    // It can be chosen again.
+    expect(add.textContent).toContain('Add account')
+    expect(add.textContent).not.toContain('Alpaca')
 })

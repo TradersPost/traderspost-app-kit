@@ -12,12 +12,14 @@ import {
     unknownText,
 } from '@traderspost/analytics/text'
 import type { AnalyticsTrade } from '@traderspost/sdk'
+import { DialogTitle } from '@traderspost/ui/dialog'
 import type { ReactNode } from 'react'
 import { AccountLine } from './AccountLine.tsx'
 import { CloseButton } from './Button.tsx'
 import { Dialog } from './Dialog.tsx'
 import { type Detail, Details, Figures } from './Facts.tsx'
-import { ACTIONS, HEADER, LINK, PART } from './looks.ts'
+import { ACTIONS, HEADER, PART, SUBJECT } from './looks.ts'
+import { SideBadge } from './OrderHead.tsx'
 
 const costText = (amount: string | null) =>
     amount === null
@@ -79,20 +81,14 @@ export function ResultDialog({
     return (
         <Dialog
             isLight
-            className="tp-result-dialog"
             aria-label={`Trade in ${trade.symbol}`}
             onClose={onClose}
         >
             <header className={HEADER}>
-                <h2 className="tp-head">
-                    <span
-                        className="tp-side"
-                        data-side={isLong ? 'up' : 'down'}
-                    >
-                        {isLong ? 'Long' : 'Short'}
-                    </span>
+                <DialogTitle className={SUBJECT}>
+                    <SideBadge side={isLong ? 'long' : 'short'} />
                     {amountText(trade.quantity)} {trade.symbol}
-                </h2>
+                </DialogTitle>
                 <CloseButton label="Close" onClick={onClose} />
             </header>
             {account !== undefined && <AccountLine account={account} />}
@@ -126,7 +122,7 @@ export function ResultDialog({
                 {/* A trade of a test has none. */}
                 {trade.appUrl !== '' && (
                     <a
-                        className={LINK}
+                        className="tp:text-link tp:underline-offset-4 tp:hover:underline"
                         href={trade.appUrl}
                         target="_blank"
                         rel="noreferrer"

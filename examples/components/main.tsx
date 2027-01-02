@@ -129,12 +129,13 @@ import {
     type Order,
     Scope,
 } from '@traderspost/sdk'
+import { DialogTitle } from '@traderspost/ui/dialog'
 import { type ReactNode, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
 const address = new URLSearchParams(location.search)
 if (address.get('theme') !== 'none') {
-    await import('@traderspost/react/theme.css')
+    await import('@traderspost/ui/theme.css')
 }
 
 // The mock that `start.ts` runs. With an account of your own, leave out `baseUrl` and give your own token.
@@ -766,16 +767,11 @@ function Page() {
                 <ActionMenu menu={open.menu} onClose={close} />
             )}
             {open?.kind === 'dialog' && newest !== undefined && (
-                <Dialog
-                    isLight
-                    className="tp-dialog"
-                    aria-label="An order"
-                    onClose={close}
-                >
+                <Dialog isLight onClose={close}>
                     <div className="row">
-                        <h2>
+                        <DialogTitle>
                             <OrderHead one={newest} />
-                        </h2>
+                        </DialogTitle>
                         <CloseButton label="Close" onClick={close} />
                     </div>
                     <Figures

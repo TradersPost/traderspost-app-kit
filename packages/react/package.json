@@ -57,7 +57,9 @@
         "access": "public"
     },
     "dependencies": {
-        "@traderspost/ui": "^0.0.0"
+        "@traderspost/ui": "^0.0.0",
+        "cn": "^0.5.2",
+        "lucide-react": "^1.98.0"
     },
     "peerDependencies": {
         "@traderspost/accounts": "^0.12.0",

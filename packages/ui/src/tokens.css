@@ -1,7 +1,7 @@
 /* Not `.dark`, so that it is right before `Theme` ran, and on a page that never has it. */
 @custom-variant dark (&:not([data-theme="light"], [data-theme="light"] *));
 
-/* `tp:bg-card` is the variable `--card`, which an app can set. They have no value of their own here: `theme.css` has one for each. */
+/* `tp:bg-card` is the variable `--card`, which an app can set. They have no value of their own here: `colors.css` has one for each. */
 @theme inline {
     --color-*: initial;
     --color-background: var(--background);
@@ -66,4 +66,14 @@
     --radius-4xl: calc(var(--radius) * 2.6);
     --font-heading: var(--font-sans);
     --font-sans: inherit;
+}
+
+/* The classes of shadcn/ui use these by name, which Tailwind gives a prefix. An app that has Tailwind itself has its own, and they win. */
+@layer theme {
+    :where(:root) {
+        --radius-sm: calc(var(--radius) * 0.6);
+        --radius-md: calc(var(--radius) * 0.8);
+        --radius-lg: var(--radius);
+        --radius-xl: calc(var(--radius) * 1.4);
+    }
 }

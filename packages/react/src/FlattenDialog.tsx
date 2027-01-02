@@ -1,6 +1,6 @@
 import type { AccountBook } from '@traderspost/accounts'
 import { listOf, plural, positionText } from '@traderspost/accounts/text'
-import { useId } from 'react'
+import { DialogTitle } from '@traderspost/ui/dialog'
 import { BrokerLogo } from './BrokerLogo.tsx'
 import { Button } from './Button.tsx'
 import { Dialog } from './Dialog.tsx'
@@ -23,13 +23,9 @@ export function FlattenDialog({
     books: AccountBook[]
     onAnswer: (isYes: boolean) => void
 }) {
-    const id = useId()
-
     return (
-        <Dialog aria-labelledby={id} onClose={() => onAnswer(false)}>
-            <h2 id={id} className={TITLE}>
-                {title}
-            </h2>
+        <Dialog onClose={() => onAnswer(false)}>
+            <DialogTitle className={TITLE}>{title}</DialogTitle>
             <p className="tp:mx-0 tp:mt-1.5 tp:mb-3 tp:text-muted-foreground">
                 {text}
             </p>

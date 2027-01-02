@@ -8,11 +8,13 @@ import {
     strikeText,
 } from '@traderspost/accounts/text'
 import type { OptionStrike, OptionType, OrderSide } from '@traderspost/sdk'
-import { Fragment, useEffect, useId, useLayoutEffect, useRef } from 'react'
+import { DialogTitle } from '@traderspost/ui/dialog'
+import { cn } from 'cn'
+import { Fragment, useEffect, useLayoutEffect, useRef } from 'react'
 import { AccountLine } from './AccountLine.tsx'
 import { Button, CloseButton } from './Button.tsx'
 import { Dialog } from './Dialog.tsx'
-import { cx, HEADER, TITLE } from './looks.ts'
+import { HEADER, TITLE } from './looks.ts'
 import { Pending } from './Pending.tsx'
 import { useStore } from './use-store.ts'
 
@@ -45,21 +47,19 @@ export function ChainDialog({
 }) {
     useStore(chain)
     useEffect(() => chain.open(), [chain])
-    const id = useId()
     const { ticker, account, dates, rows, hasMore, isLoading } = chain
 
     return (
         <Dialog
             id="chain"
-            className="tp-wide"
-            aria-labelledby={id}
+            className="tp:flex tp:w-150 tp:flex-col tp:gap-0"
             isLight
             onClose={onClose}
         >
             <header className={HEADER}>
-                <h2 id={id} className={TITLE}>
+                <DialogTitle className={TITLE}>
                     {ticker.symbol} options
-                </h2>
+                </DialogTitle>
                 <span>{price === null ? '' : priceText(price)}</span>
                 <CloseButton label="Close the options" onClick={onClose} />
             </header>
@@ -87,7 +87,7 @@ export function ChainDialog({
                     {dates.map(({ expirationDate, daysToExpiration }) => (
                         <label
                             key={expirationDate}
-                            className={cx(
+                            className={cn(
                                 DATE,
                                 'tp:cursor-pointer tp:hover:not-has-checked:border-edge tp:has-checked:border-link tp:has-checked:bg-link/20 tp:has-focus-visible:outline-2 tp:has-focus-visible:outline-offset-1 tp:has-focus-visible:outline-link tp:has-focus-visible:outline-solid',
                             )}
@@ -135,7 +135,7 @@ export function ChainDialog({
                 </p>
                 {/* Its room stays, for the words beside it not to move. */}
                 <Button
-                    className={cx(
+                    className={cn(
                         'tp:flex-none',
                         !(hasMore || isLoading) && 'tp:invisible',
                     )}

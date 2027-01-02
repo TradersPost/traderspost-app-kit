@@ -1,8 +1,8 @@
 import type { Timeframe } from '@traderspost/accounts'
 import type { Commission, Size } from '@traderspost/engine'
 import type { Backtest } from '@traderspost/runner'
+import { cn } from 'cn'
 import { NumberField, SelectField } from './Field.tsx'
-import { cx } from './looks.ts'
 import { TypedNumber } from './TypedNumber.tsx'
 import { useStore } from './use-store.ts'
 
@@ -66,7 +66,7 @@ export function TestFields({
     )
 
     return (
-        <section aria-label="Test" className={cx('tp-test-fields', className)}>
+        <section aria-label="Test" className={cn('tp-test-fields', className)}>
             <SelectField
                 label="Bars"
                 value={plan.timeframe}

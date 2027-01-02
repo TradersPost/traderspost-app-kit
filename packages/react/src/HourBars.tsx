@@ -1,6 +1,7 @@
 import { wayOf } from '@traderspost/accounts/text'
 import { type Results, scaleOf } from '@traderspost/analytics'
 import { cityOf, hourText, resultText } from '@traderspost/analytics/text'
+import { HINT } from './looks.ts'
 import { PartState } from './PartState.tsx'
 import { useStore } from './use-store.ts'
 
@@ -71,7 +72,7 @@ export function HourBars({
                                             <small aria-hidden="true">
                                                 {hourText(hour)}
                                             </small>
-                                            <span className="tp-hint">
+                                            <span className={HINT}>
                                                 {hourText(hour)}:{' '}
                                                 {resultText(net)}
                                             </span>

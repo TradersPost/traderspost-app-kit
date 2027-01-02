@@ -3,19 +3,20 @@ import { amountText } from '@traderspost/accounts/text'
 import type { QuickAction, QuickTrader } from '@traderspost/orders'
 import { notQuickText, tapButtons, whyNoTap } from '@traderspost/orders/text'
 import type { OrderSide } from '@traderspost/sdk'
+import { cn } from 'cn'
 import { Button } from './Button.tsx'
 import { NumberField } from './Field.tsx'
-import { BUTTON, cx } from './looks.ts'
 import { useStore } from './use-store.ts'
 
 type Exits = Parameters<QuickTrader['enter']>[2]
 
 const TAPS: Record<QuickAction, string> = {
-    buy: 'tp:min-h-26 tp:border-0 tp:bg-buy tp:text-white tp:max-wide:min-h-22',
-    sell: 'tp:min-h-26 tp:border-0 tp:bg-sell tp:text-white tp:max-wide:min-h-22',
+    buy: 'tp:min-h-26 tp:max-wide:min-h-22',
+    sell: 'tp:min-h-26 tp:max-wide:min-h-22',
     reverse:
-        'tp:min-h-16 tp:border tp:border-solid tp:border-edge tp:bg-border tp:text-foreground',
-    flatten: 'tp:min-h-16 tp:border-0 tp:bg-foreground tp:text-background',
+        'tp:min-h-16 tp:border-edge tp:bg-secondary tp:hover:bg-secondary/80',
+    flatten:
+        'tp:min-h-16 tp:bg-foreground tp:text-background tp:hover:bg-foreground/85 tp:hover:text-background',
 }
 const isEntry = (action: QuickAction): action is OrderSide =>
     action === 'buy' || action === 'sell'
@@ -60,18 +61,22 @@ export function TapButtons({
     return (
         <div className="tp:grid tp:grid-cols-2 tp:gap-2">
             {buttons.map(({ action, label, about, why, isBusy }) => (
-                <button
+                <Button
                     key={action}
-                    type="button"
+                    look={isEntry(action) ? action : 'bare'}
+                    size="none"
                     disabled={why !== ''}
                     title={why}
                     data-busy={isBusy || undefined}
-                    className={cx(
-                        BUTTON,
+                    className={cn(
                         TAPS[action],
                         // A fast second tap is a tap, not a zoom.
-                        'tp:grid tp:touch-manipulation tp:content-center tp:justify-items-center tp:gap-0.5 tp:rounded-xl tp:p-2 tp:select-none tp:hover:enabled:brightness-112 tp:active:enabled:scale-98',
-                        isBusy ? 'tp:opacity-80' : 'tp:disabled:opacity-35',
+                        'tp:grid tp:touch-manipulation tp:content-center tp:justify-items-center tp:gap-0.5 tp:rounded-xl tp:p-2 tp:text-[length:inherit] tp:active:scale-98',
+                        // The pointer still shows why it is off.
+                        'tp:disabled:pointer-events-auto tp:disabled:cursor-default',
+                        isBusy
+                            ? 'tp:disabled:opacity-80'
+                            : 'tp:disabled:opacity-35',
                     )}
                     onClick={() => tap(action)}
                 >
@@ -87,7 +92,7 @@ export function TapButtons({
                     <span className="tp:text-[12px] tp:tabular-nums">
                         {about}
                     </span>
-                </button>
+                </Button>
             ))}
             <p className="tp:col-span-full tp:m-0 tp:text-[13px] tp:text-muted-foreground tp:empty:hidden">
                 {whyNoTap(quick, buttons)}
@@ -127,7 +132,7 @@ export function TapSwitch({
     if (quick.armed !== null && !quick.isUnclear) {
         return (
             <div
-                className={cx(
+                className={cn(
                     BOX,
                     'tp:flex tp:items-center tp:justify-between',
                     isLive ? 'tp:border-down' : 'tp:border-link',
@@ -148,7 +153,7 @@ export function TapSwitch({
 
     return (
         <form
-            className={cx(
+            className={cn(
                 BOX,
                 // Below each other where the button has no room for its words.
                 'tp:flex tp:flex-wrap tp:items-end tp:border-border',

@@ -1,7 +1,8 @@
 import { REPLAY_SPEEDS, type Replay } from '@traderspost/chart'
 import { useEffect } from 'react'
 import { Button } from './Button.tsx'
-import { BAR_SELECT } from './looks.ts'
+import { Choice } from './Field.tsx'
+import { BAR_CHOICE } from './looks.ts'
 import { useStore } from './use-store.ts'
 
 const TIME = new Intl.DateTimeFormat(undefined, {
@@ -57,22 +58,20 @@ export function ReplayBar({ replay }: { replay: Replay }) {
                     >
                         Next bar
                     </Button>
-                    <select
+                    <Choice
+                        size="sm"
                         aria-label="Speed"
-                        className={BAR_SELECT}
+                        className={BAR_CHOICE}
+                        options={REPLAY_SPEEDS.map(
+                            one => [String(one), `${one}×`] as const,
+                        )}
                         value={speed}
                         onChange={({ target }) =>
                             replay.setSpeed(
                                 Number(target.value) as Replay['speed'],
                             )
                         }
-                    >
-                        {REPLAY_SPEEDS.map(one => (
-                            <option key={one} value={one}>
-                                {one}×
-                            </option>
-                        ))}
-                    </select>
+                    />
                     <span className="tp-replay-left">
                         {at !== null && TIME.format(at)}
                         {remaining === 0 && ', the newest bar'}

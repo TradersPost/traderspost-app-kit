@@ -1,4 +1,5 @@
-import { useId } from 'react'
+import { DialogTitle } from '@traderspost/ui/dialog'
+import { Kbd } from '@traderspost/ui/kbd'
 import { CloseButton } from './Button.tsx'
 import { Dialog } from './Dialog.tsx'
 import { HEADER, PART, TITLE } from './looks.ts'
@@ -34,19 +35,10 @@ const SHORTCUTS: Record<string, [keys: string, what: string][]> = {
 
 /** The keys that `ChartToolbar` knows. */
 export function ShortcutDialog({ onClose }: { onClose: () => void }) {
-    const id = useId()
-
     return (
-        <Dialog
-            isLight
-            aria-labelledby={id}
-            className="tp:max-w-90"
-            onClose={onClose}
-        >
+        <Dialog isLight className="tp:w-90" onClose={onClose}>
             <header className={HEADER}>
-                <h2 id={id} className={TITLE}>
-                    Keyboard shortcuts
-                </h2>
+                <DialogTitle className={TITLE}>Keyboard shortcuts</DialogTitle>
                 <CloseButton label="Close the shortcuts" onClick={onClose} />
             </header>
             <p className="tp:mx-0 tp:mt-1.5 tp:mb-0 tp:text-[13px] tp:text-muted-foreground">
@@ -60,9 +52,7 @@ export function ShortcutDialog({ onClose }: { onClose: () => void }) {
                             <div key={key} className="tp:contents">
                                 <dt>{what}</dt>
                                 <dd className="tp:m-0 tp:text-right tp:text-muted-foreground">
-                                    <kbd className="tp:[font:inherit]">
-                                        {key}
-                                    </kbd>
+                                    <Kbd>{key}</Kbd>
                                 </dd>
                             </div>
                         ))}

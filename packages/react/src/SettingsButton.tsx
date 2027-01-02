@@ -1,5 +1,7 @@
 import type { Signals } from '@traderspost/accounts'
-import { type ReactNode, useId, useState } from 'react'
+import { DialogTitle } from '@traderspost/ui/dialog'
+import { Settings2Icon } from 'lucide-react'
+import { type ReactNode, useState } from 'react'
 import { Button, CloseButton } from './Button.tsx'
 import { Dialog } from './Dialog.tsx'
 import { HEADER, PART, TITLE } from './looks.ts'
@@ -17,7 +19,6 @@ export function SettingsButton({
     signals?: Signals
     children?: ReactNode
 }) {
-    const id = useId()
     const [isOpen, setOpen] = useState(false)
     const close = () => setOpen(false)
 
@@ -27,30 +28,16 @@ export function SettingsButton({
                 title="Settings"
                 aria-label="Settings"
                 aria-haspopup="dialog"
-                className="tp:flex-none"
+                size="none"
+                className="tp:size-8 tp:max-phone:size-9"
                 onClick={() => setOpen(true)}
             >
-                <svg
-                    viewBox="0 0 16 16"
-                    aria-hidden="true"
-                    className="tp:block tp:h-5 tp:w-4 tp:fill-none tp:stroke-current tp:stroke-[1.5] tp:[stroke-linecap:round]"
-                >
-                    <path d="M2 4.5h6M12 4.5h2M2 11.5h2M8 11.5h6" />
-                    <circle cx="10" cy="4.5" r="2" />
-                    <circle cx="6" cy="11.5" r="2" />
-                </svg>
+                <Settings2Icon />
             </Button>
             {isOpen && (
-                <Dialog
-                    isLight
-                    aria-labelledby={id}
-                    className="tp:max-w-100"
-                    onClose={close}
-                >
+                <Dialog isLight className="tp:w-100" onClose={close}>
                     <header className={HEADER}>
-                        <h2 id={id} className={TITLE}>
-                            Settings
-                        </h2>
+                        <DialogTitle className={TITLE}>Settings</DialogTitle>
                         <CloseButton
                             label="Close the settings"
                             onClick={close}

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Button } from './Button.tsx'
 import { Logo } from './Logo.tsx'
 
 /** How the page stands, as `live`, `wait` while it is on its way or not all of it is live, or empty. */
@@ -38,9 +39,9 @@ export const TopBar = ({
         <div className="tp-bar-end">
             <StatusLight text={status} kind={kind} />
             {end}
-            <button type="button" className="tp-link" onClick={onSignOut}>
+            <Button look="link" onClick={onSignOut}>
                 Sign out
-            </button>
+            </Button>
         </div>
     </header>
 )

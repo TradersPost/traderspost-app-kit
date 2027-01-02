@@ -12,8 +12,9 @@ import {
     wayOf,
     wayOfSide,
 } from '@traderspost/accounts/text'
+import { cn } from 'cn'
 import { Button } from './Button.tsx'
-import { cx, HINT, WAY } from './looks.ts'
+import { HINT, WAY } from './looks.ts'
 import { Pending } from './Pending.tsx'
 import { useStore } from './use-store.ts'
 
@@ -45,7 +46,7 @@ export function PositionCard({
     const sum = (name: string, amount: string, way = '') => (
         <div className="tp:flex tp:gap-2">
             <dt className="tp:text-muted-foreground">{name}</dt>
-            <dd className={cx(WAY, 'tp:m-0 tp:font-semibold')} data-way={way}>
+            <dd className={cn(WAY, 'tp:m-0 tp:font-semibold')} data-way={way}>
                 {isReading ? <Pending width="7ch" /> : amount}
             </dd>
         </div>
@@ -53,14 +54,14 @@ export function PositionCard({
 
     return (
         <div
-            className={cx(
+            className={cn(
                 'tp:grid tp:grid-cols-[1fr_auto] tp:items-start tp:gap-x-3 tp:gap-y-0.5 tp:tabular-nums',
                 className,
             )}
         >
             <h2 className={HINT}>Position</h2>
             <p
-                className={cx(LARGE, WAY)}
+                className={cn(LARGE, WAY)}
                 data-way={
                     position === undefined ? '' : wayOfSide(position.side)
                 }
@@ -76,7 +77,7 @@ export function PositionCard({
                 )}
             </p>
             <p
-                className={cx(LARGE, WAY, 'tp:text-right')}
+                className={cn(LARGE, WAY, 'tp:text-right')}
                 data-way={wayOf(profit)}
             >
                 <span className={HINT}>Open profit </span>

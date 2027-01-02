@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import './dialogs.ts'
 import { cleanup, render, screen } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import type { AccountBook } from '@traderspost/accounts'
@@ -71,6 +70,35 @@ test('sends once, however often the button is pressed', async () => {
     expect(onSent).toHaveBeenCalledOnce()
 })
 
+test('stays while it is sent, and never closes by a click beside it', async () => {
+    let finish = (_: unknown) => {}
+    create.mockReturnValue(
+        new Promise(resolve => {
+            finish = resolve
+        }),
+    )
+    ask()
+    const send = await sendButton()
+    await userEvent.click(document.body)
+    expect(screen.getByRole('dialog')).toBeTruthy()
+
+    await userEvent.click(send)
+    await userEvent.keyboard('{Escape}')
+    expect(screen.getByRole('dialog')).toBeTruthy()
+
+    finish({ order: orderWith({}), warnings: [] })
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+})
+
+test('sends nothing when the person presses Escape', async () => {
+    ask()
+    await sendButton()
+    await userEvent.keyboard('{Escape}')
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(create).not.toHaveBeenCalled()
+})
+
 test('sends nothing when the person goes back', async () => {
     ask()
     await sendButton()
@@ -134,10 +162,10 @@ test('the person chooses whether orders are canceled before a close', async () =
     )
     render(<ReviewDialog confirmation={trader.confirmation} />)
     trader.close(LONG)
-    const choice = await screen.findByRole<HTMLInputElement>('checkbox', {
+    const choice = await screen.findByRole('checkbox', {
         name: 'Cancel 1 open order first',
     })
-    expect(choice.checked).toBe(true)
+    expect(choice.getAttribute('aria-checked')).toBe('true')
     await userEvent.click(choice)
     expect(await screen.findByText(/Stays open: Sell 10 AAPL/)).toBeTruthy()
     await userEvent.click(

@@ -1,8 +1,8 @@
 import type { Input, InputValue, Strategy } from '@traderspost/engine'
 import type { Backtest } from '@traderspost/runner'
 import { inputText } from '@traderspost/runner/text'
+import { cn } from 'cn'
 import { Check, SelectField } from './Field.tsx'
-import { cx } from './looks.ts'
 import { TypedNumber } from './TypedNumber.tsx'
 import { useStore } from './use-store.ts'
 
@@ -24,7 +24,7 @@ export function StrategyFields({
     return (
         <section
             aria-label="Strategy"
-            className={cx('tp-test-fields', className)}
+            className={cn('tp-test-fields', className)}
         >
             {strategies.length > 0 && (
                 <SelectField

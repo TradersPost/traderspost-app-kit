@@ -17,12 +17,21 @@ import {
 import type { Trader } from '@traderspost/orders'
 import { nameOf } from '@traderspost/orders/text'
 import type { Order } from '@traderspost/sdk'
-import { useId } from 'react'
+import { DialogTitle } from '@traderspost/ui/dialog'
+import { cn } from 'cn'
 import { AccountLine } from './AccountLine.tsx'
 import { Button, CloseButton } from './Button.tsx'
 import { Dialog } from './Dialog.tsx'
 import { Details, Figures } from './Facts.tsx'
-import { ACTIONS, HEADER, PART, ROW, TITLE } from './looks.ts'
+import {
+    ACTIONS,
+    HEADER,
+    PART,
+    ROW,
+    ROW_BUTTON,
+    SUBJECT,
+    TITLE,
+} from './looks.ts'
 import { Status } from './Money.tsx'
 import { OrderHead } from './OrderHead.tsx'
 import { useStore } from './use-store.ts'
@@ -51,7 +60,6 @@ export function OrderDialog({
     onClose: () => void
 }) {
     useStore(book)
-    const id = useId()
     // The broker may have dropped it from its list by now.
     const order = book.orders.get(shown.id ?? '') ?? shown
     const { account } = book
@@ -63,16 +71,16 @@ export function OrderDialog({
         nameOf({ order: one, exit: trader.exitOf(one) })
 
     return (
-        <Dialog id="order" aria-labelledby={id} isLight onClose={onClose}>
+        <Dialog id="order" isLight onClose={onClose}>
             <header className={HEADER}>
-                <h2 id={id} className={TITLE}>
+                <DialogTitle className={TITLE}>
                     {named(order)} order
-                </h2>
+                </DialogTitle>
                 <Status order={order} />
                 <CloseButton label="Close the order" onClick={onClose} />
             </header>
             <AccountLine account={account} />
-            <p className="tp-head">
+            <p className={SUBJECT}>
                 <OrderHead one={order} />
             </p>
             {onSymbol !== undefined && (
@@ -113,10 +121,9 @@ export function OrderDialog({
                 <>
                     <h3 className={PART}>Orders with it</h3>
                     {linked.map(one => (
-                        <button
+                        <Button
                             key={one.id}
-                            type="button"
-                            className={`${ROW} tp:cursor-pointer tp:hover:border-edge`}
+                            className={cn(ROW, ROW_BUTTON)}
                             onClick={() => onOrder(one)}
                         >
                             <span>
@@ -124,7 +131,7 @@ export function OrderDialog({
                                 {aboutText(one, named(one)).toLowerCase()}
                             </span>
                             <Status order={one} />
-                        </button>
+                        </Button>
                     ))}
                 </>
             )}

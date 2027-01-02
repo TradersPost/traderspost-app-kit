@@ -1,5 +1,7 @@
 import { type ReactNode, useState } from 'react'
 import { BrokerArc } from './BrokerArc.tsx'
+import { Button } from './Button.tsx'
+import { Check } from './Field.tsx'
 import { Logo } from './Logo.tsx'
 import { type NotSignedIn, useSignIn } from './use-sign-in.ts'
 
@@ -44,25 +46,23 @@ export function SignInPage({
                     {why}
                 </p>
                 {asksForLive && (
-                    <label className="tp-check">
-                        <input
-                            type="checkbox"
-                            checked={isLive}
-                            onChange={({ target }) => setLive(target.checked)}
-                        />
-                        Also allow trading with real money
-                    </label>
+                    <Check
+                        label="Also allow trading with real money"
+                        className="tp:text-[length:inherit] tp:text-foreground"
+                        checked={isLive}
+                        onChange={({ target }) => setLive(target.checked)}
+                    />
                 )}
-                <button
-                    type="button"
-                    className="tp-main tp-welcome-go"
+                <Button
+                    look="main"
+                    className="tp:h-13 tp:px-7 tp:text-[16px] tp:font-bold"
                     disabled={isLeaving}
                     onClick={go}
                 >
                     {isLeaving
                         ? 'Opening TradersPost'
                         : 'Sign in to TradersPost'}
-                </button>
+                </Button>
                 <p className="tp-welcome-help">{help}</p>
             </div>
             <footer>

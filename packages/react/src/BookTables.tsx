@@ -13,9 +13,10 @@ import {
     unreadText,
 } from '@traderspost/accounts/text'
 import type { Order } from '@traderspost/sdk'
+import { cn } from 'cn'
 import type { ReactNode } from 'react'
 import { Button } from './Button.tsx'
-import { cx, HINT, WAY } from './looks.ts'
+import { HINT, WAY } from './looks.ts'
 import { Status } from './Money.tsx'
 import { Pending } from './Pending.tsx'
 import { Table, type TableColumn } from './Table.tsx'
@@ -186,7 +187,7 @@ function Cell<Row extends Named>({
 
     return (
         <span
-            className={cx(WAY, name === 'Side' && 'tp:font-semibold')}
+            className={cn(WAY, name === 'Side' && 'tp:font-semibold')}
             data-way={way?.(row)}
         >
             {isStatus ? <Status order={row as unknown as Order} /> : text(row)}
