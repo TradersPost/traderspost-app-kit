@@ -209,7 +209,8 @@ export class Shelf {
             const first = Math.floor(
                 Math.random() * Math.max(1, this.#bars.length - SAMPLE),
             )
-            const final = placeOf(this.#bars, now - FINAL)
+            // With only bars of the last days it is these, which a split changes too.
+            const final = placeOf(this.#bars, now - FINAL) || this.#bars.length
             const isSame = await Promise.all(
                 [
                     this.#bars.slice(first, Math.min(first + SAMPLE, final)),

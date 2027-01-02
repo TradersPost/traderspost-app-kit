@@ -44,32 +44,38 @@ export class PageBars implements BarStore {
     }
 
     async read(key: string): Promise<KeptBars | null> {
-        const store = await this.#store('readonly')
-        const kept: KeptBars | undefined = await done(store.get(key))
+        const bars = await this.#bars('readonly')
+        const kept: KeptBars | undefined = bars && (await done(bars.get(key)))
 
         return kept ?? null
     }
 
     async write(key: string, kept: KeptBars): Promise<void> {
-        const store = await this.#store('readwrite')
-        await done(store.put(kept, key))
+        const bars = await this.#bars('readwrite')
+        await (bars && done(bars.put(kept, key)))
     }
 
     async remove(key: string): Promise<void> {
-        const store = await this.#store('readwrite')
-        await done(store.delete(key))
+        const bars = await this.#bars('readwrite')
+        await (bars && done(bars.delete(key)))
     }
 
+    /** After this it keeps nothing anymore, as a test that still runs could write once more. Make a new one for the next sign-in. */
     async clear(): Promise<void> {
-        const store = await this.#store('readwrite')
-        await done(store.clear())
+        const bars = await this.#bars('readwrite')
+        if (bars !== null) {
+            await done(bars.clear())
+            await done(bars.transaction.objectStore(OWNER).delete(OWNER))
+        }
     }
 
-    async #store(mode: IDBTransactionMode): Promise<IDBObjectStore> {
+    /** Null when they are not of this person anymore: somebody else can have signed in, in another tab too. */
+    async #bars(mode: IDBTransactionMode): Promise<IDBObjectStore | null> {
         this.#opened ??= this.#open()
-        const database = await this.#opened
+        const both = (await this.#opened).transaction([BARS, OWNER], mode)
+        const owner = await done(both.objectStore(OWNER).get(OWNER))
 
-        return database.transaction(BARS, mode).objectStore(BARS)
+        return owner === this.#owner ? both.objectStore(BARS) : null
     }
 
     async #open(): Promise<IDBDatabase> {

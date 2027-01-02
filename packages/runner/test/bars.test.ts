@@ -19,8 +19,14 @@ const DAY = 24 * HOUR
 const NOW = Date.UTC(2026, 5, 10, 14, 30)
 const ticker = { symbol: 'BTCUSD', assetClass: 'crypto', about: '' } as const
 
-/** A market that is always open, with one bar an hour and a price that is the number of the hour. */
-function market({ first = 0 }: { first?: number } = {}) {
+/** A market that is always open, with one bar an hour, or another step, and a price that is the number of the hour. */
+function market({
+    first = 0,
+    step = HOUR,
+}: {
+    first?: number
+    step?: number
+} = {}) {
     const state = { scale: 1, corrected: new Map<number, number>() }
     const asked: BarsListMarketDataRequest[] = []
     let busy = 0
@@ -44,13 +50,13 @@ function market({ first = 0 }: { first?: number } = {}) {
         )
         const times: number[] = []
         for (
-            let time = (Math.ceil(end / HOUR) - 1) * HOUR;
+            let time = (Math.ceil(end / step) - 1) * step;
             time >= start && times.length < limit;
-            time -= HOUR
+            time -= step
         ) {
             times.unshift(time)
         }
-        const older = (times[0] ?? 0) - HOUR >= start && times.length > 0
+        const older = (times[0] ?? 0) - step >= start && times.length > 0
 
         return {
             symbol: 'BTCUSD',
@@ -183,6 +189,25 @@ test('after a split everything is read again', async () => {
     source.state.scale = 0.5
     vi.setSystemTime(NOW + HOUR)
     const bars = await reader.read(wanted(from, NOW + HOUR))
+    expect(bars.every(({ time, close }) => close === time / HOUR / 2)).toBe(
+        true,
+    )
+})
+
+test('after a split the bars of the last days are read again too', async () => {
+    const source = market({ step: MINUTE })
+    const reader = new BarReader(source.client)
+    await reader.read({
+        ...wanted(NOW - DAY),
+        timeframe: '1m',
+    })
+    source.state.scale = 0.5
+    vi.setSystemTime(NOW + 13 * HOUR)
+    // Nothing newer is asked for, only older ones.
+    const bars = await reader.read({
+        ...wanted(NOW - 2 * DAY, NOW - HOUR),
+        timeframe: '1m',
+    })
     expect(bars.every(({ time, close }) => close === time / HOUR / 2)).toBe(
         true,
     )
@@ -357,6 +382,13 @@ test('a file keeps them for one person', async () => {
     await store.write('a', kept)
     await store.write('b', kept)
     expect(await store.read('a')).toEqual(kept)
+    // Two tests in one program can write the same bars at the same time.
+    const many = new Float64Array(200_000).fill(3)
+    const long = { ...kept, bars: { ...kept.bars, times: many } }
+    const other = new FileBars(join(folder, 'me'))
+    await Promise.all([store.write('a', long), other.write('a', kept)])
+    expect([long, kept]).toContainEqual(await store.read('a'))
+    expect(await readdir(join(folder, 'me'))).toHaveLength(2)
     await store.remove('a')
     expect(await store.read('a')).toBeNull()
     await store.clear()
