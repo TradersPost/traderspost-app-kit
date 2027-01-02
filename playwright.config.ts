@@ -14,7 +14,7 @@ export default defineConfig({
         trace: 'retain-on-failure',
     },
     webServer: {
-        command: 'node e2e/serve.ts',
+        command: 'node e2e/serve.ts --built',
         url: 'http://127.0.0.1:8897',
         reuseExistingServer: false,
     },

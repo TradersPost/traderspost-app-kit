@@ -48,7 +48,8 @@ jobs:
                   node-version-file: .nvmrc
                   cache: npm
             - run: npm ci
-            - run: npx playwright install --with-deps chromium
+            # Only the browser the tests run in. The libraries it needs are on this machine already, for the Chrome that comes with it.
+            - run: npx playwright install --only-shell chromium
             - run: npm run test:e2e
             - run: npm run test:starter -- --browser
             - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -1,6 +1,9 @@
 import { expect, type Page, test } from '@playwright/test'
 import type {} from './charts.test.ts'
 
+// Nothing here trades, so that these can run beside each other.
+test.describe.configure({ mode: 'parallel' })
+
 const COMPONENTS = 'http://127.0.0.1:8893'
 
 async function ready(page: Page, symbol = 'AAPL'): Promise<void> {
