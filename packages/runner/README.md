@@ -54,7 +54,7 @@ const test = new Backtest(client, plan, { store })
 - In Node it is `new FileBars(folder)` of `@traderspost/runner/node`, with a folder for each person.
 - Each time, some of them are compared with those of TradersPost first. After a split all are others, and everything is read again. So is everything after
   30 days, as one bar of long ago that was corrected can be missed until then. Bars of the last three days are never kept.
-- `workers` of the same options are for a `Study`, which then uses all cores. See [the engine](../engine#on-all-cores).
+- `workers` of the same options are for a `Study`, which then uses several cores. See [the engine](../engine#on-several-cores).
 
 ## On live bars
 

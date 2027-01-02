@@ -152,11 +152,11 @@ const { result, efficiency } = await walkForward(asked, options)
 
 - `nearby` is the average score of the neighbors. A good score between bad ones was found by chance.
 - After trying many inputs, the best one looks better than it is. The result of `walkForward` is what to believe.
-- With `workers`, a search uses all cores of the computer. What it finds is the same. See below.
+- With `workers`, a search uses several cores of the computer. What it finds is the same. See below.
 - `run` of `search` runs each one in a way of your own, with `atOnce` as the number of them at a time.
 - `inspect` cuts the bars off and compares. It finds most mistakes and not all of them.
 
-### On all cores
+### On several cores
 
 A worker cannot be given a strategy, as that is code. It gets a file of its own that has the same ones:
 
@@ -180,13 +180,14 @@ const workers = new Workers(
 await search(asked, { ...options, workers })
 ```
 
+- There are as many as half of the cores, and not more than eight. `new Workers(make, { count })` takes another number. Each has the bars in memory.
 - They start with the first search and keep the bars. `workers.close()` ends them.
 - In Node, `Worker` and `parentPort` come from `node:worker_threads`, and the file calls `work([averages], parentPort)`.
 - A strategy is found by its name. Before a search, one worker runs the first bars and has to come to the same as the page. Otherwise, and when a worker does
   not start, the search runs in the page.
 - A `goal` that is a function of your own stays in the page too. Only the runs go to the workers.
-- `workers.luck(result)` is `luckOf` on all cores, and `luckInPieces(result)` the same in the page without holding it up.
-- Several symbols share the money of one account, so one such run is on one core. A search over them uses all.
+- `workers.luck(result)` is `luckOf` on several cores, and `luckInPieces(result)` the same in the page without holding it up.
+- Several symbols share the money of one account, so one such run is on one core. A search over them uses several.
 
 ## Rules and costs
 

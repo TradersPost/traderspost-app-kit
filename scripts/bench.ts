@@ -167,6 +167,7 @@ if (engine.Workers !== undefined) {
             new Worker(new URL('./bench-worker.ts', import.meta.url), {
                 workerData: files,
             }),
+        { count: 5 },
     )
     for (const [name, bars] of [
         ['1 day', day],
@@ -175,7 +176,7 @@ if (engine.Workers !== undefined) {
         let since = 0
         let first = Infinity
         await best(
-            `search, 100 inputs on ${name}, in workers`,
+            `search, 100 inputs on ${name}, in 5 workers`,
             () => {
                 since = performance.now()
 
@@ -201,7 +202,7 @@ if (engine.Workers !== undefined) {
             },
         )
     }
-    await best('luck, 1,000 times, in workers', () => workers.luck(result))
+    await best('luck, 1,000 times, in 5 workers', () => workers.luck(result))
     workers.close()
 }
 const members = Array.from({ length: 20 }, (_, index) => ({

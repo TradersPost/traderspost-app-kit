@@ -216,11 +216,19 @@ const MOST_BARS = 8_000_000
 const PROVEN_BARS = 5_000
 /** How many runs wait at each worker, so that it has the next one at hand. */
 const AHEAD = 2
-/** A page needs one core for itself. */
-const OTHER_CORES = Math.max(
-    1,
-    ((globalThis as { navigator?: { hardwareConcurrency?: number } }).navigator
-        ?.hardwareConcurrency ?? 4) - 1,
+/** Half of the cores, as the others are slower, or are two names of the same one, and the page and other programs need some too. More were slower. */
+const USUAL = Math.min(
+    8,
+    Math.max(
+        1,
+        Math.floor(
+            ((
+                globalThis as {
+                    navigator?: { hardwareConcurrency?: number }
+                }
+            ).navigator?.hardwareConcurrency ?? 4) / 2,
+        ),
+    ),
 )
 
 interface Hand {
@@ -235,7 +243,7 @@ interface Hand {
 }
 
 /**
- * Runs strategies in workers, as many at a time as there are cores. They start when they are needed first, and stay for the next search until `close`.
+ * Runs strategies in workers, several at a time. They start when they are needed first, and stay for the next search until `close`.
  * Their results are those of a run in the page, to the last digit.
  */
 export class Workers {
@@ -247,8 +255,8 @@ export class Workers {
     constructor(
         /** Makes a worker whose file calls `work`. */
         make: () => AnyWorker,
-        /** How many there are at most. Left out, all cores but one. */
-        { count = OTHER_CORES }: { count?: number } = {},
+        /** How many there are at most. Left out, as many as half of the cores, and not more than eight. */
+        { count = USUAL }: { count?: number } = {},
     ) {
         this.#make = make
         this.#most = Math.max(1, count)

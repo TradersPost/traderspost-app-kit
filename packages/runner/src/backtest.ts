@@ -133,7 +133,7 @@ export class Backtest extends Store {
             workers,
             store = null,
         }: {
-            /** For a `Study` of the test, which then runs on all cores. */
+            /** For a `Study` of the test, which then runs on several cores. */
             workers?: Workers
             /** Where bars stay for the next time. See `PageBars`. */
             store?: BarStore | null
