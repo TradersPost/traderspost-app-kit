@@ -4,7 +4,7 @@ A pretend TradersPost API that runs on your computer, with invented accounts, pr
 without a broker. It works with an app in any language. Part of the [TradersPost App Kit](https://github.com/TradersPost/traderspost-app-kit).
 
 ```bash
-npx https://github.com/TradersPost/traderspost-app-kit/releases/download/v0.26.1/mock.tgz
+npx https://github.com/TradersPost/traderspost-app-kit/releases/download/v0.27.0/mock.tgz
 ```
 
 The packages are not on npm yet. Once they are, it is `npx @traderspost/mock`.

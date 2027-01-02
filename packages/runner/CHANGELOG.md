@@ -1,5 +1,23 @@
 # @traderspost/runner
 
+## 0.4.0
+
+### Minor Changes
+
+- 90a6029: A search and a walk forward can run on several cores: give `workers` to `search`, `walkForward` or `Backtest`. What they find is the same
+- 90a6029: A signal of a live run leaves sooner: the connection is open before a bar ends, the journal keeps its file open, and nothing that can wait goes before the signal. A journal of your own can have `addSoon` for entries nobody waits for
+- 90a6029: A test can have 20 years of one-minute bars. Pages of bars are read side by side, and `PageBars` or `FileBars` keeps them for the next time. While an input is changed, each result shows before the next one runs
+
+### Patch Changes
+
+- 90a6029: Two orders of a live run that fill at the same price are two signals. They had the same number and key, so the second one could be taken for the first. A refusal that comes while the next signal is written down no longer makes the run forget that one
+- Updated dependencies [90a6029]
+- Updated dependencies [90a6029]
+- Updated dependencies [90a6029]
+    - @traderspost/engine@0.6.0
+    - @traderspost/accounts@0.13.0
+    - @traderspost/analytics@0.2.4
+
 ## 0.3.3
 
 ### Patch Changes

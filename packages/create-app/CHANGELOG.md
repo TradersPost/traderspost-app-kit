@@ -1,5 +1,11 @@
 # @traderspost/create-app
 
+## 0.3.2
+
+### Patch Changes
+
+- A new app starts with the packages of v0.27.0, and its guide for agents says how a search uses several cores and where bars are kept.
+
 ## 0.3.1
 
 ### Patch Changes

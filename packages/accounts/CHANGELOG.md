@@ -1,5 +1,11 @@
 # @traderspost/accounts
 
+## 0.13.0
+
+### Minor Changes
+
+- 90a6029: A test can have 20 years of one-minute bars. Pages of bars are read side by side, and `PageBars` or `FileBars` keeps them for the next time. While an input is changed, each result shows before the next one runs
+
 ## 0.12.0
 
 ### Minor Changes

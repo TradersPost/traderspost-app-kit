@@ -14,7 +14,7 @@ One command makes a small app that works: a chart with your trades on it, an ord
 [Node](https://nodejs.org) 24 or newer, and no account, as it runs on invented ones:
 
 ```bash
-npx https://github.com/TradersPost/traderspost-app-kit/releases/download/v0.26.1/create-app.tgz my-app
+npx https://github.com/TradersPost/traderspost-app-kit/releases/download/v0.27.0/create-app.tgz my-app
 cd my-app
 npm install
 npm run demo
@@ -49,7 +49,7 @@ never break, such as sending an order twice.
 **You have an app already?** Add only the guide to it, and let your agent do the rest:
 
 ```bash
-npx https://github.com/TradersPost/traderspost-app-kit/releases/download/v0.26.1/create-app.tgz --guide
+npx https://github.com/TradersPost/traderspost-app-kit/releases/download/v0.27.0/create-app.tgz --guide
 ```
 
 ```text
