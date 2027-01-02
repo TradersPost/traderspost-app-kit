@@ -112,6 +112,7 @@ run.onChange(() => console.log(run.state, run.position, run.signals))
 - A part of a position is closed as a percentage, so the account may trade another size. Futures are closed by their number of contracts.
 - For adding to a position and for turning around, the subscription has to allow that.
 - Changing the inputs or the settings is another run, and needs a journal of its own. After changing the code of a strategy, start a new one too.
+- When the journal cannot be written, the run fails and sends nothing more, also not with `stop({ isGettingOut: true })`, as nobody would know of that signal after a restart. A position that is open then stays open: close it at your broker, or start the run again.
 
 ## What is in it
 
