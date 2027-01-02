@@ -188,9 +188,10 @@ const LIGHT_HEIGHT = 900
 
 /** Without the names of the parts, and with nothing behind what is open. */
 const PLAIN = `.title { visibility: hidden; }
-#page:has([role=dialog], [role=menu], .tp-signal) { visibility: hidden; }
+body:has([role=dialog], [role=menu], .tp-signal) #page { visibility: hidden; }
 [role=dialog], [role=menu], .tp-signals { visibility: visible; }
-#page:has([role=listbox]) section:not(:has([role=listbox])) { visibility: hidden; }`
+[data-slot=dialog-overlay] { display: none; }
+body:has([role=listbox]) section:not(:has([aria-expanded=true])) { visibility: hidden; }`
 
 function openOrder(page: Page): Promise<void> {
     return partOf(page, 'OpenOrdersTable').getByText('AAPL').click()
