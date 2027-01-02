@@ -33,6 +33,11 @@ export type Entry =
 export interface Journal {
     read(): Promise<Entry[]>
     add(entry: Entry): Promise<void>
+    /**
+     * For what nothing has to wait for: it is kept a moment later, or together with the next one. When that fails, every `add` after it has to fail too.
+     * Without this, `add` is used for all.
+     */
+    addSoon?(entry: Entry): void
     close?(): Promise<void>
 }
 

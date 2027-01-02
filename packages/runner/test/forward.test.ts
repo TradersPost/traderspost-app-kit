@@ -1,4 +1,11 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readFileSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Instrument, Link, LiveSource } from '@traderspost/accounts'
@@ -286,6 +293,104 @@ describe('a run', () => {
     })
 })
 
+describe('how fast a signal leaves', () => {
+    const enter = async () => {
+        desk.close(candle(0, [100, 101, 100, 101]))
+        await settle()
+        at(1)
+        desk.say(flat(1, 101))
+    }
+
+    test('it is remembered before it is sent, and a bar without a signal holds nothing up', async () => {
+        const journal = new MemoryJournal()
+        const { promise, resolve } = Promise.withResolvers<void>()
+        const waits: string[] = []
+        const soon: string[] = []
+        const slow: Journal = {
+            read: () => journal.read(),
+            add: async entry => {
+                waits.push(entry.type)
+                if (entry.type === 'step') {
+                    await promise
+                }
+            },
+            addSoon: entry => soon.push(entry.type),
+        }
+        const forward = await started({}, slow)
+        await enter()
+        await settle()
+        expect(soon).toEqual(['step'])
+        expect(waits).toEqual(['start', 'step'])
+        expect(desk.sent).toEqual([])
+        expect(forward.signals).toEqual([])
+        resolve()
+        await settle()
+        expect(desk.sent).toHaveLength(1)
+    })
+
+    test('who listens is told after it left', async () => {
+        const forward = await started()
+        const sent: number[] = []
+        forward.onChange(() => {
+            if (forward.signals.length > 0) {
+                sent.push(desk.sent.length)
+            }
+        })
+        await enter()
+        await settle()
+        expect(sent[0]).toBe(1)
+        expect(forward.signals[0]?.state).toBe('sent')
+    })
+
+    test('the next signal does not wait until an answer is written down', async () => {
+        const { promise, resolve } = Promise.withResolvers<void>()
+        const slow: Journal = {
+            read: async () => [],
+            add: entry =>
+                entry.type === 'answer' ? promise : Promise.resolve(),
+        }
+        await started({}, slow)
+        await enter()
+        desk.say(candle(1, [101, 106, 101, 106]))
+        await settle()
+        expect(desk.asked().map(([action]) => action)).toEqual(['buy', 'exit'])
+        resolve()
+    })
+
+    test('the way to TradersPost is opened before a bar ends, and stays open while there is a position', async () => {
+        const clock = vi
+            .spyOn(desk.client.market, 'getClock')
+            .mockRejectedValue(new Error('Busy'))
+        const forward = await started()
+        desk.say(flat(0))
+        await vi.advanceTimersByTimeAsync(56_900)
+        expect(clock).not.toHaveBeenCalled()
+        await vi.advanceTimersByTimeAsync(1_100)
+        expect(clock).toHaveBeenCalledOnce()
+        desk.close(candle(0, [100, 101, 100, 101]))
+        desk.say(flat(1, 101))
+        await settle()
+        expect(forward.isIn).toBe(true)
+        await vi.advanceTimersByTimeAsync(9_500)
+        expect(clock).toHaveBeenCalledTimes(4)
+        // Without prices the market is closed.
+        await vi.advanceTimersByTimeAsync(300_000)
+        expect(clock.mock.calls.length).toBeLessThan(16)
+        const count = clock.mock.calls.length
+        await forward.stop()
+        await vi.advanceTimersByTimeAsync(60_000)
+        expect(clock).toHaveBeenCalledTimes(count)
+    })
+
+    test('without a strategy to send to nobody is asked', async () => {
+        const clock = vi.spyOn(desk.client.market, 'getClock')
+        await started({ sendTo: null })
+        desk.say(flat(0))
+        await vi.advanceTimersByTimeAsync(60_000)
+        expect(clock).not.toHaveBeenCalled()
+    })
+})
+
 describe('what goes wrong', () => {
     const enter = async () => {
         desk.close(candle(0, [100, 101, 100, 101]))
@@ -498,6 +603,34 @@ describe('a journal in a file', () => {
         expect(await two.read()).toEqual([answer(1)])
         await two.add(answer(2))
         expect(await two.read()).toEqual([answer(1), answer(2)])
+    })
+
+    test('keeps the order, whether something waits for an entry or not', async () => {
+        const path = join(folder, 'run.jsonl')
+        const one = new FileJournal(path)
+        await one.read()
+        one.addSoon(answer(1))
+        one.addSoon(answer(2))
+        const added = one.add(answer(3))
+        one.addSoon(answer(4))
+        await added
+        const lines = () => readFileSync(path, 'utf8').split('\n').length - 1
+        expect(lines()).toBeGreaterThanOrEqual(3)
+        await one.close()
+        const two = new FileJournal(path)
+        expect(await two.read()).toEqual([1, 2, 3, 4].map(answer))
+        await two.close()
+    })
+
+    test('after something could not be written, nothing is', async () => {
+        const path = join(folder, 'none', 'run.jsonl')
+        const one = new FileJournal(path)
+        one.addSoon(answer(1))
+        await expect(one.add(answer(2))).rejects.toThrow()
+        mkdirSync(join(folder, 'none'))
+        await expect(one.add(answer(3))).rejects.toThrow()
+        await expect(one.close()).rejects.toThrow()
+        expect(existsSync(path)).toBe(false)
     })
 
     test('is for one program', async () => {

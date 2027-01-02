@@ -1,7 +1,7 @@
 // For a program on a server.
 import { createHash } from 'node:crypto'
+import * as files from 'node:fs'
 import {
-    appendFile,
     mkdir,
     open,
     readdir,
@@ -11,6 +11,7 @@ import {
     writeFile,
 } from 'node:fs/promises'
 import { join } from 'node:path'
+import { promisify } from 'node:util'
 import { deserialize, serialize } from 'node:v8'
 import type { Entry, Journal } from './journal.ts'
 import type { BarStore, KeptBars } from './store.ts'
@@ -32,10 +33,28 @@ const isRunning = (process_: number): boolean => {
 const isMissing = (error: unknown): boolean =>
     (error as NodeJS.ErrnoException).code === 'ENOENT'
 
+// By number and not by `FileHandle`, which ends the program when nobody closes it.
+const openFile = promisify(files.open)
+const appendTo = promisify(files.appendFile)
+const syncFile = promisify(files.fdatasync)
+const closeFile = promisify(files.close)
+
+/** How long an entry that nothing waits for may wait for the next one, in milliseconds. */
+const SOON = 20
+
 /** A journal in a file, one entry on each line. Only one program can have it at a time. */
 export class FileJournal implements Journal {
     #path: string
     #lock: string
+    /** It stays open, as opening it takes as long as writing to it. */
+    #file: Promise<number> | null = null
+    /** The lines that are not written yet. */
+    #lines: string[] = []
+    /** Until all of them so far are on the disk. After a failure it stays failed, as the next line would come after a hole. */
+    #written: Promise<void> = Promise.resolve()
+    /** The write that did not begin yet and takes all lines there are by then. */
+    #next: Promise<void> | null = null
+    #timer: ReturnType<typeof setTimeout> | undefined
 
     constructor(path: string) {
         this.#path = path
@@ -66,14 +85,58 @@ export class FileJournal implements Journal {
         return lines.map(line => JSON.parse(line) as Entry)
     }
 
-    async add(entry: Entry): Promise<void> {
-        await appendFile(this.#path, `${JSON.stringify(entry)}\n`, {
-            flush: true,
-        })
+    /** Done when it is on the disk, and not only on its way there: it has to outlast a power cut. */
+    add(entry: Entry): Promise<void> {
+        this.#lines.push(`${JSON.stringify(entry)}\n`)
+
+        return this.#write()
+    }
+
+    addSoon(entry: Entry): void {
+        this.#lines.push(`${JSON.stringify(entry)}\n`)
+        // A failure shows at the next one that is waited for.
+        this.#timer ??= setTimeout(() => {
+            this.#write().catch(() => {})
+        }, SOON)
     }
 
     async close(): Promise<void> {
-        await rm(this.#lock, { force: true })
+        try {
+            await this.#write()
+        } finally {
+            const file = (await this.#file?.catch(() => null)) ?? null
+            this.#file = null
+            if (file !== null) {
+                await closeFile(file)
+            }
+            await rm(this.#lock, { force: true })
+        }
+    }
+
+    /** One write after the other. Those that come while one is on its way go together in the next. */
+    #write(): Promise<void> {
+        clearTimeout(this.#timer)
+        this.#timer = undefined
+        if (this.#next !== null) {
+            return this.#next
+        }
+        const next = this.#written.then(async () => {
+            this.#next = null
+            const text = this.#lines.splice(0).join('')
+            if (text === '') {
+                return
+            }
+            this.#file ??= openFile(this.#path, 'a')
+            const file = await this.#file
+            await appendTo(file, text)
+            await syncFile(file)
+        })
+        this.#next = next
+        this.#written = next
+        // Whoever waits for it is told.
+        next.catch(() => {})
+
+        return next
     }
 
     async #take(): Promise<void> {

@@ -102,6 +102,12 @@ run.onChange(() => console.log(run.state, run.position, run.signals))
 - After a break, entries that are late are `missed`, as the price is another one by now. Exits are always sent.
 - A fill at a broker has another price than the simulation, and the broker can refuse. Compare `run.signals` with the trades of the strategy: the
   `signalId` is the same.
+- **A signal leaves about a millisecond after the price came**, and the journal adds what the disk takes: a signal is on the disk before it is sent, also
+  for when the power goes. That is less than a millisecond to some on a server, and about five on a Mac. `npm run bench:live` measures it. How long the way
+  to TradersPost takes, and its broker, comes on top and is much more.
+- Before a bar ends, and every three seconds while there is a position, it asks TradersPost for the market clock. So the connection is open when a signal
+  has to leave. That is up to 20 of the 300 questions a minute, for all runs of a program together.
+- A bar is closed when the stream says so, or when the next one begins. No clock closes it before, as its last price can still be on the way.
 - A run starts without a position, and its first order can come when the bar that is forming closes.
 - A part of a position is closed as a percentage, so the account may trade another size. Futures are closed by their number of contracts.
 - For adding to a position and for turning around, the subscription has to allow that.
