@@ -51,7 +51,7 @@ export function CompareDialog({
                 find={find}
                 onPick={one => tools.compare(one)}
             />
-            <p className="tp:mx-0 tp:mt-1.5 tp:mb-0 tp:text-[13px] tp:text-muted">
+            <p className="tp:mx-0 tp:mt-1.5 tp:mb-0 tp:text-[13px] tp:text-muted-foreground">
                 All are drawn in percent, from the first bar you see.
             </p>
             {tools.compared.length > 0 && (

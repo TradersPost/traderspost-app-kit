@@ -12,7 +12,7 @@ const Field = ({
     children: ReactNode
 }) => (
     // biome-ignore lint/a11y/noLabelWithoutControl: the field is in `children`.
-    <label className="tp:grid tp:gap-1 tp:text-muted">
+    <label className="tp:grid tp:gap-1 tp:text-muted-foreground">
         {label}
         {children}
     </label>
@@ -62,13 +62,13 @@ export const Check = ({
 }: { label: ReactNode } & ComponentProps<'input'>) => (
     <label
         className={cx(
-            'tp:flex tp:cursor-pointer tp:items-center tp:gap-1.5 tp:text-muted',
+            'tp:flex tp:cursor-pointer tp:items-center tp:gap-1.5 tp:text-muted-foreground',
             className,
         )}
     >
         <input
             type="checkbox"
-            className="tp:m-0 tp:size-4 tp:flex-none tp:accent-button"
+            className="tp:m-0 tp:size-4 tp:flex-none tp:accent-primary"
             {...input}
         />
         {label}
@@ -76,7 +76,7 @@ export const Check = ({
 )
 
 const PLAIN_OPTION =
-    'tp:rounded-md tp:px-2.25 tp:py-1.25 tp:has-checked:bg-line tp:has-checked:text-text'
+    'tp:rounded-md tp:px-2.25 tp:py-1.25 tp:has-checked:bg-border tp:has-checked:text-foreground'
 
 /** A few values beside each other, one of them on: the timeframe of a chart, live or paper, buy or sell. */
 export function Segments({
@@ -116,7 +116,7 @@ export function Segments({
                     key={one}
                     data-value={one}
                     className={cx(
-                        'tp:relative tp:cursor-pointer tp:text-center tp:whitespace-nowrap tp:not-has-checked:text-muted tp:hover:not-has-checked:text-text tp:has-checked:font-bold tp:has-focus-visible:outline-2 tp:has-focus-visible:outline-accent tp:has-disabled:cursor-default tp:has-disabled:opacity-50',
+                        'tp:relative tp:cursor-pointer tp:text-center tp:whitespace-nowrap tp:not-has-checked:text-muted-foreground tp:hover:not-has-checked:text-foreground tp:has-checked:font-bold tp:has-focus-visible:outline-2 tp:has-focus-visible:outline-link tp:has-disabled:cursor-default tp:has-disabled:opacity-50',
                         optionClass,
                     )}
                 >
@@ -152,7 +152,7 @@ export const SideChoice = ({
         value={value}
         options={options}
         onChoose={onChoose}
-        className="tp:gap-1 tp:rounded-[10px] tp:bg-raised tp:p-1"
+        className="tp:gap-1 tp:rounded-[10px] tp:bg-card tp:p-1"
         optionClass="tp:flex-1 tp:rounded-[7px] tp:p-2 tp:has-checked:text-white tp:data-[value=buy]:has-checked:bg-buy tp:data-[value=sell]:has-checked:bg-sell"
     />
 )

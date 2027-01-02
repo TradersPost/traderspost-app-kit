@@ -40,13 +40,24 @@
     },
     "overrides": [
         {
+            "includes": ["packages/ui/src/*.tsx", "packages/ui/src/*.ts"],
+            "linter": {
+                "enabled": false
+            },
+            "assist": {
+                "enabled": false
+            }
+        },
+        {
             "includes": ["packages/react-native/**"],
             "linter": {
                 "rules": {
                     "correctness": {
                         "noReactNativeRawText": {
                             "level": "error",
-                            "options": { "skip": ["Words", "Empty", "Heading"] }
+                            "options": {
+                                "skip": ["Words", "Empty", "Heading"]
+                            }
                         }
                     }
                 }
@@ -55,7 +66,11 @@
         {
             "includes": ["packages/react-native/src/ChartPage.tsx"],
             "linter": {
-                "rules": { "correctness": { "noReactNativeRawText": "off" } }
+                "rules": {
+                    "correctness": {
+                        "noReactNativeRawText": "off"
+                    }
+                }
             }
         }
     ],

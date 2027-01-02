@@ -14,8 +14,8 @@ const TAPS: Record<QuickAction, string> = {
     buy: 'tp:min-h-26 tp:border-0 tp:bg-buy tp:text-white tp:max-wide:min-h-22',
     sell: 'tp:min-h-26 tp:border-0 tp:bg-sell tp:text-white tp:max-wide:min-h-22',
     reverse:
-        'tp:min-h-16 tp:border tp:border-solid tp:border-edge tp:bg-line tp:text-text',
-    flatten: 'tp:min-h-16 tp:border-0 tp:bg-text tp:text-page',
+        'tp:min-h-16 tp:border tp:border-solid tp:border-edge tp:bg-border tp:text-foreground',
+    flatten: 'tp:min-h-16 tp:border-0 tp:bg-foreground tp:text-background',
 }
 const isEntry = (action: QuickAction): action is OrderSide =>
     action === 'buy' || action === 'sell'
@@ -89,7 +89,7 @@ export function TapButtons({
                     </span>
                 </button>
             ))}
-            <p className="tp:col-span-full tp:m-0 tp:text-[13px] tp:text-muted tp:empty:hidden">
+            <p className="tp:col-span-full tp:m-0 tp:text-[13px] tp:text-muted-foreground tp:empty:hidden">
                 {whyNoTap(quick, buttons)}
             </p>
         </div>
@@ -97,7 +97,7 @@ export function TapButtons({
 }
 
 const BOX =
-    'tp:m-0 tp:gap-3 tp:rounded-xl tp:border tp:border-solid tp:bg-raised tp:p-3'
+    'tp:m-0 tp:gap-3 tp:rounded-xl tp:border tp:border-solid tp:bg-card tp:p-3'
 
 /** Turns one-tap trading on, after it says what that means, and off. This is the only question before an order. */
 export function TapSwitch({
@@ -130,7 +130,7 @@ export function TapSwitch({
                 className={cx(
                     BOX,
                     'tp:flex tp:items-center tp:justify-between',
-                    isLive ? 'tp:border-down' : 'tp:border-accent',
+                    isLive ? 'tp:border-down' : 'tp:border-link',
                 )}
             >
                 <p className="tp:m-0">
@@ -151,7 +151,7 @@ export function TapSwitch({
             className={cx(
                 BOX,
                 // Below each other where the button has no room for its words.
-                'tp:flex tp:flex-wrap tp:items-end tp:border-line',
+                'tp:flex tp:flex-wrap tp:items-end tp:border-border',
             )}
             aria-label="One-tap trading"
             onSubmit={event => {
@@ -183,7 +183,7 @@ export function TapSwitch({
                     : 'Turn on one-tap trading'}
             </Button>
             {why !== null && why !== 'nothing' && (
-                <p className="tp:basis-full tp:m-0 tp:text-[13px] tp:text-muted">
+                <p className="tp:basis-full tp:m-0 tp:text-[13px] tp:text-muted-foreground">
                     {notQuickText(why, account, instrument.symbol)}{' '}
                     {why === 'not-allowed' && onAllow !== undefined && (
                         <Button look="link" onClick={onAllow}>

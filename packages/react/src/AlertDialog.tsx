@@ -50,7 +50,9 @@ export function AlertDialog({
                     Price alert: {instrument.symbol}
                 </h2>
                 {price !== null && (
-                    <span className="tp:text-muted">{priceText(price)}</span>
+                    <span className="tp:text-muted-foreground">
+                        {priceText(price)}
+                    </span>
                 )}
                 <CloseButton label="Close the alerts" onClick={onClose} />
             </header>
@@ -83,7 +85,7 @@ export function AlertDialog({
             <p
                 id={`${id}-why`}
                 role="status"
-                className="tp:mx-0 tp:mt-1.5 tp:mb-0 tp:text-[13px] tp:text-muted"
+                className="tp:mx-0 tp:mt-1.5 tp:mb-0 tp:text-[13px] tp:text-muted-foreground"
             >
                 {why || 'It works while this app is open, and sends no order.'}
             </p>
@@ -98,7 +100,7 @@ export function AlertDialog({
                             <span>
                                 {alertText(alert)}
                                 {alerts.priceOf(alert) === null && (
-                                    <span className="tp:block tp:text-[12px] tp:text-muted">
+                                    <span className="tp:block tp:text-[12px] tp:text-muted-foreground">
                                         No live price yet
                                     </span>
                                 )}

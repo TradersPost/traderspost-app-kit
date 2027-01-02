@@ -49,7 +49,7 @@ export function ShortcutDialog({ onClose }: { onClose: () => void }) {
                 </h2>
                 <CloseButton label="Close the shortcuts" onClick={onClose} />
             </header>
-            <p className="tp:mx-0 tp:mt-1.5 tp:mb-0 tp:text-[13px] tp:text-muted">
+            <p className="tp:mx-0 tp:mt-1.5 tp:mb-0 tp:text-[13px] tp:text-muted-foreground">
                 Click the chart first. None of them sends an order.
             </p>
             {Object.entries(SHORTCUTS).map(([part, keys]) => (
@@ -59,7 +59,7 @@ export function ShortcutDialog({ onClose }: { onClose: () => void }) {
                         {keys.map(([key, what]) => (
                             <div key={key} className="tp:contents">
                                 <dt>{what}</dt>
-                                <dd className="tp:m-0 tp:text-right tp:text-muted">
+                                <dd className="tp:m-0 tp:text-right tp:text-muted-foreground">
                                     <kbd className="tp:[font:inherit]">
                                         {key}
                                     </kbd>

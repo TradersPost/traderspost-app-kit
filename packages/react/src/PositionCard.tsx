@@ -19,7 +19,7 @@ import { useStore } from './use-store.ts'
 
 const LARGE =
     'tp:m-0 tp:h-9.5 tp:text-[28px]/[38px] tp:font-[750] tp:tracking-[-0.03em] tp:whitespace-nowrap tp:max-wide:h-8 tp:max-wide:text-[24px]/[32px]'
-const LINE = 'tp:col-span-full tp:m-0 tp:text-muted'
+const LINE = 'tp:col-span-full tp:m-0 tp:text-muted-foreground'
 
 /** What is held of one symbol and what it makes, large enough to see while looking at a chart. */
 export function PositionCard({
@@ -44,7 +44,7 @@ export function PositionCard({
     const isReading = now === null && state === 'loading' && book.hasAccount
     const sum = (name: string, amount: string, way = '') => (
         <div className="tp:flex tp:gap-2">
-            <dt className="tp:text-muted">{name}</dt>
+            <dt className="tp:text-muted-foreground">{name}</dt>
             <dd className={cx(WAY, 'tp:m-0 tp:font-semibold')} data-way={way}>
                 {isReading ? <Pending width="7ch" /> : amount}
             </dd>

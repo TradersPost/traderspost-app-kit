@@ -30,12 +30,14 @@ export function FlattenDialog({
             <h2 id={id} className={TITLE}>
                 {title}
             </h2>
-            <p className="tp:mx-0 tp:mt-1.5 tp:mb-3 tp:text-muted">{text}</p>
+            <p className="tp:mx-0 tp:mt-1.5 tp:mb-3 tp:text-muted-foreground">
+                {text}
+            </p>
             <ul className="tp:m-0 tp:max-h-[45vh] tp:list-none tp:overflow-y-auto tp:p-0">
                 {books.map(book => (
                     <li
                         key={book.account.key}
-                        className="tp:grid tp:grid-cols-[auto_minmax(0,1fr)] tp:items-center tp:gap-x-2.5 tp:gap-y-0.5 tp:border-0 tp:border-t tp:border-solid tp:border-line tp:py-2.5"
+                        className="tp:grid tp:grid-cols-[auto_minmax(0,1fr)] tp:items-center tp:gap-x-2.5 tp:gap-y-0.5 tp:border-0 tp:border-t tp:border-solid tp:border-border tp:py-2.5"
                     >
                         <BrokerLogo name={book.account.broker} />
                         <strong>{book.account.label}</strong>

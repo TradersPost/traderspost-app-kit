@@ -19,7 +19,7 @@ export const AccountName = ({
 /** Several accounts in the room of one: their logos over each other, and how many there are. */
 export const AccountNames = ({ accounts }: { accounts: Account[] }) => (
     <span className={LINE} title={listOf(accounts.map(({ label }) => label))}>
-        <span className="tp:inline-flex tp:*:not-first:-ml-1.5 tp:*:outline-2 tp:*:outline-solid tp:*:outline-page">
+        <span className="tp:inline-flex tp:*:not-first:-ml-1.5 tp:*:outline-2 tp:*:outline-solid tp:*:outline-surface">
             {[...new Set(accounts.map(({ broker }) => broker))].map(broker => (
                 <BrokerLogo key={broker} name={broker} />
             ))}

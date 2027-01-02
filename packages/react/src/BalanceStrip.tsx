@@ -6,7 +6,7 @@ import { Pending } from './Pending.tsx'
 import { useStore } from './use-store.ts'
 
 const DRAW_MS = 50
-const NOTE = 'tp:m-0 tp:whitespace-nowrap tp:text-muted'
+const NOTE = 'tp:m-0 tp:whitespace-nowrap tp:text-muted-foreground'
 
 /** What the account is worth, in one line. It has what its broker reports. */
 export function BalanceStrip({
@@ -45,7 +45,7 @@ export function BalanceStrip({
                 >
                     {figures.map(({ name, value, profit }) => (
                         <div key={name}>
-                            <dt className="tp:text-[12px] tp:text-muted">
+                            <dt className="tp:text-[12px] tp:text-muted-foreground">
                                 {name}
                             </dt>
                             <dd

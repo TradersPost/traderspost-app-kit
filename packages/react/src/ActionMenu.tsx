@@ -50,7 +50,7 @@ export function ActionMenu({
     return (
         <div
             ref={ref}
-            className="tp:fixed tp:inset-auto tp:m-0 tp:min-w-42.5 tp:rounded-[10px] tp:border tp:border-solid tp:border-line tp:bg-raised tp:p-1.5 tp:text-text tp:shadow-[0_8px_24px_var(--tp-shadow,#0008)]"
+            className="tp:fixed tp:inset-auto tp:m-0 tp:min-w-42.5 tp:rounded-[10px] tp:border tp:border-solid tp:border-border tp:bg-card tp:p-1.5 tp:text-foreground tp:shadow-[0_8px_24px_var(--shade)]"
             popover="auto"
             role="menu"
             tabIndex={-1}
@@ -63,7 +63,7 @@ export function ActionMenu({
                 }
             }}
         >
-            <p className="tp:mx-2 tp:mt-1 tp:mb-1.5 tp:text-muted tp:tabular-nums">
+            <p className="tp:mx-2 tp:mt-1 tp:mb-1.5 tp:text-muted-foreground tp:tabular-nums">
                 {title}
             </p>
             {actions.map(({ label, side, why = '', run }) => (

@@ -6,7 +6,7 @@ const isChoice = (one: unknown): one is ThemeChoice =>
     one === 'dark' || one === 'light' || one === 'system'
 
 /**
- * Whether the page is dark or light, which is remembered. It sets `data-theme` on `<html>`, and `theme.css` has the colors of both.
+ * Whether the page is dark or light, which is remembered. It sets `data-theme` and the class `dark` on `<html>`, and `theme.css` of `@traderspost/ui` has the colors of both.
  * `system` follows the device. Make it before anything is drawn.
  */
 export class Theme extends Store {
@@ -48,7 +48,10 @@ export class Theme extends Store {
     }
 
     #show(): void {
-        document.documentElement.dataset.theme = this.isLight ? 'light' : 'dark'
+        const { dataset, classList } = document.documentElement
+        dataset.theme = this.isLight ? 'light' : 'dark'
+        // What the components of shadcn/ui go by that an app added itself.
+        classList.toggle('dark', !this.isLight)
         this.changed()
     }
 }

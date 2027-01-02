@@ -1,0 +1,47 @@
+/* What the components need of a page, and only for them, so that they look the same in an app without Tailwind. It weighs nothing: any rule of an app wins. */
+:where([data-slot], [data-slot] *) {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0 solid var(--border);
+    outline-color: color-mix(in oklab, var(--ring) 50%, transparent);
+}
+:where([data-slot], [data-slot] *):where(button, input, select, textarea) {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    background: transparent;
+    border-radius: 0;
+}
+:where([data-slot], [data-slot] *):where(a) {
+    color: inherit;
+    text-decoration: inherit;
+}
+:where([data-slot], [data-slot] *):where(ol, ul, menu) {
+    list-style: none;
+}
+:where([data-slot], [data-slot] *):where(table) {
+    border-collapse: collapse;
+    text-indent: 0;
+}
+:where([data-slot], [data-slot] *):where(img, svg, video, canvas) {
+    display: block;
+    vertical-align: middle;
+}
+
+/* What a sticky cell, or a gap between two figures, has to be as its background. Set it on a box of your own that has a color. */
+:where([data-slot="card"]) {
+    --surface: var(--card);
+}
+:where(
+    [data-slot="dialog-content"],
+    [data-slot="alert-dialog-content"],
+    [data-slot="sheet-content"],
+    [data-slot="drawer-content"],
+    [data-slot="popover-content"]
+) {
+    --surface: var(--popover);
+}
+:where([data-slot="sidebar-inner"]) {
+    --surface: var(--sidebar);
+}

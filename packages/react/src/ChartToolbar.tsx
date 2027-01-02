@@ -210,7 +210,7 @@ const Tool = ({
         aria-label={name}
         aria-pressed={isOn}
         disabled={isOff}
-        className="tp:flex-none tp:rounded-md tp:px-2 tp:py-1 tp:aria-pressed:text-accent tp:max-phone:px-2.5 tp:max-phone:py-2"
+        className="tp:flex-none tp:rounded-md tp:px-2 tp:py-1 tp:aria-pressed:text-link tp:max-phone:px-2.5 tp:max-phone:py-2"
         onClick={onClick}
     >
         {icon === undefined ? (

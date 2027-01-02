@@ -4,7 +4,7 @@
 
 /* Your colors: theme.css of @traderspost/react has all of them.
 :root {
-    --tp-accent: #33a5f2;
+    --link: #33a5f2;
 } */
 
 .name {
@@ -20,14 +20,14 @@
 }
 .trade {
     padding: 16px;
-    border-left: 1px solid var(--tp-line);
+    border-left: 1px solid var(--border);
 }
 .account {
     grid-column: 1 / -1;
     display: grid;
     gap: 20px;
     padding: 16px;
-    border-top: 1px solid var(--tp-line);
+    border-top: 1px solid var(--border);
 }
 .account > output:empty {
     display: none;

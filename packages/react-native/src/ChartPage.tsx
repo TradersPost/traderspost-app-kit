@@ -268,7 +268,7 @@ function connect(chart: TradingChart, app: () => ChartPageProps): void {
 
 /** In a web view the page is the chart. In a browser it has the place the app gives it. */
 const ALONE = `
-html, body, #root { height: 100%; margin: 0; overflow: hidden; background: var(--tp-page); }
+html, body, #root { height: 100%; margin: 0; overflow: hidden; background: var(--background); }
 main { width: 100vw; height: 100vh; -webkit-user-select: none; user-select: none; }
 `
 const ON_PAGE = 'main { width: 100%; height: 100%; }'

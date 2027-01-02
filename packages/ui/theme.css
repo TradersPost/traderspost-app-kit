@@ -1,0 +1,141 @@
+/*
+ * The colors and shapes of an app, with the names that shadcn/ui gives them, and a few more for trading.
+ * Dark by itself. Light with `data-theme="light"` on `<html>`. Set one of them on `:root` after this file to have your own.
+ */
+@layer theme, base, components, utilities;
+@layer base {
+    :root {
+        color-scheme: dark;
+        --background: #0e141a;
+        --foreground: #f3f6f8;
+        --card: #151f27;
+        --card-foreground: var(--foreground);
+        --popover: #151f27;
+        --popover-foreground: var(--foreground);
+        --primary: #0a74ca;
+        --primary-foreground: #ffffff;
+        --secondary: #1d2c38;
+        --secondary-foreground: var(--foreground);
+        --muted: #1a2731;
+        --muted-foreground: #8e9dac;
+        --accent: #1f303d;
+        --accent-foreground: var(--foreground);
+        --destructive: #f23645;
+        --border: #233644;
+        --input: #233644;
+        --ring: #33a5f2;
+        --chart-1: #33a5f2;
+        --chart-2: #089981;
+        --chart-3: #f0b429;
+        --chart-4: #b07cf7;
+        --chart-5: #8e9dac;
+        --sidebar: var(--background);
+        --sidebar-foreground: var(--foreground);
+        --sidebar-primary: var(--primary);
+        --sidebar-primary-foreground: var(--primary-foreground);
+        --sidebar-accent: #13283a;
+        --sidebar-accent-foreground: var(--foreground);
+        --sidebar-border: var(--border);
+        --sidebar-ring: var(--ring);
+        --radius: 0.625rem;
+
+        /* For trading. */
+        --link: #33a5f2;
+        --edge: #3a5468;
+        --up: #089981;
+        --down: #f23645;
+        --wait: #f0b429;
+        --wait-text: #f0b429;
+        /* Behind white words, where the colors above are too light. */
+        --buy: #067a67;
+        --sell: #c9283a;
+        /* The sides of an option chain, and what is in the money there. */
+        --bid: #ff7a86;
+        --ask: #3fcdaf;
+        --in-money: #1b2c39;
+        /* The sign-in page. */
+        --glow: #123c5e;
+        --glow-far: #0f2233;
+        --soft: #c3ced8;
+        --logo-ink: #ffffff;
+        --shade: #0008;
+
+        /* What they were called before. Components that an app already has use these. */
+        --tp-page: var(--background);
+        --tp-raised: var(--card);
+        --tp-line: var(--border);
+        --tp-edge: var(--edge);
+        --tp-text: var(--foreground);
+        --tp-muted: var(--muted-foreground);
+        --tp-accent: var(--link);
+        --tp-button: var(--primary);
+        --tp-up: var(--up);
+        --tp-down: var(--down);
+        --tp-wait: var(--wait);
+        --tp-wait-text: var(--wait-text);
+        --tp-buy: var(--buy);
+        --tp-sell: var(--sell);
+        --tp-bid: var(--bid);
+        --tp-ask: var(--ask);
+        --tp-in-money: var(--in-money);
+        --tp-glow: var(--glow);
+        --tp-glow-far: var(--glow-far);
+        --tp-soft: var(--soft);
+        --tp-logo-ink: var(--logo-ink);
+        --tp-shadow: var(--shade);
+    }
+    :root[data-theme="light"] {
+        color-scheme: light;
+        --background: #ffffff;
+        --foreground: #16212b;
+        --card: #f3f6f9;
+        --popover: #ffffff;
+        --primary: #0a6cbd;
+        --secondary: #e6ecf2;
+        --muted: #e9eff4;
+        --muted-foreground: #566776;
+        --accent: #dfe8f0;
+        --destructive: #c9283a;
+        --border: #d5dee6;
+        --input: #d5dee6;
+        --ring: #0a6cbd;
+        --chart-1: #0a6cbd;
+        --chart-2: #067a67;
+        --chart-3: #b9770a;
+        --chart-4: #7c3fd1;
+        --chart-5: #566776;
+        --sidebar-accent: #dcebf8;
+        --link: #0a6cbd;
+        --edge: #9db0c0;
+        --up: #067a67;
+        --down: #c9283a;
+        --wait-text: #8a5a00;
+        --bid: #c9283a;
+        --ask: #067a67;
+        --in-money: #e3edf6;
+        --glow: #c4e2fb;
+        --glow-far: #eaf4fd;
+        --soft: #35434f;
+        --logo-ink: #16212b;
+        --shade: #1b2f4133;
+    }
+    /* Of a page. Plain elements keep the look of the browser or of your app. */
+    *,
+    ::before,
+    ::after {
+        box-sizing: border-box;
+    }
+    [hidden] {
+        display: none !important;
+    }
+    body {
+        margin: 0;
+        font:
+            14px / 1.4 "Inter Variable",
+            ui-sans-serif,
+            system-ui,
+            sans-serif;
+        color: var(--foreground);
+        background: var(--background);
+    }
+}

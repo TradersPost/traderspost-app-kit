@@ -24,7 +24,7 @@ export function Status({ order }: { order: Order }) {
             data-state={state}
             className={cx(
                 DOT,
-                'tp:whitespace-nowrap tp:data-[state=down]:before:bg-down tp:data-[state=on]:before:bg-accent tp:data-[state=up]:before:bg-up',
+                'tp:whitespace-nowrap tp:data-[state=down]:before:bg-down tp:data-[state=on]:before:bg-link tp:data-[state=up]:before:bg-up',
             )}
         >
             {name}

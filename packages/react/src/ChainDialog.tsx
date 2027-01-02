@@ -25,9 +25,9 @@ const SOME_DATES = [1, 2, 3, 4, 5, 6, 7]
 type Pick = (contract: Instrument, side: OrderSide, price: string) => void
 
 const DATES =
-    'tp:-mx-5 tp:flex tp:flex-none tp:gap-1.5 tp:overflow-x-auto tp:px-5 tp:pt-0.5 tp:pb-3 tp:[scrollbar-color:var(--tp-line,#233644)_transparent] tp:[scrollbar-width:thin]'
+    'tp:-mx-5 tp:flex tp:flex-none tp:gap-1.5 tp:overflow-x-auto tp:px-5 tp:pt-0.5 tp:pb-3 tp:[scrollbar-color:var(--border)_transparent] tp:[scrollbar-width:thin]'
 const DATE =
-    'tp:relative tp:grid tp:min-w-19 tp:flex-none tp:rounded-lg tp:border tp:border-solid tp:border-line tp:px-3 tp:py-1.5 tp:text-center tp:whitespace-nowrap'
+    'tp:relative tp:grid tp:min-w-19 tp:flex-none tp:rounded-lg tp:border tp:border-solid tp:border-border tp:px-3 tp:py-1.5 tp:text-center tp:whitespace-nowrap'
 
 /** The option chain: choose an expiration, then a price to buy or sell a contract at. It has the prices of the stream for as long as it is there. */
 export function ChainDialog({
@@ -89,7 +89,7 @@ export function ChainDialog({
                             key={expirationDate}
                             className={cx(
                                 DATE,
-                                'tp:cursor-pointer tp:hover:not-has-checked:border-edge tp:has-checked:border-accent tp:has-checked:bg-accent/20 tp:has-focus-visible:outline-2 tp:has-focus-visible:outline-offset-1 tp:has-focus-visible:outline-accent tp:has-focus-visible:outline-solid',
+                                'tp:cursor-pointer tp:hover:not-has-checked:border-edge tp:has-checked:border-link tp:has-checked:bg-link/20 tp:has-focus-visible:outline-2 tp:has-focus-visible:outline-offset-1 tp:has-focus-visible:outline-link tp:has-focus-visible:outline-solid',
                             )}
                         >
                             <input
@@ -106,7 +106,7 @@ export function ChainDialog({
                                     daysToExpiration,
                                 )}
                             </b>
-                            <span className="tp:text-[12px] tp:text-muted">
+                            <span className="tp:text-[12px] tp:text-muted-foreground">
                                 {awayText(daysToExpiration)}
                             </span>
                         </label>
@@ -115,7 +115,7 @@ export function ChainDialog({
             )}
             {rows.length === 0 ? (
                 <div id="chain-rows" className="tp-chain">
-                    <p className="tp:m-0 tp:grid tp:h-full tp:place-items-center tp:p-6 tp:text-center tp:text-muted">
+                    <p className="tp:m-0 tp:grid tp:h-full tp:place-items-center tp:p-6 tp:text-center tp:text-muted-foreground">
                         {chainText(chain)}
                     </p>
                 </div>
@@ -129,7 +129,7 @@ export function ChainDialog({
                 />
             )}
             <footer className="tp:flex tp:items-center tp:justify-between tp:gap-4 tp:pt-3.5">
-                <p className="tp:m-0 tp:text-[13px] tp:text-pretty tp:text-muted">
+                <p className="tp:m-0 tp:text-[13px] tp:text-pretty tp:text-muted-foreground">
                     Choose an ask to buy or a bid to sell, and review the order
                     before it is sent. Shaded contracts are in the money.
                 </p>

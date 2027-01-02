@@ -59,7 +59,7 @@ export function IndicatorDialog({
                 onClick={() => tools.add(type)}
             >
                 {title}
-                <span className="tp:text-muted">Add</span>
+                <span className="tp:text-muted-foreground">Add</span>
             </button>
         ))
 
@@ -103,7 +103,7 @@ export function IndicatorDialog({
                             </span>
                         </div>
                     ))}
-                    <p className="tp:mx-0 tp:mt-1.5 tp:mb-0 tp:text-[13px] tp:text-muted">
+                    <p className="tp:mx-0 tp:mt-1.5 tp:mb-0 tp:text-[13px] tp:text-muted-foreground">
                         The gear beside its name on the chart has its settings.
                     </p>
                 </>
@@ -126,7 +126,9 @@ export function IndicatorDialog({
             )}
             {list(found)}
             {all.length > 0 && found.length === 0 && (
-                <p className="tp:text-muted">No indicator has that name.</p>
+                <p className="tp:text-muted-foreground">
+                    No indicator has that name.
+                </p>
             )}
             {tools.canRun() && <Script tools={tools} />}
         </Dialog>

@@ -173,7 +173,7 @@ function Cell<Row extends Named>({
         ) : (
             <Button
                 look="link"
-                className="tp:font-bold tp:not-hover:text-text"
+                className="tp:font-bold tp:not-hover:text-foreground"
                 aria-label={`${symbol}: Show the chart of ${symbol}`}
                 onClick={() => onSymbol(row)}
             >
@@ -196,7 +196,7 @@ function Cell<Row extends Named>({
                     className={
                         isNumber
                             ? 'tp:ml-2 tp:inline-block tp:min-w-[5.2em] tp:opacity-80 tp:max-phone:ml-1.5 tp:max-phone:min-w-0'
-                            : 'tp:ml-2 tp:inline-block tp:max-w-[28em] tp:overflow-hidden tp:align-bottom tp:text-ellipsis tp:text-muted tp:max-phone:ml-0 tp:max-phone:block tp:max-phone:max-w-[45vw] tp:max-phone:whitespace-normal'
+                            : 'tp:ml-2 tp:inline-block tp:max-w-[28em] tp:overflow-hidden tp:align-bottom tp:text-ellipsis tp:text-muted-foreground tp:max-phone:ml-0 tp:max-phone:block tp:max-phone:max-w-[45vw] tp:max-phone:whitespace-normal'
                     }
                 >
                     {said}
@@ -221,7 +221,7 @@ function Nothing({
                 {['9ch', '7ch', '8ch'].map(width => (
                     <p
                         key={width}
-                        className="tp:m-0 tp:flex tp:h-9 tp:items-center tp:justify-between tp:border-0 tp:border-b tp:border-solid tp:border-line tp:px-3"
+                        className="tp:m-0 tp:flex tp:h-9 tp:items-center tp:justify-between tp:border-0 tp:border-b tp:border-solid tp:border-border tp:px-3"
                     >
                         <Pending width={width} />
                         <Pending width="4ch" />
@@ -236,8 +236,10 @@ function Nothing({
     const isFailed = book.read === 'failed'
 
     return (
-        <div className="tp:grid tp:gap-1 tp:p-6 tp:text-center tp:text-muted">
-            {!isFailed && <strong className="tp:text-text">{title}</strong>}
+        <div className="tp:grid tp:gap-1 tp:p-6 tp:text-center tp:text-muted-foreground">
+            {!isFailed && (
+                <strong className="tp:text-foreground">{title}</strong>
+            )}
             <p className="tp:m-0 tp:text-balance">
                 {isFailed ? unreadText(book.error, book.account) : hint}
             </p>

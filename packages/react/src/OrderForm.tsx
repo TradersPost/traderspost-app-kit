@@ -77,7 +77,7 @@ export function OrderForm({
         >
             {children}
             {held !== undefined && (
-                <p className="tp:mx-0 tp:mt-0 tp:mb-3 tp:flex tp:justify-between tp:rounded-md tp:border-0 tp:border-l-3 tp:border-solid tp:border-accent tp:bg-raised tp:px-2.5 tp:py-2 tp:text-[13px]">
+                <p className="tp:mx-0 tp:mt-0 tp:mb-3 tp:flex tp:justify-between tp:rounded-md tp:border-0 tp:border-l-3 tp:border-solid tp:border-link tp:bg-card tp:px-2.5 tp:py-2 tp:text-[13px]">
                     <span>
                         {positionText(held).replace(` ${held.symbol}`, '')} at{' '}
                         {priceOrNone(held.averageEntryPrice)}
@@ -86,7 +86,7 @@ export function OrderForm({
                 </p>
             )}
             <p
-                className="tp:mx-0 tp:mt-0 tp:mb-3 tp:text-muted tp:empty:absolute"
+                className="tp:mx-0 tp:mt-0 tp:mb-3 tp:text-muted-foreground tp:empty:absolute"
                 role="status"
             >
                 {isLoading ? <span className={HINT}>{why}</span> : why}
@@ -160,7 +160,7 @@ function Row({
             {note !== undefined && (
                 <p
                     id={noteId}
-                    className="tp:mx-0 tp:mt-2 tp:mb-0 tp:text-[13px] tp:text-muted tp:empty:absolute tp:empty:m-0"
+                    className="tp:mx-0 tp:mt-2 tp:mb-0 tp:text-[13px] tp:text-muted-foreground tp:empty:absolute tp:empty:m-0"
                     role="status"
                 >
                     {note}
@@ -248,10 +248,10 @@ function Sums({ ticket }: { ticket: Ticket }) {
 
     return (
         sums.length > 0 && (
-            <dl className="tp:m-0 tp:grid tp:gap-1.5 tp:border-0 tp:border-t tp:border-solid tp:border-line tp:pt-3 tp:text-[13px]">
+            <dl className="tp:m-0 tp:grid tp:gap-1.5 tp:border-0 tp:border-t tp:border-solid tp:border-border tp:pt-3 tp:text-[13px]">
                 {sums.map(([name, text]) => (
                     <div key={name} className="tp:flex tp:justify-between">
-                        <dt className="tp:text-muted">{name}</dt>
+                        <dt className="tp:text-muted-foreground">{name}</dt>
                         <dd className="tp:m-0">{text}</dd>
                     </div>
                 ))}
