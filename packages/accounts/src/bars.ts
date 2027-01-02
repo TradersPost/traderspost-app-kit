@@ -39,6 +39,8 @@ export interface BarsAsked {
     timeframe: BarTimeframe
     session: BarSessionChoice
     limit: number
+    /** Only what begins at this moment or later. */
+    start?: number | undefined
     /** Only what is before this moment. */
     end?: number | undefined
 }
@@ -47,7 +49,7 @@ export interface BarsAsked {
 export function barsOf(
     client: TradersPostClient,
     feed: Feed,
-    { symbol, assetClass, timeframe, session, limit, end }: BarsAsked,
+    { symbol, assetClass, timeframe, session, limit, start, end }: BarsAsked,
 ): Promise<BarList> {
     const asked = {
         symbol,
@@ -55,6 +57,9 @@ export function barsOf(
         session,
         limit,
         ...(assetClass === undefined ? {} : { assetClass }),
+        ...(start === undefined
+            ? {}
+            : { start: new Date(start).toISOString() }),
         ...(end === undefined ? {} : { end: new Date(end).toISOString() }),
     }
 

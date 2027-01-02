@@ -21,6 +21,7 @@ export {
     type TradeMeasures,
     tradeMeasuresOf,
 } from './measures.ts'
+export { type PackedBars, packBars, unpackBars } from './packed.ts'
 export {
     backtestTogether,
     backtestTogetherInPieces,

@@ -1,6 +1,19 @@
 // For a program on a server.
-import { appendFile, open, readFile, rm } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import {
+    appendFile,
+    mkdir,
+    open,
+    readdir,
+    readFile,
+    rename,
+    rm,
+    writeFile,
+} from 'node:fs/promises'
+import { join } from 'node:path'
+import { deserialize, serialize } from 'node:v8'
 import type { Entry, Journal } from './journal.ts'
+import type { BarStore, KeptBars } from './store.ts'
 
 /** Another program writes to the same journal. Both would send the same signals. */
 export class InUseError extends Error {}
@@ -82,5 +95,58 @@ export class FileJournal implements Journal {
             await rm(this.#lock, { force: true })
             await this.#take()
         }
+    }
+}
+
+/** Keeps bars in a folder that only you can read. They are for the person whose token read them: give each one a folder. */
+export class FileBars implements BarStore {
+    #folder: string
+
+    constructor(folder: string) {
+        this.#folder = folder
+    }
+
+    async read(key: string): Promise<KeptBars | null> {
+        try {
+            return deserialize(await readFile(this.#pathOf(key)))
+        } catch (error) {
+            if (isMissing(error)) {
+                return null
+            }
+            throw error
+        }
+    }
+
+    async write(key: string, kept: KeptBars): Promise<void> {
+        const path = this.#pathOf(key)
+        const draft = `${path}.${process.pid}`
+        await mkdir(this.#folder, { recursive: true, mode: 0o700 })
+        await writeFile(draft, serialize(kept), { mode: 0o600 })
+        // At once, so that nobody reads half of it.
+        await rename(draft, path)
+    }
+
+    async remove(key: string): Promise<void> {
+        await rm(this.#pathOf(key), { force: true })
+    }
+
+    async clear(): Promise<void> {
+        const names = await readdir(this.#folder).catch((error: unknown) => {
+            if (isMissing(error)) {
+                return []
+            }
+            throw error
+        })
+        await Promise.all(
+            names
+                .filter(name => name.includes('.bars'))
+                .map(name => rm(join(this.#folder, name), { force: true })),
+        )
+    }
+
+    #pathOf(key: string): string {
+        const name = createHash('sha256').update(key).digest('hex')
+
+        return join(this.#folder, `${name.slice(0, 32)}.bars`)
     }
 }

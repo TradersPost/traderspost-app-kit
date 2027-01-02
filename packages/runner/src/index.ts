@@ -12,8 +12,6 @@ export {
     feedFor,
     finerOf,
     MOST_BARS,
-    NoBarsError,
-    TooManyBarsError,
 } from './bars.ts'
 export {
     Forward,
@@ -26,9 +24,11 @@ export {
     type PerformancePoint,
     performanceOf,
 } from './performance.ts'
+export { NoBarsError, TooManyBarsError } from './shelf.ts'
 export {
     LiveMoneyError,
     type SentSignal,
     TargetError,
 } from './signals.ts'
+export { type BarStore, type KeptBars, PageBars } from './store.ts'
 export { type Looking, Study } from './study.ts'

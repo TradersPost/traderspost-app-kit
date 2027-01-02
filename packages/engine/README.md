@@ -72,6 +72,7 @@ console.log(result.summary.net, result.summary.maxDrawdown, result.trades)
 | `backtestTogether(strategy, members, options)` | Several symbols at the same time with the money of one account, and the result of each and of all                                                                |
 | `insideOf(bars, small)`                        | Finds the smaller bars inside of each bar, for the option `inside`                                                                                               |
 | `measuresOf(result)`                           | Everything there is to say about a result: Sharpe, Sortino, Calmar, SQN, alpha and beta, every drawdown, long and short, months and years                        |
+| `packBars(bars)`, `unpackBars(packed)`         | Bars as columns of numbers and back, to keep them or to send them                                                                                                |
 | `curveOf(result)`                              | The worth of the account at each bar as columns of numbers. With many bars that is faster than `result.equity`, which makes an object for each                   |
 | `search(asked, { space, goal })`               | Tries many inputs: all of them, some at random, or `smart`, which goes on from the best ones                                                                     |
 | `walkForward(asked, options)`                  | Finds inputs on some bars and tries them on the next ones, again and again                                                                                       |

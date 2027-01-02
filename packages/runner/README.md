@@ -37,6 +37,25 @@ test.setInput('fast', 12)
 For React, `StrategyFields`, `TestFields` and `TestNotes` are in [`@traderspost/react/backtest`](../react), and the components for results take
 `test.results`: `<PnlCurve results={test.results} />`.
 
+## Bars that stay
+
+A test keeps its bars while the page is open. With a store they are there the next time too, and only the newest ones are read:
+
+```ts
+import { Backtest, PageBars } from '@traderspost/runner'
+
+// An id of the person who is signed in.
+const store = new PageBars(userId)
+const test = new Backtest(client, plan, { store })
+```
+
+- **They are for that person only.** In a browser, those of one person are deleted when another one comes. Call `store.clear()` when somebody signs out. Do
+  not put them on a server for everybody.
+- In Node it is `new FileBars(folder)` of `@traderspost/runner/node`, with a folder for each person.
+- Each time, some of them are compared with those of TradersPost first. After a split all are others, and everything is read again. So is everything after
+  30 days, as one bar of long ago that was corrected can be missed until then. Bars of the last three days are never kept.
+- `workers` of the same options are for a `Study`, which then uses all cores. See [the engine](../engine#on-all-cores).
+
 ## On live bars
 
 `Forward` runs the same strategy on the bars as they come. Its orders fill in a simulation at the live price, and each fill is a signal to a strategy at
@@ -104,6 +123,7 @@ run.onChange(() => console.log(run.state, run.position, run.signals))
 | `Forward`                                                        | A run on live bars. It is a `Store`, with `state`, `link`, `result`, `position`, `signals`                                           |
 | `stop({ isGettingOut })`                                         | Ends a live run, and can close what is open                                                                                          |
 | `FileJournal` of `@traderspost/runner/node`                      | Remembers a live run in a file. Only one program can have it at a time                                                               |
+| `PageBars`, `FileBars` of `@traderspost/runner/node`             | Where bars stay for the next time                                                                                                    |
 | `BarReader`                                                      | Only the bars, read once and kept, with some before the first day for the indicators                                                 |
 | `TestedAnalytics`                                                | Any result of the engine as Analytics would answer it                                                                                |
 | `@traderspost/runner/text`                                       | In English: `noteTexts`, `testProblemText`, `stateText`, `inputText`, `forwardText`, `sentText`, `SIMULATED_TEXT` and `FORWARD_TEXT` |
@@ -113,7 +133,9 @@ run.onChange(() => console.log(run.state, run.position, run.signals))
 - **Show `SIMULATED_TEXT` wherever somebody sees a result.** A test is no promise, and how somebody else traded is not for a public page.
 - Stocks, crypto and forex have the bars of TradersPost. Those of futures come from a broker: give an `account` whose broker has them.
 - The prices of stocks have splits worked in, but not dividends.
-- A test reads up to 100,000 bars. That is a year of one-minute bars of a stock.
+- A test reads up to 3,000,000 bars of TradersPost, which is more than 20 years of one-minute bars of a stock, and 100,000 of a broker. TradersPost answers
+  2,000 of them at a time and 300 questions in a minute. So 20 years of five-minute bars are there after some seconds, and those of one-minute bars after
+  four or five minutes, the first time.
 - Only bars that are closed count, so a test up to today does not change with the bar that is still open.
 - For futures, a strategy trades one contract unless it says how many, and needs a tenth of their value in the account. A broker asks for its own margin.
 - The days are those of New York. Bars of a day or longer have no hour, and count for the day they are written with.

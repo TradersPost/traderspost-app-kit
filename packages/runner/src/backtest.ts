@@ -29,15 +29,9 @@ import type {
 } from '@traderspost/sdk'
 import { TestedAnalytics } from './analytics.ts'
 import { AssetReader } from './asset.ts'
-import {
-    BarReader,
-    finerOf,
-    isOfDays,
-    LENGTHS,
-    MOST_BARS,
-    NoBarsError,
-    TooManyBarsError,
-} from './bars.ts'
+import { BarReader, finerOf, isOfDays, LENGTHS } from './bars.ts'
+import { NoBarsError, TooManyBarsError } from './shelf.ts'
+import type { BarStore } from './store.ts'
 
 /** What is tried, and on what. */
 export interface Plan {
@@ -62,6 +56,10 @@ export interface Plan {
 }
 
 const DAY = 86_400_000
+/** A run that takes less, in milliseconds, is not given up for the next one. */
+const SOON = 300
+/** How many smaller bars tell how the price moved, at most. */
+const MOST_FINE = 100_000
 /** What a future needs in the account for its value. Brokers ask for more or less, and change it. */
 const FUTURES_MARGIN = 0.1
 
@@ -121,6 +119,10 @@ export class Backtest extends Store {
     #tested: TestedAnalytics | null = null
     #first = Promise.withResolvers<TestedAnalytics>()
     #run = new AbortController()
+    /** How long the last run took, in milliseconds. */
+    #took = Infinity
+    /** Whether the plan was changed since the run that is on its way began. */
+    #isNext = false
     #range: string
     #measures: { of: Result; are: Measures } | null = null
 
@@ -129,14 +131,17 @@ export class Backtest extends Store {
         plan: Plan,
         {
             workers,
+            store = null,
         }: {
             /** For a `Study` of the test, which then runs on all cores. */
             workers?: Workers
+            /** Where bars stay for the next time. See `PageBars`. */
+            store?: BarStore | null
         } = {},
     ) {
         super()
         this.workers = workers
-        this.#reader = new BarReader(client)
+        this.#reader = new BarReader(client, { store })
         this.#assets = new AssetReader(client)
         this.plan = plan
         const { from, to } = plan
@@ -189,7 +194,16 @@ export class Backtest extends Store {
                 }),
             ...change,
         }
-        this.run()
+        const isSmall = Object.keys(change).every(
+            name => name === 'inputs' || name === 'settings',
+        )
+        if (isSmall && this.state === 'running' && this.#took < SOON) {
+            // While somebody drags an input, each of these shows before the next one. Otherwise none would be done before the last.
+            this.#isNext = true
+            this.changed()
+        } else {
+            this.run()
+        }
     }
 
     setInput(name: string, value: InputValue): void {
@@ -203,6 +217,7 @@ export class Backtest extends Store {
     /** Runs the plan. One that still runs is given up. */
     async run(): Promise<void> {
         this.#run.abort()
+        this.#isNext = false
         const run = new AbortController()
         this.#run = run
         const { signal } = run
@@ -230,6 +245,7 @@ export class Backtest extends Store {
             )
             signal.throwIfAborted()
             this.#set({ state: 'running', progress: 0 })
+            const since = performance.now()
             const options = {
                 settings,
                 from,
@@ -253,6 +269,7 @@ export class Backtest extends Store {
                           ...(first.inside && { inside: first.inside }),
                       })
             signal.throwIfAborted()
+            this.#took = performance.now() - since
             this.result = result
             this.members = members
             this.#tested = new TestedAnalytics(result, {
@@ -262,9 +279,16 @@ export class Backtest extends Store {
             })
             this.#first.resolve(this.#tested)
             this.#show(plan)
+            if (this.#isNext) {
+                return await this.run()
+            }
             this.#set({ state: 'ready', progress: 1 })
         } catch (error) {
             if (!signal.aborted) {
+                // What was wrong can be right in the next one.
+                if (this.#isNext) {
+                    return await this.run()
+                }
                 this.#set({ state: 'failed', error })
             }
         }
@@ -324,7 +348,7 @@ export class Backtest extends Store {
         const now = Date.now()
         const from = Math.max(
             wanted.from,
-            now - MOST_BARS * LENGTHS[wanted.timeframe],
+            now - MOST_FINE * LENGTHS[wanted.timeframe],
         )
         if (from >= wanted.to) {
             return []

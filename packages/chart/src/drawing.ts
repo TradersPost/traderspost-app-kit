@@ -382,27 +382,29 @@ export function drawFills(
     { bars, coords, scale, bounds }: RendererLayerArgs,
 ): Mark[] {
     const marks = new Map<
-        string,
+        number,
         { index: number; isBuy: boolean; fills: Fill[] }
     >()
     for (const fill of fills) {
         const index = barAt(bars, fill.time)
-        // Before the first bar that is loaded, or after the newest one closed without another.
-        if (index < 0) {
+        const x = coords.logicalToX(index)
+        // Before the first bar that is loaded, or outside of what is shown. A test can have many thousands of them.
+        if (index < 0 || x < 0 || x > coords.width) {
             continue
         }
-        const key = `${index}${fill.isBuy}`
-        marks.set(key, {
-            index,
-            isBuy: fill.isBuy,
-            fills: [...(marks.get(key)?.fills ?? []), fill],
-        })
+        const key = 2 * index + (fill.isBuy ? 1 : 0)
+        const known = marks.get(key)
+        if (known === undefined) {
+            marks.set(key, { index, isBuy: fill.isBuy, fills: [fill] })
+        } else {
+            known.fills.push(fill)
+        }
     }
     const drawn: Mark[] = []
     for (const { index, isBuy, fills: here } of marks.values()) {
         const x = coords.logicalToX(index)
         const bar = bars[index]
-        if (bar === undefined || x < 0 || x > coords.width) {
+        if (bar === undefined) {
             continue
         }
         const edge = coords.priceToY(isBuy ? bar.low : bar.high, scale, bounds)

@@ -1,15 +1,17 @@
 import { ticksOf } from '@traderspost/analytics'
-import { luckOf } from '@traderspost/engine'
+import { type Luck, luckInPieces, luckOf } from '@traderspost/engine'
 import type { Backtest } from '@traderspost/runner'
 import { luckText } from '@traderspost/runner/text'
 import { cn } from 'cn'
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { amountIn } from './amounts.ts'
 import { Plot } from './Plot.tsx'
 import { useStore } from './use-store.ts'
 
 /** With fewer trades it says nothing. */
 const FEWEST = 10
+/** With more it is worked out in small pieces, so that the page does not stand still. */
+const MANY = 1_500
 
 /** How differently the same trades could have come out: drawn again a thousand times, half of the runs are in the inner band and 9 of 10 in the outer one. */
 export function LuckChart({
@@ -21,14 +23,42 @@ export function LuckChart({
 }) {
     useStore(test)
     const { result } = test
-    const luck = useMemo(
-        () =>
-            result === null || result.trades.length < FEWEST
-                ? null
-                : luckOf(result),
-        [result],
+    const hasFew = result === null || result.trades.length < FEWEST
+    const isQuick = !hasFew && result.trades.length < MANY
+    const quick = useMemo(
+        () => (isQuick ? luckOf(result) : null),
+        [isQuick, result],
     )
-    if (luck === null) {
+    const [slow, setSlow] = useState<Luck | null>(null)
+    useEffect(() => {
+        if (hasFew || isQuick) {
+            return
+        }
+        const stop = new AbortController()
+        luckInPieces(result, { signal: stop.signal }).then(
+            luck => {
+                if (!stop.signal.aborted) {
+                    setSlow(luck)
+                }
+            },
+            () => {},
+        )
+
+        return () => stop.abort()
+    }, [hasFew, isQuick, result])
+    // That of the test before stays until the next one is there.
+    const luck = isQuick ? quick : slow
+    if (!hasFew && luck === null) {
+        return (
+            <section
+                aria-label="Luck"
+                className={cn('tp-performance', className)}
+            >
+                <div className="tp-plot" />
+            </section>
+        )
+    }
+    if (hasFew || luck === null) {
         return (
             <p className={cn('tp-study-text', className)}>
                 There are too few trades to tell.

@@ -25,8 +25,9 @@ import {
 import type { BarSessionChoice, TradersPostClient } from '@traderspost/sdk'
 import { AssetReader } from './asset.ts'
 import { settingsOf } from './backtest.ts'
-import { feedFor, LENGTHS, NoBarsError, WARM_UP } from './bars.ts'
+import { feedFor, LENGTHS } from './bars.ts'
 import { type Entry, type Journal, MemoryJournal } from './journal.ts'
+import { NoBarsError, WARM_UP } from './shelf.ts'
 import {
     askedFor,
     checkTarget,

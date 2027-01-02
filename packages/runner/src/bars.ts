@@ -3,12 +3,14 @@ import {
     barsOf,
     type ChartBar,
     type Feed,
-    History,
     type Instrument,
     OWN_CLASSES,
     type Timeframe,
 } from '@traderspost/accounts'
 import type { BarSessionChoice, TradersPostClient } from '@traderspost/sdk'
+import { paceOf } from './pace.ts'
+import { NoBarsError, Shelf } from './shelf.ts'
+import type { BarStore } from './store.ts'
 
 const MINUTE = 60_000
 const DAY = 1_440 * MINUTE
@@ -48,23 +50,12 @@ export function finerOf({
     return isWhole ? (FINER[timeframe] ?? null) : null
 }
 
-/** How many bars before the first day the indicators get to start with. */
-export const WARM_UP = 300
-/** More than this takes minutes to read. */
-export const MOST_BARS = 100_000
+/** More than this takes too long to read, and too much memory. That is 20 years of one-minute bars of a stock and more. */
+export const MOST_BARS = 3_000_000
+/** A broker allows fewer questions in a minute. */
+const MOST_BARS_OF_BROKER = 100_000
 
 const OWN_FEED: Feed = { name: 'traderspost', label: 'TradersPost' }
-
-/** It was asked for more bars than one test should read. */
-export class TooManyBarsError extends Error {}
-/** Nothing was traded in that time, or nobody has bars of it. */
-export class NoBarsError extends Error {}
-
-/** Bars that were read, and what the last read of them is told. */
-interface Kept {
-    history: History
-    onPage: (olderEnd: number | null, count: number) => void
-}
 
 export interface BarsWanted {
     ticker: Instrument
@@ -97,13 +88,23 @@ export function feedFor(
 export const isOfDays = (timeframe: Timeframe): boolean =>
     LENGTHS[timeframe] >= DAY
 
-/** Reads bars and keeps them, so that trying other inputs reads nothing again. */
+/** Reads bars and keeps them, so that trying other inputs reads nothing again. With a store, the ones of long ago are still there the next time. */
 export class BarReader {
     #client: TradersPostClient
-    #kept = new Map<string, Kept>()
+    #store: BarStore | null
+    #shelves = new Map<string, Shelf>()
 
-    constructor(client: TradersPostClient) {
+    constructor(
+        client: TradersPostClient,
+        {
+            store = null,
+        }: {
+            /** Where bars stay for the next time, as `PageBars` or `FileBars`. */
+            store?: BarStore | null
+        } = {},
+    ) {
         this.#client = client
+        this.#store = store
     }
 
     /** Those of the time, with some before it. Only bars that are closed. */
@@ -120,52 +121,28 @@ export class BarReader {
             signal?: AbortSignal
         } = {},
     ): Promise<ChartBar[]> {
-        const { ticker, timeframe, session, from } = wanted
-        const now = Date.now()
-        const to = Math.min(wanted.to, now)
-        const kept = this.#keptOf(
+        const { ticker, timeframe, session, from, to } = wanted
+        const shelf = this.#shelfOf(
             feedFor(ticker, account),
             ticker,
             timeframe,
             session,
         )
-        const { history } = kept
-        kept.onPage = (olderEnd, count) => {
-            signal?.throwIfAborted()
-            if (count > MOST_BARS) {
-                throw new TooManyBarsError(
-                    'That are too many bars. Choose a longer timeframe or a shorter time.',
-                )
-            }
-            onProgress(
-                olderEnd === null
-                    ? 1
-                    : Math.min(1, Math.max(0, (now - olderEnd) / (now - from))),
-            )
-        }
-        if (history.bars.size > 0) {
-            await history.newest()
-        }
-        const bars = await history.read({ from, to })
+        const bars = await shelf.read(from, to, onProgress, signal)
         signal?.throwIfAborted()
-        const before = await history.read({ to: from, limit: WARM_UP })
-        signal?.throwIfAborted()
-        const closed = bars.filter(
-            ({ time }) => time + LENGTHS[timeframe] <= now,
-        )
-        if (closed.length === 0) {
+        if ((bars.at(-1)?.time ?? -Infinity) < from) {
             throw new NoBarsError('There are no bars of this symbol then.')
         }
 
-        return [...before, ...closed]
+        return bars
     }
 
-    #keptOf(
+    #shelfOf(
         feed: Feed,
         { symbol, assetClass }: Instrument,
         timeframe: Timeframe,
         session: BarSessionChoice,
-    ): Kept {
+    ): Shelf {
         const key = [
             feed.account,
             symbol,
@@ -173,28 +150,51 @@ export class BarReader {
             timeframe,
             session,
         ].join()
-        const known = this.#kept.get(key)
+        const known = this.#shelves.get(key)
         if (known !== undefined) {
             return known
         }
-        const history: History = new History(async asked => {
-            const page = await barsOf(this.#client, feed, {
-                symbol,
-                assetClass,
-                timeframe,
-                session,
-                ...asked,
-            })
-            kept.onPage(
-                page.olderEnd?.getTime() ?? null,
-                history.bars.size + page.data.length,
-            )
-
-            return page
+        const isOwn = feed.account === undefined
+        const pace = paceOf(this.#client, isOwn)
+        const shelf = new Shelf({
+            key,
+            store: this.#store,
+            length: LENGTHS[timeframe],
+            most: isOwn ? MOST_BARS : MOST_BARS_OF_BROKER,
+            atOnce: pace.atOnce,
+            share: shareOf(assetClass, timeframe, session),
+            readPage: (asked, signal) =>
+                pace.take(
+                    () =>
+                        barsOf(this.#client, feed, {
+                            symbol,
+                            assetClass,
+                            timeframe,
+                            session,
+                            ...asked,
+                        }),
+                    signal,
+                ),
         })
-        const kept: Kept = { history, onPage: () => {} }
-        this.#kept.set(key, kept)
+        this.#shelves.set(key, shelf)
 
-        return kept
+        return shelf
     }
+}
+
+/** How much of the clock has bars, about. It says how long a time fills one page. */
+function shareOf(
+    assetClass: Instrument['assetClass'],
+    timeframe: Timeframe,
+    session: BarSessionChoice,
+): number {
+    if (assetClass === 'crypto' || LENGTHS[timeframe] > DAY) {
+        return 1
+    }
+    const week = 5 / 7
+    if (assetClass !== 'us_equity' || timeframe === '1d') {
+        return week
+    }
+
+    return (week * (session === 'extended' ? 16 : 6.5)) / 24
 }

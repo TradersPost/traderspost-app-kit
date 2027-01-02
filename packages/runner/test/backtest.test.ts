@@ -128,6 +128,28 @@ describe('a backtest', () => {
         one.close()
     })
 
+    test('while an input is dragged, results appear', async () => {
+        const one = new Backtest(client, plan)
+        await done(one)
+        const shown = new Set<unknown>()
+        let fast = 3
+        let runs = 0
+        one.onChange(() => {
+            shown.add(one.result)
+            // Once in each run.
+            if (one.state === 'running' && runs < shown.size && fast < 9) {
+                runs = shown.size
+                fast += 1
+                one.setInput('fast', fast)
+            }
+        })
+        one.setInput('fast', fast)
+        await done(one)
+        expect(one.result?.inputs.fast).toBe(9)
+        expect(shown.size).toBeGreaterThan(3)
+        one.close()
+    })
+
     test('says what is wrong, and works again after it', async () => {
         const one = new Backtest(client, {
             ...plan,

@@ -1,6 +1,7 @@
 import { ticksOf } from '@traderspost/analytics'
 import { type Backtest, performanceOf } from '@traderspost/runner'
 import { cn } from 'cn'
+import { useMemo } from 'react'
 import { amountIn } from './amounts.ts'
 import { Plot } from './Plot.tsx'
 import { useStore } from './use-store.ts'
@@ -15,7 +16,12 @@ export function PerformanceChart({
 }) {
     useStore(test)
     const { result, timezone } = test
-    if (result === null || result.equity.length < 2) {
+    // Not again while the next test runs.
+    const performance = useMemo(
+        () => (result === null ? null : performanceOf(result)),
+        [result],
+    )
+    if (performance === null || performance.points.length < 2) {
         return (
             <section
                 aria-label="Performance"
@@ -25,7 +31,7 @@ export function PerformanceChart({
             </section>
         )
     }
-    const { points, deepest } = performanceOf(result)
+    const { points, deepest } = performance
     const values = points.flatMap(({ equity, held }) => [equity, held])
     const day = new Intl.DateTimeFormat('en-US', {
         dateStyle: 'medium',

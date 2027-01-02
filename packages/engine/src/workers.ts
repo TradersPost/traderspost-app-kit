@@ -9,23 +9,13 @@ import {
     luckIn,
     RUNS,
 } from './luck.ts'
+import { type PackedBars, packBars, unpackBars } from './packed.ts'
 import { backtestTogether, type Member } from './portfolio.ts'
 import { backtest, type RunOptions } from './run.ts'
 import { type Goal, type Outcome, scoreFor } from './scores.ts'
 import type { Inputs, InputValue, Strategy } from './strategy.ts'
 import { insideOf, smallOf } from './time.ts'
-import type { Bar, Result } from './types.ts'
-
-/** Bars as columns, which go to a worker at once. */
-interface Columns {
-    times: Float64Array
-    opens: Float64Array
-    highs: Float64Array
-    lows: Float64Array
-    closes: Float64Array
-    /** `NaN` where a bar says nothing of it. */
-    volumes: Float64Array
-}
+import type { Result } from './types.ts'
 
 /** What is the same for all runs of a search. */
 export interface Work {
@@ -41,8 +31,8 @@ interface SentWork {
     members: {
         instrument: Member['instrument']
         inputs: Member['inputs']
-        bars: Columns
-        small: Columns | null
+        bars: PackedBars
+        small: PackedBars | null
     }[]
     isTogether: boolean
     options: Work['options']
@@ -112,43 +102,6 @@ function listen(
     }
 }
 
-function columnsOf(bars: readonly Bar[]): Columns {
-    const column = (of: (bar: Bar) => number) => Float64Array.from(bars, of)
-
-    return {
-        times: column(({ time }) => time),
-        opens: column(({ open }) => open),
-        highs: column(({ high }) => high),
-        lows: column(({ low }) => low),
-        closes: column(({ close }) => close),
-        volumes: column(({ volume = Number.NaN }) => volume),
-    }
-}
-
-const barsIn = ({
-    times,
-    opens,
-    highs,
-    lows,
-    closes,
-    volumes,
-}: Columns): Bar[] =>
-    Array.from(times, (time, index) => {
-        const volume = volumes[index] ?? Number.NaN
-        const bar: Bar = {
-            time,
-            open: opens[index] ?? 0,
-            high: highs[index] ?? 0,
-            low: lows[index] ?? 0,
-            close: closes[index] ?? 0,
-        }
-        if (!Number.isNaN(volume)) {
-            bar.volume = volume
-        }
-
-        return bar
-    })
-
 function resultOf(
     { strategy, members, isTogether, options }: Work,
     inputs: Record<string, InputValue>,
@@ -191,13 +144,15 @@ export function work(
                 ...rest,
                 strategy,
                 members: members.map(({ bars, small, inputs, instrument }) => {
-                    const own = barsIn(bars)
+                    const own = unpackBars(bars)
 
                     return {
                         instrument,
                         bars: own,
                         ...(inputs && { inputs }),
-                        ...(small && { inside: insideOf(own, barsIn(small)) }),
+                        ...(small && {
+                            inside: insideOf(own, unpackBars(small)),
+                        }),
                     }
                 }),
             })
@@ -316,8 +271,8 @@ export class Workers {
             sent.push({
                 instrument,
                 inputs,
-                bars: columnsOf(member.bars),
-                small: small === null ? null : columnsOf(small),
+                bars: packBars(member.bars),
+                small: small === null ? null : packBars(small),
             })
         }
         const count = Math.min(
