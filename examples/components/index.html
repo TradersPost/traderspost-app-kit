@@ -48,6 +48,15 @@
                 display: grid;
                 gap: 20px;
             }
+            .cards {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+                gap: 16px;
+                align-items: start;
+            }
+            .cards > :first-child {
+                grid-column: 1 / -1;
+            }
             .row {
                 display: flex;
                 flex-wrap: wrap;

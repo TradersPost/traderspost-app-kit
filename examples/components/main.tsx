@@ -132,6 +132,7 @@ import {
 import { DialogTitle } from '@traderspost/ui/dialog'
 import { type ReactNode, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import { General } from './General.tsx'
 
 const address = new URLSearchParams(location.search)
 if (address.get('theme') !== 'none') {
@@ -623,6 +624,10 @@ function Page() {
                     <PnlCurve results={backtest.results} />
                     <TestNotes test={backtest} />
                 </div>
+            </Part>
+            <Heading>General components</Heading>
+            <Part name="General components" isWide>
+                <General book={book} />
             </Part>
             <Heading>Buttons and fields</Heading>
             <Part name="Button, CloseButton, InfoButton" isWide>

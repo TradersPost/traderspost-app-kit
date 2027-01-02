@@ -7,6 +7,9 @@ The React components of a trading app on TradersPost: order form, option chain, 
 npm install @traderspost/react @traderspost/accounts @traderspost/sdk react
 ```
 
+It is built on [`@traderspost/ui`](https://github.com/TradersPost/traderspost-app-kit/tree/main/packages/ui), which has the general components of an app, such as cards,
+tabs and a sidebar. They come with it, and `styles.css` of this package has the looks of both.
+
 It is not on npm yet. Until then take the file of each `@traderspost` package from the
 [newest release](https://github.com/TradersPost/traderspost-app-kit/releases/latest), whose text has the whole command. The SDK is on npm.
 
@@ -45,7 +48,7 @@ import { patientFetch, openAccounts } from '@traderspost/accounts'
 import { SignInPage, startApp, TopBar } from '@traderspost/react'
 import { createClient } from '@traderspost/sdk'
 import { LOOK_SCOPES, SignIn } from '@traderspost/sign-in'
-import '@traderspost/react/theme.css'
+import '@traderspost/ui/theme.css'
 import '@traderspost/react/styles.css'
 
 const signIn = new SignIn({ appName: 'My trading app' })
@@ -78,36 +81,36 @@ It asks to sign in, waits for the accounts, and says what went wrong with a butt
 
 [All components with pictures and code](https://github.com/TradersPost/traderspost-app-kit/blob/main/docs/components.md).
 
-| Component                                                       | What it is                                                                                                                                     |
-| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `startApp`                                                      | Starts an app, as above                                                                                                                        |
-| `SignInPage`, `useSignIn`                                       | The page that asks to sign in, with your words. The hook is for a page of your own                                                             |
-| `TopBar`, `StatusLight`                                         | The top of a page: the logo, whether it is live, and the way out                                                                               |
-| `WaitingPage`                                                   | The page before the accounts are read, or with why they could not be                                                                           |
-| `useStore(store, wait)`                                         | Draws a component again when a `Store` of the kit changes, with `wait` at most once in so many ms                                              |
-| `AccountMenu`                                                   | The accounts by live and paper, each with the logo of its broker. It has the keys of a `<select>`. With `chosen={null}` it adds one            |
-| `AccountLine`                                                   | One account in a line, and whether it is live or paper                                                                                         |
-| `Totals`                                                        | What accounts are worth together, today and open, for each currency, and which account is missing                                              |
-| `SymbolPicker`                                                  | The search of a symbol, with suggestions while typing                                                                                          |
-| `PositionsTable`, `OpenOrdersTable`, `PastOrdersTable`          | What is in an `AccountBook`, with your buttons in `actions`. They say so while they load, when there is nothing, and when it could not be read |
-| `Table`                                                         | The table under those, for rows of your own. On a phone it is a list of cards                                                                  |
-| `BalanceStrip`                                                  | What the account is worth, open and today, and its buying power                                                                                |
-| `PositionCard`                                                  | What is held of one symbol, large, with its profit                                                                                             |
-| `AccountName`, `AccountNames`                                   | One account with its logo, or how many                                                                                                         |
-| `ChainDialog`                                                   | The option chain of an `OptionChain` of `accounts`. A press on a bid or an ask gives the contract, the side and the price                      |
-| `Button`, `CloseButton`, `InfoButton`                           | Buttons that look alike: `look` is `plain`, `main`, `danger`, `buy`, `sell` or `link`                                                          |
-| `NumberField`, `SelectField`, `Segments`, `SideChoice`, `Check` | The fields of a form                                                                                                                           |
-| `Profit`, `Status`                                              | An amount in green or red, and how an order stands                                                                                             |
-| `Dialog`                                                        | A dialog that closes with Escape and a click beside it, unless `canClose` is false                                                             |
-| `Figures`, `Details`, `OrderHead`, `SideBadge`                  | An order or a position in a dialog                                                                                                             |
-| `Logo`, `BrokerLogo`, `BrokerArc`                               | The logo of TradersPost, that of a broker by its name, and well-known brokers on a curve                                                       |
-| `Pending`                                                       | Holds the place of a number that is on its way, so that nothing moves when it comes                                                            |
-| `BROKERS`, `logoOf`                                             | Names of brokers TradersPost connects to, and the address of a logo                                                                            |
-| `WatchlistPanel`                                                | A `Watchlist` of `accounts`: prices, the change today, and a box to add a symbol                                                               |
-| `AlertDialog`                                                   | Sets a price alert, and lists those that wait                                                                                                  |
-| `SignalToasts`, `SignalSettings`                                | What filled and which price was reached, in the corner of the page, and the switches of its sound, voice and notifications                     |
-| `Theme`, `ThemeSwitch`                                          | Dark, light or as the device is                                                                                                                |
-| `SettingsButton`                                                | Opens a dialog with the theme, the sounds, and settings of your own                                                                            |
+| Component                                                       | What it is                                                                                                                                                      |
+| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `startApp`                                                      | Starts an app, as above                                                                                                                                         |
+| `SignInPage`, `useSignIn`                                       | The page that asks to sign in, with your words. The hook is for a page of your own                                                                              |
+| `TopBar`, `StatusLight`                                         | The top of a page: the logo, whether it is live, and the way out                                                                                                |
+| `WaitingPage`                                                   | The page before the accounts are read, or with why they could not be                                                                                            |
+| `useStore(store, wait)`                                         | Draws a component again when a `Store` of the kit changes, with `wait` at most once in so many ms                                                               |
+| `AccountMenu`                                                   | The accounts by live and paper, each with the logo of its broker. It has the keys of a `<select>`. With `chosen={null}` it adds one                             |
+| `AccountLine`                                                   | One account in a line, and whether it is live or paper                                                                                                          |
+| `Totals`                                                        | What accounts are worth together, today and open, for each currency, and which account is missing                                                               |
+| `SymbolPicker`                                                  | The search of a symbol, with suggestions while typing                                                                                                           |
+| `PositionsTable`, `OpenOrdersTable`, `PastOrdersTable`          | What is in an `AccountBook`, with your buttons in `actions`. They say so while they load, when there is nothing, and when it could not be read                  |
+| `Table`                                                         | The table under those, for rows of your own. On a phone it is a list of cards                                                                                   |
+| `BalanceStrip`                                                  | What the account is worth, open and today, and its buying power                                                                                                 |
+| `PositionCard`                                                  | What is held of one symbol, large, with its profit                                                                                                              |
+| `AccountName`, `AccountNames`                                   | One account with its logo, or how many                                                                                                                          |
+| `ChainDialog`                                                   | The option chain of an `OptionChain` of `accounts`. A press on a bid or an ask gives the contract, the side and the price                                       |
+| `Button`, `CloseButton`, `InfoButton`                           | Buttons that look alike: `look` is `plain`, `main`, `danger`, `buy`, `sell` or `link`                                                                           |
+| `NumberField`, `SelectField`, `Segments`, `SideChoice`, `Check` | The fields of a form                                                                                                                                            |
+| `Profit`, `Status`                                              | An amount in green or red, and how an order stands                                                                                                              |
+| `Dialog`                                                        | A dialog that closes with Escape, unless `canClose` is false, and with `isLight` by a click beside it. Its title is a `DialogTitle` of `@traderspost/ui/dialog` |
+| `Figures`, `Details`, `OrderHead`, `SideBadge`                  | An order or a position in a dialog                                                                                                                              |
+| `Logo`, `BrokerLogo`, `BrokerArc`                               | The logo of TradersPost, that of a broker by its name, and well-known brokers on a curve                                                                        |
+| `Pending`                                                       | Holds the place of a number that is on its way, so that nothing moves when it comes                                                                             |
+| `BROKERS`, `logoOf`                                             | Names of brokers TradersPost connects to, and the address of a logo                                                                                             |
+| `WatchlistPanel`                                                | A `Watchlist` of `accounts`: prices, the change today, and a box to add a symbol                                                                                |
+| `AlertDialog`                                                   | Sets a price alert, and lists those that wait                                                                                                                   |
+| `SignalToasts`, `SignalSettings`                                | What filled and which price was reached, in the corner of the page, and the switches of its sound, voice and notifications                                      |
+| `Theme`, `ThemeSwitch`                                          | Dark, light or as the device is                                                                                                                                 |
+| `SettingsButton`                                                | Opens a dialog with the theme, the sounds, and settings of your own                                                                                             |
 
 Three parts need another package of the kit, so they are apart:
 
@@ -164,14 +167,14 @@ Nothing is sent before the person said yes in the `ReviewDialog`.
 `styles.css` is made with Tailwind and is ready to use: your app needs no Tailwind. If it has Tailwind 4, the two do not get in each other's way, as the
 classes here start with `tp:` or `tp-`.
 
-1. **Colors:** set the variables, such as `--tp-accent` or `--tp-buy`.
+1. **Colors:** set the variables, such as `--primary` or `--buy`. [All of them](https://github.com/TradersPost/traderspost-app-kit/tree/main/packages/ui#colors).
 2. **One component:** most take a `className`. All styles are in the CSS layer `components`, so your own rules and the utilities of your Tailwind win.
 3. **Another markup, or not React:** what the components show is worked out in plain TypeScript in `accounts`, `orders` and `chart`: `Ticket` and
    `formOf` for the order form, `OptionChain`, `SymbolBox`, `positionColumns` and more. Draw those as you like.
 
 ## Good to know
 
-- **The colors are variables,** such as `--tp-page`, `--tp-accent` and `--tp-up`: `theme.css` has them all, and a dark look for plain elements. Set them
+- **The colors are variables,** such as `--background`, `--primary` and `--up`. `@traderspost/ui/theme.css` has them all, and the font and the color of a page. Set them
   again after it for your own colors, or leave it out. A light page has `data-theme="light"` on `<html>`, which `Theme` sets. Without the theme the components have the same colors.
 - **The font is yours to load.** The theme asks for Inter, and takes that of the system without it.
 - **The logos come from TradersPost.** With a content security policy, allow images from `new URL(logoOf('any')).origin`.
