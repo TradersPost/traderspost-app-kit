@@ -58,7 +58,7 @@ export function AccountMenu({
         >
             <SelectTrigger
                 aria-label={name}
-                className={`tp-account tp:min-w-0 tp:font-semibold ${TOUCH}`}
+                className={`tp-account tp:min-w-0 tp:font-semibold tp:data-placeholder:text-foreground ${TOUCH}`}
             >
                 {chosen === null ? (
                     <PlusIcon className="tp:text-link" />

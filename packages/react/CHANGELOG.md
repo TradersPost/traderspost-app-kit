@@ -5,6 +5,9 @@
 ### Patch Changes
 
 - 24a8ae3: The button to sign in is as large on a phone as it was, and a box that is not ticked can be seen
+- A message of `SignalToasts` no longer covers a menu or a dialog that is opened after it, and is at the top on a phone
+- Dialogs and menus open without a zoom for people who asked for less motion
+- A button that waits for an account to be chosen no longer looks turned off
 
 ## 0.11.0
 

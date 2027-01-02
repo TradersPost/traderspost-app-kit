@@ -43,7 +43,7 @@ form, must include a readable copy of these attribution notices.
 
 --------------------------------------------------------------------------------
 React, react, react-dom, scheduler and use-sync-external-store, shadcn/ui, in
-@traderspost/ui, and cn, Base UI, @base-ui, clsx, Zag, @zag-js, Floating UI,
+@traderspost/ui, and cn, Base UI, @base-ui, clsx, Tailwind CSS, tw-animate-css, Zag, @zag-js, Floating UI,
 @floating-ui, and proxy-compare, under the MIT License
 --------------------------------------------------------------------------------
 
@@ -52,6 +52,8 @@ Copyright (c) 2023 shadcn
 Copyright (c) 2026 shadcn
 Copyright (c) 2019 Material-UI SAS
 Copyright (c) Luke Edwards <luke.edwards05@gmail.com> (lukeed.com)
+Copyright (c) Tailwind Labs, Inc.
+Copyright (c) 2025 Wombosvideo
 Copyright (c) 2021 Chakra UI
 Copyright (c) 2021-present Floating UI contributors
 Copyright (c) 2020 Daishi Kato

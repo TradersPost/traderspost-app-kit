@@ -11,7 +11,7 @@ import { NEWS } from './place.ts'
 import { useStore } from './use-store.ts'
 
 /**
- * What `Signals` tell, in the corner of the page and over everything: an order that filled, or a price that was reached. Put it there once. Not the toasts of
+ * What `Signals` tell, in the corner of the page and over everything until the person goes on: an order that filled, or a price that was reached. Put it there once. Not the toasts of
  * `@traderspost/ui`: those keep a list of their own, and are below a dialog and behind a chart that fills the screen, when a fill has to be seen.
  */
 export function SignalToasts({
@@ -25,16 +25,39 @@ export function SignalToasts({
     useStore(signals)
     const place = useRef<HTMLDivElement>(null)
     const newest = signals.all[0]?.id
-    // Opened again for each, or a dialog that opened meanwhile would cover it.
+    // A new one is over everything, until the person does something else: what that opens, as a menu or a dialog, is over the news then.
     useLayoutEffect(() => {
         const node = place.current
-        if (node !== null && newest !== undefined) {
-            node.showPopover?.()
-
-            return () => node.hidePopover?.()
+        if (node === null || newest === undefined) {
+            return undefined
+        }
+        const over = new AbortController()
+        const stepBack = () => {
+            over.abort()
+            node.hidePopover?.()
+        }
+        const onUse = ({ target }: Event) => {
+            // Behind what fills the screen nobody would see it.
+            if (
+                document.fullscreenElement === null &&
+                !(target instanceof Node && node.contains(target))
+            ) {
+                stepBack()
+            }
+        }
+        node.showPopover?.()
+        for (const use of ['pointerdown', 'keydown']) {
+            document.addEventListener(use, onUse, {
+                capture: true,
+                signal: over.signal,
+            })
         }
 
-        return undefined
+        return () => {
+            if (!over.signal.aborted) {
+                stepBack()
+            }
+        }
     }, [newest])
 
     return (
