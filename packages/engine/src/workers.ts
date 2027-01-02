@@ -14,7 +14,7 @@ import { backtestTogether, type Member } from './portfolio.ts'
 import { backtest, type RunOptions } from './run.ts'
 import { type Goal, type Outcome, scoreFor } from './scores.ts'
 import type { Inputs, InputValue, Strategy } from './strategy.ts'
-import { insideOf, smallOf } from './time.ts'
+import { insideOf, isFinder } from './time.ts'
 import type { Result } from './types.ts'
 
 /** What is the same for all runs of a search. */
@@ -240,6 +240,8 @@ interface Hand {
     >
     /** The work it has the bars of. */
     work: number | null
+    /** Whether it was ended, and answers nothing anymore. */
+    isGone: boolean
 }
 
 /**
@@ -251,6 +253,8 @@ export class Workers {
     #most: number
     #hands: Hand[] = []
     #id = 0
+    /** Until the search that has the workers is over. Each of them has the bars of one search only. */
+    #turn: Promise<void> = Promise.resolve()
 
     constructor(
         /** Makes a worker whose file calls `work`. */
@@ -264,17 +268,40 @@ export class Workers {
 
     /**
      * Gives the bars to the workers. Null when they cannot do it, and it has to run here: they have no such strategy or another one of that name, or the
-     * smaller bars come from a function of your own.
+     * smaller bars come from a function of your own. When another search has them, it waits for that one. Call `end` of what it gives when all is done.
      */
     async prepare(asked: Work): Promise<Crew | null> {
+        const before = this.#turn
+        const { promise, resolve: end } = Promise.withResolvers<void>()
+        this.#turn = before.then(() => promise)
+        await before
+        // What is wrong shows when it runs here.
+        const crew = await this.#crewFor(asked).catch(() => null)
+        if (crew === null) {
+            end()
+
+            return null
+        }
+
+        return { ...crew, end }
+    }
+
+    async #crewFor(asked: Work): Promise<Omit<Crew, 'end'> | null> {
         const { strategy, members, options, isTogether } = asked
         const sent: SentWork['members'] = []
         let bars = 0
         for (const { instrument, inputs, inside, ...member } of members) {
-            const small = inside === undefined ? null : smallOf(inside)
-            if (small === undefined || member.strategy !== undefined) {
+            if (
+                (inside !== undefined && !isFinder(inside)) ||
+                member.strategy !== undefined
+            ) {
                 return null
             }
+            // Only those inside of these bars. The last one would get all that come after it too, which it must not know.
+            const small =
+                inside === undefined
+                    ? null
+                    : member.bars.flatMap(bar => inside(bar))
             bars += member.bars.length + (small?.length ?? 0)
             sent.push({
                 instrument,
@@ -326,19 +353,14 @@ export class Workers {
                 ) ?? 0,
             )
         const first = this.#hand(0)
-        try {
-            await handOver(first)
-            // A file that was changed since the workers started would give the results of another strategy.
-            const proof = resultIn(await run(first, {}, null, most))
-            const own = resultOf(asked, {}, most)
-            if (
-                JSON.stringify([proof.trades, proof.open, proof.summary]) !==
-                JSON.stringify([own.trades, own.open, own.summary])
-            ) {
-                return null
-            }
-        } catch {
-            // What is wrong shows when it runs here.
+        await handOver(first)
+        // A file that was changed since the workers started would give the results of another strategy.
+        const proof = resultIn(await run(first, {}, null, most))
+        const own = resultOf(asked, {}, most)
+        if (
+            JSON.stringify([proof.trades, proof.open, proof.summary]) !==
+            JSON.stringify([own.trades, own.open, own.summary])
+        ) {
             return null
         }
         const ready = [first]
@@ -421,6 +443,7 @@ export class Workers {
     /** Ends the workers. They start again when something is asked for. */
     close(): void {
         for (const hand of this.#hands.splice(0)) {
+            hand.isGone = true
             hand.worker.terminate()
             for (const { reject } of hand.waiting.values()) {
                 reject(new Error('The workers were closed.'))
@@ -437,6 +460,7 @@ export class Workers {
             worker: this.#make(),
             waiting: new Map(),
             work: null,
+            isGone: false,
         }
         listen(
             hand.worker,
@@ -455,6 +479,7 @@ export class Workers {
                 }
             },
             error => {
+                hand.isGone = true
                 this.#hands = this.#hands.filter(one => one !== hand)
                 for (const { reject } of hand.waiting.values()) {
                     reject(error)
@@ -469,6 +494,11 @@ export class Workers {
 
     #ask(hand: Hand, asked: Asked): Promise<Answer> {
         return new Promise((resolve, reject) => {
+            if (hand.isGone) {
+                reject(new Error('The workers were closed.'))
+
+                return
+            }
             hand.waiting.set(asked.id, { resolve, reject })
             hand.worker.ref?.()
             hand.worker.postMessage(asked)
@@ -480,6 +510,8 @@ export class Workers {
 export interface Crew {
     atOnce: number
     run: (inputs: Record<string, InputValue>, wanted: Wanted) => Promise<Answer>
+    /** Leaves the workers to the next search. */
+    end: () => void
 }
 
 export function outcomeIn(answer: Answer): Outcome {

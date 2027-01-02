@@ -181,7 +181,7 @@ await search(asked, { ...options, workers })
 ```
 
 - There are as many as half of the cores, and not more than eight. `new Workers(make, { count })` takes another number. Each has the bars in memory.
-- They start with the first search and keep the bars. `workers.close()` ends them.
+- They start with the first search and keep the bars. A second search waits until the first one is over. `workers.close()` ends them.
 - In Node, `Worker` and `parentPort` come from `node:worker_threads`, and the file calls `work([averages], parentPort)`.
 - A strategy is found by its name. Before a search, one worker runs the first bars and has to come to the same as the page. Otherwise, and when a worker does
   not start, the search runs in the page.

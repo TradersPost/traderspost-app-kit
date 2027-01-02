@@ -133,7 +133,10 @@ async function runHere(
     return (
         await backtestTogetherInPieces(
             strategy,
-            members.map(one => ({ ...one, inputs })),
+            members.map(one => ({
+                ...one,
+                inputs: { ...one.inputs, ...inputs },
+            })),
             rest,
         )
     ).result
@@ -141,6 +144,23 @@ async function runHere(
 
 /** Tries many inputs on the same bars. Gives them the best first. */
 export async function search(
+    asked: Asked,
+    options: SearchOptions,
+): Promise<Tried[]> {
+    const { workers, run } = options
+    const crew =
+        workers === undefined || run !== undefined
+            ? null
+            : await workers.prepare(workOf(asked))
+    try {
+        return await searchWith(crew, asked, options)
+    } finally {
+        crew?.end()
+    }
+}
+
+async function searchWith(
+    crew: Crew | null,
     asked: Asked,
     {
         space,
@@ -152,7 +172,6 @@ export async function search(
         seed = 1,
         atOnce = 1,
         run,
-        workers,
         onTried = () => {},
         signal,
     }: SearchOptions,
@@ -175,10 +194,6 @@ export async function search(
     const of = Math.min(total, tries)
     const tried = new Map<string, Omit<Tried, 'nearby'> & { at: number[] }>()
     let count = 0
-    const crew =
-        workers === undefined || run !== undefined
-            ? null
-            : await workers.prepare(workOf(asked))
     signal?.throwIfAborted()
     const outcomeOf = async (
         inputs: Record<string, InputValue>,
