@@ -4,7 +4,7 @@ Makes a trading app on TradersPost for you and your AI coding agent to build on:
 orders, for any broker TradersPost supports. Part of the [TradersPost App Kit](https://github.com/TradersPost/traderspost-app-kit).
 
 ```bash
-npx https://github.com/TradersPost/traderspost-app-kit/releases/latest/download/create-app.tgz my-app
+npx https://github.com/TradersPost/traderspost-app-kit/releases/download/v0.26.0/create-app.tgz my-app
 cd my-app
 npm install
 npm run demo
@@ -21,7 +21,7 @@ to use for what, how to try a change, and what must never break in an app that t
 This adds only that guide, as `docs/app-kit.md`:
 
 ```bash
-npx https://github.com/TradersPost/traderspost-app-kit/releases/latest/download/create-app.tgz --guide
+npx https://github.com/TradersPost/traderspost-app-kit/releases/download/v0.26.0/create-app.tgz --guide
 ```
 
 Then add a line to the `AGENTS.md` or `CLAUDE.md` of your app, so that the agent reads it.

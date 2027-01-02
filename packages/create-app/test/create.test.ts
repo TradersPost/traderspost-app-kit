@@ -69,6 +69,20 @@ test('the app uses the packages as they are now, all of one release', () => {
     )
 })
 
+// npx keeps what it once got from an address, so a command with `latest` in it would go on giving an old one.
+test('the commands in the READMEs get the release of the template', () => {
+    const { dependencies } = packageAt(join(PACKAGES, 'create-app/template'))
+    const release = dependencies['@traderspost/react'].split('/').at(-2)
+    const from = ['../README.md', 'create-app/README.md', 'mock/README.md']
+        .map(file => readFileSync(join(PACKAGES, file), 'utf8'))
+        .flatMap(text => [
+            ...text.matchAll(/releases\/(\S+)\/(?:create-app|mock)\.tgz/g),
+        ])
+        .map(([, one]) => one)
+
+    expect(new Set(from)).toEqual(new Set([`download/${release}`]))
+})
+
 test('the guide names only what the packages have', () => {
     const guide = readFileSync(
         join(PACKAGES, 'create-app/template', GUIDE),
