@@ -1,4 +1,5 @@
 // Everything an app may use of this package. What is not here can change at any time.
+export { type Curve, curveOf } from './curve.ts'
 export {
     defineIndicator,
     type Indicator,
@@ -8,6 +9,7 @@ export {
 export {
     type Luck,
     type LuckOptions,
+    luckInPieces,
     luckOf,
     type Percentiles,
 } from './luck.ts'
@@ -19,6 +21,7 @@ export {
     type TradeMeasures,
     tradeMeasuresOf,
 } from './measures.ts'
+export { type PackedBars, packBars, unpackBars } from './packed.ts'
 export {
     backtestTogether,
     backtestTogetherInPieces,
@@ -34,12 +37,11 @@ export {
     SETTINGS,
     type Step,
 } from './run.ts'
+export type { Goal, Score } from './scores.ts'
 export {
     type Asked,
     type Findings,
-    type Goal,
     inspect,
-    type Score,
     type SearchOptions,
     type Space,
     search,
@@ -65,3 +67,4 @@ export {
 } from './strategy.ts'
 export { bigger, type Clock, clockIn, insideOf, minutes } from './time.ts'
 export type * from './types.ts'
+export { type AnyWorker, type WorkerPort, Workers, work } from './workers.ts'

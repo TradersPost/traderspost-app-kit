@@ -53,6 +53,7 @@ such an app can lose real money by a mistake in it.
 | Invented accounts to build and test on                   | `startMock`                                                                                                                             | `@traderspost/mock`         |
 | Run a strategy on live bars and send its trades          | `Forward`, or `npx traderspost-run` on a server. It sends signals to a strategy at TradersPost, never orders                            | `@traderspost/runner`       |
 | Show a test, with fields to change it                    | `Backtest`, with `StrategyFields`, `TestFields` and `TestNotes`, and `test.results` in the components for results                       | `@traderspost/runner`       |
+| Keep bars for the next time, and search on several cores | `store` and `workers` of `Backtest`, as `new PageBars(userId)` and `new Workers(…)`. Call `store.clear()` at sign-out                   | `@traderspost/runner`       |
 | Test a trading idea on past bars                         | `defineStrategy` and `backtest`                                                                                                         | `@traderspost/engine`       |
 | Anything else of the API                                 | `client`, made with `createClient`                                                                                                      | `@traderspost/sdk`          |
 

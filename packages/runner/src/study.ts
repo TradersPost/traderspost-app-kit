@@ -1,13 +1,13 @@
 import { Store } from '@traderspost/accounts'
 import {
     type Asked,
-    backtestTogetherInPieces,
     type Findings,
     inspect,
     type SearchOptions,
     search,
     type Tried,
     type WalkForward,
+    type Workers,
     walkForward,
 } from '@traderspost/engine'
 import type { Backtest } from './backtest.ts'
@@ -69,24 +69,12 @@ export class Study extends Store {
 
     /** Tries many inputs. The others stay as they are in the test. */
     async search(options: Options): Promise<void> {
-        const { test, isOfSeveral } = this
-        const { members, settings, from } = test
-        const { strategy } = test.plan
         await this.#look('inputs', async signal => {
             this.tried = await search(this.#asked(), {
                 ...options,
+                ...this.#crew,
                 signal,
                 onTried: (_, count, of) => this.#set({ progress: count / of }),
-                ...(isOfSeveral && {
-                    run: async inputs =>
-                        (
-                            await backtestTogetherInPieces(
-                                strategy,
-                                members.map(one => ({ ...one, inputs })),
-                                { settings, from, signal },
-                            )
-                        ).result,
-                }),
             })
         })
     }
@@ -102,6 +90,7 @@ export class Study extends Store {
         await this.#look('forward', async signal => {
             this.forward = await walkForward(this.#alone(), {
                 ...options,
+                ...this.#crew,
                 signal,
                 onWindow: (_, count, of) => this.#set({ progress: count / of }),
             })
@@ -153,6 +142,13 @@ export class Study extends Store {
         }
     }
 
+    /** The other cores, when the test has them. */
+    get #crew(): { workers?: Workers } {
+        const { workers } = this.test
+
+        return workers === undefined ? {} : { workers }
+    }
+
     #asked(): Asked {
         const { test } = this
         const [first] = test.members
@@ -168,6 +164,7 @@ export class Study extends Store {
             inputs: test.inputs,
             from: test.from,
             ...(first.inside && { inside: first.inside }),
+            ...(this.isOfSeveral && { members: test.members }),
         }
     }
 

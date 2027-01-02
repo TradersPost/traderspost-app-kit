@@ -25,8 +25,10 @@ import {
 import type { BarSessionChoice, TradersPostClient } from '@traderspost/sdk'
 import { AssetReader } from './asset.ts'
 import { settingsOf } from './backtest.ts'
-import { feedFor, LENGTHS, NoBarsError, WARM_UP } from './bars.ts'
+import { feedFor, LENGTHS } from './bars.ts'
 import { type Entry, type Journal, MemoryJournal } from './journal.ts'
+import { Ready } from './ready.ts'
+import { NoBarsError, WARM_UP } from './shelf.ts'
 import {
     askedFor,
     checkTarget,
@@ -77,6 +79,8 @@ export class Forward extends Store {
     #live: LiveSource
     #journal: Journal
     #run: Run | null = null
+    /** Null when nothing is sent. */
+    #ready: Ready | null
     /** The name of the run in its journal. */
     #name = ''
     #history: History | null = null
@@ -84,6 +88,8 @@ export class Forward extends Store {
     #size = 0
     /** The side TradersPost was told of. */
     #told: Side | null = null
+    /** The number of the last signal, also when it is not in `signals` yet. */
+    #number = 0
     #lastClosed = 0
     #forming: Bar | null = null
     /** The way of the price that is not in the journal yet. */
@@ -95,6 +101,11 @@ export class Forward extends Store {
     #heard: { bar: Bar; isClosed: boolean }[] = []
     #turn: Promise<void> = Promise.resolve()
     #sending: Promise<void> = Promise.resolve()
+    #answersKept: Promise<void> = Promise.resolve()
+    /** How many signals are about to leave. */
+    #leaving = 0
+    /** Whether something changed meanwhile. */
+    #isUntold = false
     #leave: () => void = () => {}
     #isStopping = false
     /** Ends the wait before something is sent again. */
@@ -112,6 +123,10 @@ export class Forward extends Store {
         this.#live = live
         this.plan = plan
         this.#journal = journal
+        this.#ready =
+            plan.sendTo === null
+                ? null
+                : new Ready(client, LENGTHS[plan.timeframe], () => this.isIn)
         this.#inTurn(() => this.#start())
     }
 
@@ -142,6 +157,7 @@ export class Forward extends Store {
         isGettingOut?: boolean
     } = {}): Promise<void> {
         this.#leave()
+        this.#ready?.stop()
         clearTimeout(this.#again)
         await this.#turn
         // One last try for what waits.
@@ -161,7 +177,8 @@ export class Forward extends Store {
             })
         }
         await this.#sending
-        await this.#journal.close?.()
+        await this.#answersKept
+        await this.#journal.close?.().catch(error => this.#fail(error))
         if (this.state !== 'failed') {
             this.state = 'stopped'
         }
@@ -184,6 +201,7 @@ export class Forward extends Store {
 
     #fail(error: unknown): void {
         this.#leave()
+        this.#ready?.stop()
         this.state = 'failed'
         this.error = error
         this.changed()
@@ -349,6 +367,7 @@ export class Forward extends Store {
             }
             for (const signal of entry.signals) {
                 this.signals.push({ ...signal })
+                this.#number = signal.number
                 this.#told =
                     signal.payload === null
                         ? this.#told
@@ -450,6 +469,7 @@ export class Forward extends Store {
 
             return
         }
+        this.#ready?.heard(bar.time)
         this.#inTurn(() => this.#take(bar, isClosed, false))
     }
 
@@ -541,12 +561,13 @@ export class Forward extends Store {
         { id, price }: Pick<Fill, 'id' | 'price'>,
     ): SentSignal {
         const at = Date.now()
+        this.#number += 1
         if (asked !== null) {
             this.#told = toldBy(asked, this.#told)
         }
 
         return {
-            number: (this.signals.at(-1)?.number ?? 0) + 1,
+            number: this.#number,
             at,
             order: id,
             price,
@@ -571,12 +592,39 @@ export class Forward extends Store {
 
     /** First it is remembered, and only then sent. The other way round, a program that stops in between would send it again. */
     async #keep(entry: Entry & { type: 'step' }): Promise<void> {
-        await this.#journal.add(entry)
+        if (entry.signals.length === 0 && this.#journal.addSoon) {
+            // A price that comes right after it can have a signal, which must not wait for this.
+            this.#journal.addSoon(entry).catch(error => this.#fail(error))
+        } else {
+            await this.#journal.add(entry)
+        }
         this.signals.push(...entry.signals)
-        this.changed()
         for (const signal of entry.signals) {
             this.#send(signal)
+            this.#ready?.sent()
         }
+        this.changed()
+    }
+
+    /** What somebody does with a change can take long. A signal that is about to leave goes first. */
+    override changed(): void {
+        if (this.#leaving === 0) {
+            super.changed()
+        } else {
+            this.#isUntold = true
+        }
+    }
+
+    /** Holds back what changed until the signal had the time to leave. */
+    #letLeave(): void {
+        this.#leaving += 1
+        setTimeout(() => {
+            this.#leaving -= 1
+            if (this.#leaving === 0 && this.#isUntold) {
+                this.#isUntold = false
+                super.changed()
+            }
+        })
     }
 
     #send(signal: SentSignal): void {
@@ -585,6 +633,7 @@ export class Forward extends Store {
         if (payload === null || sendTo === null) {
             return
         }
+        this.#letLeave()
         this.#sending = this.#sending.then(async () => {
             const { answer } = await this.#sendUntilTaken(
                 () =>
@@ -598,9 +647,11 @@ export class Forward extends Store {
             )
             this.#answered({ number, ...answer })
             this.changed()
-            await this.#journal
+            // The next signal does not wait for this.
+            const kept = this.#journal
                 .add({ type: 'answer', number, ...answer })
                 .catch(error => this.#fail(error))
+            this.#answersKept = this.#answersKept.then(() => kept)
         })
     }
 
@@ -637,7 +688,7 @@ export class Forward extends Store {
         }
         Object.assign(signal, { state, signalId, problem })
         // What was refused did not happen, unless something else was asked for since.
-        if (state === 'refused' && signal === this.signals.at(-1)) {
+        if (state === 'refused' && number === this.#number) {
             this.#told = this.signals.reduce<Side | null>(
                 (told, one) =>
                     one.payload === null || one.state === 'refused'

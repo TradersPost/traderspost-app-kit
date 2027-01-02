@@ -12,40 +12,56 @@ const checkLength = (length: number): number => {
     return length
 }
 
-/** The last values, the oldest first. */
-class Window {
-    values: number[] = []
-    #length: number
-
-    constructor(length: number) {
-        this.#length = checkLength(length)
-    }
-
-    /** False until it is full. */
-    add(value: number): boolean {
-        this.values.push(value)
-        if (this.values.length > this.#length) {
-            this.values.shift()
-        }
-
-        return this.values.length === this.#length
-    }
-}
-
 export interface Line {
     next(value: number): number
 }
 
-/** The average of the last values. */
-export function sma(length: number): Line {
-    const window = new Window(length)
+/**
+ * The sum of the last values, each times how often it counts. Every bar begins a new sum and adds its value to all that are not full yet, so that each
+ * one is added up from its oldest value to its newest. Taking the oldest value off one sum instead would leave a little behind each time, and two
+ * averages that are the same would no longer be equal.
+ */
+function summing(length: number, isWeighted = false): Line {
+    /** As a ring. The one that began first is at `oldest`. */
+    const sums = new Float64Array(checkLength(length))
+    let oldest = 0
+    let count = 0
 
     return {
-        next: value =>
-            window.add(value)
-                ? window.values.reduce((total, one) => total + one, 0) / length
-                : NONE,
+        next(value) {
+            if (isWeighted) {
+                // The newest sum counts this value once, the one before it twice.
+                let times = length
+                for (let index = oldest; index < length; index += 1) {
+                    sums[index] = (sums[index] ?? 0) + value * times
+                    times -= 1
+                }
+                for (let index = 0; index < oldest; index += 1) {
+                    sums[index] = (sums[index] ?? 0) + value * times
+                    times -= 1
+                }
+            } else {
+                for (let index = 0; index < length; index += 1) {
+                    sums[index] = (sums[index] ?? 0) + value
+                }
+            }
+            const full = sums[oldest] ?? NONE
+            sums[oldest] = 0
+            oldest = oldest + 1 === length ? 0 : oldest + 1
+            if (count < length) {
+                count += 1
+            }
+
+            return count === length ? full : NONE
+        },
     }
+}
+
+/** The average of the last values. */
+export function sma(length: number): Line {
+    const total = summing(length)
+
+    return { next: value => total.next(value) / length }
 }
 
 /** An average that starts as that of the first values and then moves by a part of the way to each new one. */
@@ -76,63 +92,137 @@ export const rma = (length: number): Line => moving(length, 1 / length)
 
 /** The average in which the newest value counts as often as it is long, and the oldest once. */
 export function wma(length: number): Line {
-    const window = new Window(length)
+    const total = summing(length, true)
     const weights = (length * (length + 1)) / 2
 
+    return { next: value => total.next(value) / weights }
+}
+
+/** The last values, as a ring. */
+class Ring {
+    readonly values: Float64Array
+    /** Where the next one goes, which is where the oldest is once it is full. */
+    at = 0
+    isFull = false
+
+    constructor(length: number) {
+        this.values = new Float64Array(checkLength(length))
+    }
+
+    add(value: number): void {
+        this.values[this.at] = value
+        this.at += 1
+        if (this.at === this.values.length) {
+            this.at = 0
+            this.isFull = true
+        }
+    }
+}
+
+/** How far the last values are from their average, and that average. */
+function spreading(length: number): {
+    /** Gives the deviation. */
+    next(value: number): number
+    mean(): number
+} {
+    const ring = new Ring(length)
+    const average = sma(length)
+    let mean = NONE
+
     return {
-        next: value =>
-            window.add(value)
-                ? window.values.reduce(
-                      (total, one, index) => total + one * (index + 1),
-                      0,
-                  ) / weights
-                : NONE,
+        mean: () => mean,
+        next(value) {
+            ring.add(value)
+            mean = average.next(value)
+            if (!ring.isFull) {
+                return NONE
+            }
+            const { values, at } = ring
+            let total = 0
+            for (let index = at; index < length; index += 1) {
+                total += ((values[index] ?? 0) - mean) ** 2
+            }
+            for (let index = 0; index < at; index += 1) {
+                total += ((values[index] ?? 0) - mean) ** 2
+            }
+
+            return Math.sqrt(total / length)
+        },
     }
 }
 
 /** How far the last values are from their average. */
 export function deviation(length: number): Line {
-    const window = new Window(length)
+    const { next } = spreading(length)
+
+    return { next }
+}
+
+/** Whether a newer value is as high. Zero is above a negative zero, as `Math.max` has it. */
+const isCovered = (older: number, newer: number): boolean =>
+    older < newer ||
+    (older === newer && (newer !== 0 || 1 / older <= 1 / newer))
+
+/**
+ * The highest of the last values, or the lowest with `sign` -1. Only those are kept that can still become it: of two, the older one never does when the
+ * newer one is as high.
+ */
+function most(length: number, sign: 1 | -1): Line {
+    const values = new Float64Array(checkLength(length))
+    /** At which bar each of them was. */
+    const bars = new Float64Array(length)
+    let first = 0
+    let kept = 0
+    let bar = -1
+    let unknownUntil = -1
+    const placeOf = (index: number) =>
+        first + index < length ? first + index : first + index - length
 
     return {
         next(value) {
-            if (!window.add(value)) {
-                return NONE
+            bar += 1
+            if (kept > 0 && (bars[first] ?? 0) <= bar - length) {
+                first = placeOf(1)
+                kept -= 1
             }
-            const { values } = window
-            const mean = values.reduce((total, one) => total + one, 0) / length
+            if (Number.isNaN(value)) {
+                unknownUntil = bar + length
+            } else {
+                const signed = value * sign
+                while (
+                    kept > 0 &&
+                    isCovered(values[placeOf(kept - 1)] ?? 0, signed)
+                ) {
+                    kept -= 1
+                }
+                const place = placeOf(kept)
+                values[place] = signed
+                bars[place] = bar
+                kept += 1
+            }
 
-            return Math.sqrt(
-                values.reduce((total, one) => total + (one - mean) ** 2, 0) /
-                    length,
-            )
+            return bar < length - 1 || bar < unknownUntil
+                ? NONE
+                : (values[first] ?? 0) * sign
         },
     }
 }
 
-export function highest(length: number): Line {
-    const window = new Window(length)
+export const highest = (length: number): Line => most(length, 1)
 
-    return {
-        next: value => (window.add(value) ? Math.max(...window.values) : NONE),
-    }
-}
-
-export function lowest(length: number): Line {
-    const window = new Window(length)
-
-    return {
-        next: value => (window.add(value) ? Math.min(...window.values) : NONE),
-    }
-}
+export const lowest = (length: number): Line => most(length, -1)
 
 /** How much a value is above the one this many bars before. */
 export function change(length = 1): Line {
-    const window = new Window(checkLength(length) + 1)
+    const ring = new Ring(length)
 
     return {
-        next: value =>
-            window.add(value) ? value - (window.values[0] ?? NONE) : NONE,
+        next(value) {
+            const before = ring.isFull ? (ring.values[ring.at] ?? 0) : NONE
+            ring.add(value)
+
+            return value - before
+        },
     }
 }
 
@@ -212,13 +302,12 @@ export function bollinger(
     length = 20,
     width = 2,
 ): { next(value: number): Band } {
-    const average = sma(length)
-    const spread = deviation(length)
+    const spread = spreading(length)
 
     return {
         next(value) {
-            const middle = average.next(value)
             const away = width * spread.next(value)
+            const middle = spread.mean()
 
             return { upper: middle + away, middle, lower: middle - away }
         },

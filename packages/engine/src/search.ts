@@ -1,31 +1,27 @@
 // Finds good inputs for a strategy, and whether they are good on bars they were not found with.
+import { type Curve, changed, curveOf, joinedCurves } from './curve.ts'
 import { randomFrom } from './luck.ts'
-import { type Measures, measuresOf } from './measures.ts'
 import { clean, sum } from './numbers.ts'
-import { backtestInPieces, type RunOptions, Turns } from './run.ts'
+import { backtestTogetherInPieces, type Member } from './portfolio.ts'
+import { backtestInPieces, type RunOptions } from './run.ts'
+import { type Goal, type Outcome, type Score, scoreFor } from './scores.ts'
 import type { Inputs, InputValue, Strategy } from './strategy.ts'
 import { valuesOf } from './strategy.ts'
 import { summaryOf } from './summary.ts'
-import type { Bar, EquityPoint, Result, Summary, Trade } from './types.ts'
+import { Turns } from './turns.ts'
+import type { Bar, Result, Summary, Trade } from './types.ts'
+import {
+    type Crew,
+    outcomeIn,
+    resultIn,
+    type Work,
+    type Workers,
+} from './workers.ts'
 
 /** The values of an input that are tried. */
 export type Values =
     readonly InputValue[] | { from: number; to: number; step: number }
 export type Space = Record<string, Values>
-
-/** What makes one better than another. */
-export type Goal =
-    | 'net'
-    | 'profitFactor'
-    | 'sharpe'
-    | 'sortino'
-    | 'calmar'
-    | 'recovery'
-    | 'sqn'
-    | 'winRate'
-    | 'smallDrawdown'
-/** Null is no answer, and comes last. */
-export type Score = (result: Result) => number | null
 
 export interface Tried {
     inputs: Record<string, InputValue>
@@ -54,6 +50,8 @@ export interface SearchOptions {
     atOnce?: number
     /** Runs one. Left out, it runs here in small pieces. */
     run?: (inputs: Record<string, InputValue>) => Promise<Result>
+    /** Runs them on the other cores, all at the same time. What comes out is the same, in the same order. */
+    workers?: Workers
     onTried?: (one: Omit<Tried, 'nearby'>, count: number, of: number) => void
     signal?: AbortSignal
 }
@@ -63,6 +61,8 @@ export type Asked = Omit<RunOptions, 'inputs'> & {
     bars: Bar[]
     /** Those that stay as they are. */
     inputs?: Record<string, InputValue>
+    /** Several symbols that share the account, in place of the one of `bars`. Only for `search`. */
+    members?: Member[]
 }
 
 const MOST_TRIES = 10_000
@@ -91,37 +91,77 @@ export const sizeOf = (space: Space): number =>
         1,
     )
 
-function scoreFor(goal: Goal | Score): Score {
-    if (typeof goal === 'function') {
-        return goal
-    }
-    const of =
-        (pick: (measures: Measures) => number | null) => (result: Result) =>
-            pick(measuresOf(result))
-
-    return {
-        net: ({ summary }: Result) => summary.net,
-        // With nothing lost there is no factor, and that is the best there is.
-        profitFactor: ({ summary }: Result) =>
-            summary.profitFactor ?? (summary.wins > 0 ? Infinity : null),
-        winRate: ({ summary }: Result) => summary.winRate,
-        smallDrawdown: ({ summary }: Result) => -summary.maxDrawdownPercent,
-        sharpe: of(({ sharpe }) => sharpe),
-        sortino: of(({ sortino }) => sortino),
-        calmar: of(({ calmar }) => calmar),
-        recovery: of(({ recovery }) => recovery),
-        sqn: of(({ sqn }) => sqn),
-    }[goal]
-}
-
 const better = (a: { score: number | null }, b: { score: number | null }) =>
     (b.score ?? -Infinity) === (a.score ?? -Infinity)
         ? 0
         : (b.score ?? -Infinity) - (a.score ?? -Infinity)
 
+const workOf = ({
+    strategy,
+    bars,
+    inputs,
+    instrument,
+    inside,
+    members,
+    ...options
+}: Asked): Work => ({
+    strategy,
+    isTogether: members !== undefined,
+    members: members ?? [
+        {
+            instrument,
+            bars,
+            ...(inputs && { inputs }),
+            ...(inside && { inside }),
+        },
+    ],
+    options,
+})
+
+/** Runs one here, in small pieces. */
+async function runHere(
+    { strategy, bars, members, ...options }: Asked,
+    inputs: Record<string, InputValue>,
+    signal: AbortSignal | undefined,
+): Promise<Result> {
+    const own = { ...options, ...(signal && { signal }) }
+    if (members === undefined) {
+        return backtestInPieces(strategy, bars, { ...own, inputs })
+    }
+    const { instrument: _, inputs: __, inside: ___, ...rest } = own
+
+    return (
+        await backtestTogetherInPieces(
+            strategy,
+            members.map(one => ({
+                ...one,
+                inputs: { ...one.inputs, ...inputs },
+            })),
+            rest,
+        )
+    ).result
+}
+
 /** Tries many inputs on the same bars. Gives them the best first. */
 export async function search(
-    { strategy, bars, inputs: fixed = {}, ...options }: Asked,
+    asked: Asked,
+    options: SearchOptions,
+): Promise<Tried[]> {
+    const { workers, run } = options
+    const crew =
+        workers === undefined || run !== undefined
+            ? null
+            : await workers.prepare(workOf(asked))
+    try {
+        return await searchWith(crew, asked, options)
+    } finally {
+        crew?.end()
+    }
+}
+
+async function searchWith(
+    crew: Crew | null,
+    asked: Asked,
     {
         space,
         goal = 'net',
@@ -131,16 +171,12 @@ export async function search(
         tries = MOST_TRIES,
         seed = 1,
         atOnce = 1,
-        run = inputs =>
-            backtestInPieces(strategy, bars, {
-                ...options,
-                inputs,
-                ...(signal && { signal }),
-            }),
+        run,
         onTried = () => {},
         signal,
     }: SearchOptions,
 ): Promise<Tried[]> {
+    const { strategy, inputs: fixed = {} } = asked
     const names = Object.keys(space)
     const lists = names.map(name => listOf(space[name] ?? []))
     const total = lists.reduce((count, { length }) => count * length, 1)
@@ -157,6 +193,31 @@ export async function search(
     const turns = new Turns()
     const of = Math.min(total, tries)
     const tried = new Map<string, Omit<Tried, 'nearby'> & { at: number[] }>()
+    let count = 0
+    signal?.throwIfAborted()
+    const outcomeOf = async (
+        inputs: Record<string, InputValue>,
+    ): Promise<Outcome> => {
+        if (crew !== null && typeof goal === 'string') {
+            return outcomeIn(await crew.run(inputs, { goal, fewestTrades }))
+        }
+        const result = await resultWith(crew, inputs)
+        const { summary } = result
+
+        return {
+            summary,
+            score: summary.trades < fewestTrades ? null : scoreOf(result),
+        }
+    }
+    const resultWith = async (
+        crew: Crew | null,
+        inputs: Record<string, InputValue>,
+    ): Promise<Result> =>
+        crew !== null
+            ? resultIn(await crew.run(inputs, null))
+            : run !== undefined
+              ? run(inputs)
+              : runHere(asked, inputs, signal)
     const seen = new Set<string>()
     const inputsAt = (at: number[]) => ({
         ...fixed,
@@ -168,10 +229,11 @@ export async function search(
         ),
     })
     const tryAll = async (places: number[][]) => {
-        const waiting = places[Symbol.iterator]()
+        const waiting = places.entries()
+        const found: (Omit<Tried, 'nearby'> & { at: number[] })[] = []
         await Promise.all(
-            Array.from({ length: atOnce }, async () => {
-                for (const at of waiting) {
+            Array.from({ length: crew?.atOnce ?? atOnce }, async () => {
+                for (const [place, at] of waiting) {
                     signal?.throwIfAborted()
                     if (turns.isOver) {
                         await turns.next(signal)
@@ -179,10 +241,8 @@ export async function search(
                     const inputs = inputsAt(at)
                     // One that cannot be is told before anything runs.
                     valuesOf(strategy.inputs, inputs)
-                    const result = await run(inputs)
-                    const { summary } = result
-                    const score =
-                        summary.trades < fewestTrades ? null : scoreOf(result)
+                    const { summary, score } = await outcomeOf(inputs)
+                    signal?.throwIfAborted()
                     const one = {
                         inputs,
                         summary,
@@ -191,11 +251,16 @@ export async function search(
                                 ? null
                                 : score,
                     }
-                    tried.set(at.join(), { ...one, at })
-                    onTried(one, tried.size, of)
+                    found[place] = { ...one, at }
+                    count += 1
+                    onTried(one, count, of)
                 }
             }),
         )
+        // In the order they were asked for, whichever was done first: of two that are as good the first one wins.
+        for (const one of found) {
+            tried.set(one.at.join(), one)
+        }
     }
     /** Those that are allowed and not tried yet. */
     const fresh = (places: Iterable<number[]>, most = Infinity) => {
@@ -439,74 +504,75 @@ function joined(results: Result[]): Result {
     }
     const all = <Value>(of: (result: Result) => Value[]): Value[] =>
         results.flatMap(of)
-    const equity = all(one => one.equity)
+    const curve = joinedCurves(results.map(curveOf))
     const trades = all(one => one.trades)
     const bars = sum(results.map(one => one.bars))
     const part = (of: (result: Result) => number) =>
         bars === 0 ? 0 : sum(results.map(one => of(one) * one.bars)) / bars
 
-    return {
-        ...first,
-        to: last.to,
-        bars,
-        trades,
-        open: last.open,
-        fills: all(one => one.fills),
-        refusals: all(one => one.refusals),
-        equity,
-        plots: Object.fromEntries(
-            Object.keys(first.plots).map(name => [
-                name,
-                all(one => one.plots[name] ?? []),
-            ]),
-        ),
-        mostInvested: Math.max(...results.map(one => one.mostInvested)),
-        detail: part(one => one.detail),
-        isBroke: last.isBroke,
-        summary: joinedSummary({
-            capital: first.settings.capital,
+    return changed(
+        first,
+        {
+            to: last.to,
+            bars,
             trades,
             open: last.open,
-            equity,
-            timeInMarket: part(({ summary }) => summary.timeInMarket),
-            // Inside of a bar it can have been a little deeper, which each one knows of itself.
-            results,
-        }),
-    }
+            fills: all(one => one.fills),
+            refusals: all(one => one.refusals),
+            plots: Object.fromEntries(
+                Object.keys(first.plots).map(name => [
+                    name,
+                    all(one => one.plots[name] ?? []),
+                ]),
+            ),
+            mostInvested: Math.max(...results.map(one => one.mostInvested)),
+            detail: part(one => one.detail),
+            isBroke: last.isBroke,
+            summary: joinedSummary({
+                capital: first.settings.capital,
+                trades,
+                open: last.open,
+                curve,
+                timeInMarket: part(({ summary }) => summary.timeInMarket),
+                // Inside of a bar it can have been a little deeper, which each one knows of itself.
+                results,
+            }),
+        },
+        curve,
+    )
 }
 
 function joinedSummary({
     capital,
     trades,
     open,
-    equity,
+    curve,
     timeInMarket,
     results,
 }: {
     capital: number
     trades: Trade[]
     open: Trade[]
-    equity: EquityPoint[]
+    curve: Curve
     timeInMarket: number
     results: Result[]
 }): Summary {
     let peak = capital
     let money = 0
     let percent = 0
-    for (const point of equity) {
-        peak = Math.max(peak, point.equity)
-        money = Math.max(money, peak - point.equity)
-        percent = Math.max(percent, (100 * (peak - point.equity)) / peak)
+    for (const equity of curve.equities) {
+        peak = Math.max(peak, equity)
+        money = Math.max(money, peak - equity)
+        percent = Math.max(percent, (100 * (peak - equity)) / peak)
     }
-    const [first] = results
 
     return {
         ...summaryOf({
             capital,
             trades,
             open,
-            equity,
-            firstPrice: first?.equity[0]?.price ?? 0,
+            curve,
+            firstPrice: curve.prices[0] ?? 0,
             barsOpen: 0,
             maxDrawdown: Math.max(
                 money,
