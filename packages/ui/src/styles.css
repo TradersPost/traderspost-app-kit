@@ -1,0 +1,13 @@
+/*
+ * The looks of the components, built by Tailwind into dist/styles.css. An app needs no Tailwind for them.
+ * They are in the layer `components`, so whatever an app writes itself wins, with Tailwind or without.
+ */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme) prefix(tp);
+@import "../colors.css" layer(theme);
+@import "tw-animate-css/prefix";
+@import "shadcn/tailwind.css";
+@import "./tokens.css";
+@import "./reset.css" layer(base);
+@import "tailwindcss/utilities.css" layer(components.looks) source(none);
+@source "./**/*.tsx";

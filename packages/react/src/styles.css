@@ -1,33 +1,23 @@
 /*
- * The looks of the parts, built by Tailwind into dist/styles.css. An app needs no Tailwind for them.
+ * The looks of the components for trading and of the general ones of `@traderspost/ui`, in one file: an app needs no other, and no Tailwind for them.
  * They are in the layer `components`, so whatever an app writes itself wins, with Tailwind or without.
  */
 @layer theme, base, components, utilities;
 @import "tailwindcss/theme.css" layer(theme) prefix(tp);
+@import "../../ui/colors.css" layer(theme);
+@import "tw-animate-css/prefix";
+@import "shadcn/tailwind.css";
+@import "../../ui/src/tokens.css";
+@import "../../ui/src/reset.css" layer(base);
 @import "./parts.css" layer(components.parts);
 @import "tailwindcss/utilities.css" layer(components.looks) source(none);
+@import "./table.css" layer(components.table);
 @source "./**/*.tsx";
 @source "./looks.ts";
+@source "../../ui/src/**/*.tsx";
 
-/* `tp:bg-raised` is the variable `--tp-raised`, which an app can set. */
+/* On a phone. */
 @theme inline {
-    --color-*: initial;
-    --color-page: var(--tp-page, #0e141a);
-    --color-raised: var(--tp-raised, #151f27);
-    --color-line: var(--tp-line, #233644);
-    --color-edge: var(--tp-edge, #3a5468);
-    --color-text: var(--tp-text, #f3f6f8);
-    --color-muted: var(--tp-muted, #8e9dac);
-    --color-accent: var(--tp-accent, #33a5f2);
-    --color-up: var(--tp-up, #089981);
-    --color-down: var(--tp-down, #f23645);
-    --color-wait: var(--tp-wait, #f0b429);
-    --color-button: var(--tp-button, #0a74ca);
-    --color-buy: var(--tp-buy, #067a67);
-    --color-sell: var(--tp-sell, #c9283a);
-    --color-white: #fff;
-    /* On a phone. */
-    --breakpoint-*: initial;
     --breakpoint-phone: 641px;
     --breakpoint-wide: 801px;
 }

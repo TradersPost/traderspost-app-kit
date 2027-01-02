@@ -6,7 +6,8 @@ import {
     rangeText,
     resultText,
 } from '@traderspost/analytics/text'
-import { cx, WAY } from './looks.ts'
+import { cn } from 'cn'
+import { WAY } from './looks.ts'
 import { PartState } from './PartState.tsx'
 import { Pending } from './Pending.tsx'
 import { useStore } from './use-store.ts'
@@ -34,7 +35,7 @@ export function ResultTotals({
     return (
         <section
             aria-label="Results"
-            className={cx('tp-result-totals', className)}
+            className={cn('tp-result-totals', className)}
         >
             <PartState
                 results={results}
@@ -84,7 +85,7 @@ const Numbers = ({
 }) => (
     <>
         <p className="tp-result-title">Net P&amp;L, {title}</p>
-        <p className={cx('tp-total-value', WAY)} data-way={way}>
+        <p className={cn('tp-total-value', WAY)} data-way={way}>
             {net ?? <Pending width="7ch" />}
         </p>
         <dl className="tp-result-metrics">

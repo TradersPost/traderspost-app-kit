@@ -56,7 +56,7 @@ test('the app uses the packages as they are now, all of one release', () => {
         ...devDependencies,
     }).filter(([, from]) => from.includes('/traderspost-app-kit/'))
 
-    expect(links).toHaveLength(7)
+    expect(links).toHaveLength(8)
     for (const [name, link] of links) {
         const short = name.replace('@traderspost/', '')
         const { version } = packageAt(join(PACKAGES, short))

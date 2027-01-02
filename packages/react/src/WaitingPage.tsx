@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Button } from './Button.tsx'
 import { TopBar } from './TopBar.tsx'
 
 /** The page before the accounts are read, or with why they could not be. */
@@ -27,9 +28,7 @@ export const WaitingPage = ({
                 <div role="alert">
                     <h1>Your accounts could not be loaded</h1>
                     <p>{why}</p>
-                    <button type="button" onClick={() => location.reload()}>
-                        Try again
-                    </button>
+                    <Button onClick={() => location.reload()}>Try again</Button>
                 </div>
             )}
         </main>

@@ -5,6 +5,7 @@ import {
     Button,
     CONNECT_PAGE,
     OpenOrdersTable,
+    PastOrdersTable,
     PositionsTable,
     Segments,
     SymbolPicker,
@@ -17,6 +18,8 @@ import {
     useChartStatus,
 } from '@traderspost/react/chart'
 import { OrderForm, ReviewDialog } from '@traderspost/react/orders'
+import { Card, CardContent } from '@traderspost/ui/card'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@traderspost/ui/tabs'
 import type { ReactNode } from 'react'
 import { type App, symbols } from './app.ts'
 import { signIn } from './sign-in.ts'
@@ -62,18 +65,22 @@ export function Page({ app, logo }: { app: App; logo: ReactNode }) {
                     />
                 )}
             </TopBar>
-            <ChartStage
-                chart={chart}
-                toolbar={
-                    <ChartToolbar
-                        chart={chart}
-                        find={(text, one) => symbols.find(text, one)}
-                    />
-                }
-            />
-            <aside className="trade">
-                <OrderForm ticket={ticket} book={book} />
-            </aside>
+            <Card className="chart">
+                <ChartStage
+                    chart={chart}
+                    toolbar={
+                        <ChartToolbar
+                            chart={chart}
+                            find={(text, one) => symbols.find(text, one)}
+                        />
+                    }
+                />
+            </Card>
+            <Card className="trade">
+                <CardContent>
+                    <OrderForm ticket={ticket} book={book} />
+                </CardContent>
+            </Card>
             {account.id !== undefined && <Holdings app={app} />}
             <ReviewDialog confirmation={trader.confirmation} />
         </div>
@@ -89,37 +96,63 @@ function Holdings({ app }: { app: App }) {
 
     return (
         <section className="account" aria-label="Positions and orders">
-            <BalanceStrip book={book} />
-            <output>{notice.text}</output>
-            <PositionsTable
-                book={book}
-                onSymbol={one => app.choose({ ticker: { ...one, about: '' } })}
-                actions={position =>
-                    canTrade && (
-                        <Button
-                            size="small"
-                            aria-label={`Close ${position.symbol}`}
-                            onClick={() => trader.close(position)}
-                        >
-                            Close
-                        </Button>
-                    )
-                }
-            />
-            <OpenOrdersTable
-                book={book}
-                actions={order =>
-                    canTrade && (
-                        <Button
-                            size="small"
-                            aria-label={`Cancel ${order.symbol}`}
-                            onClick={() => trader.cancel(order)}
-                        >
-                            Cancel
-                        </Button>
-                    )
-                }
-            />
+            <Card>
+                <CardContent className="holdings">
+                    <BalanceStrip book={book} />
+                    <output>{notice.text}</output>
+                    <Tabs defaultValue="positions">
+                        <TabsList>
+                            <TabsTrigger value="positions">
+                                Positions
+                            </TabsTrigger>
+                            <TabsTrigger value="orders">Orders</TabsTrigger>
+                            <TabsTrigger value="history">History</TabsTrigger>
+                        </TabsList>
+                        <TabsContent value="positions">
+                            <PositionsTable
+                                book={book}
+                                onSymbol={one =>
+                                    app.choose({
+                                        ticker: { ...one, about: '' },
+                                    })
+                                }
+                                actions={position =>
+                                    canTrade && (
+                                        <Button
+                                            size="small"
+                                            aria-label={`Close ${position.symbol}`}
+                                            onClick={() =>
+                                                trader.close(position)
+                                            }
+                                        >
+                                            Close
+                                        </Button>
+                                    )
+                                }
+                            />
+                        </TabsContent>
+                        <TabsContent value="orders">
+                            <OpenOrdersTable
+                                book={book}
+                                actions={order =>
+                                    canTrade && (
+                                        <Button
+                                            size="small"
+                                            aria-label={`Cancel ${order.symbol}`}
+                                            onClick={() => trader.cancel(order)}
+                                        >
+                                            Cancel
+                                        </Button>
+                                    )
+                                }
+                            />
+                        </TabsContent>
+                        <TabsContent value="history">
+                            <PastOrdersTable book={book} />
+                        </TabsContent>
+                    </Tabs>
+                </CardContent>
+            </Card>
         </section>
     )
 }

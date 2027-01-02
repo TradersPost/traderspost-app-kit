@@ -1,12 +1,13 @@
 import type { AccountBook } from '@traderspost/accounts'
 import { BALANCE_NAMES, balanceFacts, wayOf } from '@traderspost/accounts/text'
+import { cn } from 'cn'
 import { Button } from './Button.tsx'
-import { cx, WAY } from './looks.ts'
+import { WAY } from './looks.ts'
 import { Pending } from './Pending.tsx'
 import { useStore } from './use-store.ts'
 
 const DRAW_MS = 50
-const NOTE = 'tp:m-0 tp:whitespace-nowrap tp:text-muted'
+const NOTE = 'tp:m-0 tp:whitespace-nowrap tp:text-muted-foreground'
 
 /** What the account is worth, in one line. It has what its broker reports. */
 export function BalanceStrip({
@@ -27,7 +28,7 @@ export function BalanceStrip({
 
     return (
         <div
-            className={cx(
+            className={cn(
                 'tp:box-border tp:flex tp:min-h-12.5 tp:items-center tp:gap-3 tp:overflow-x-auto tp:px-3 tp:py-1.5 tp:[scrollbar-width:none]',
                 className,
             )}
@@ -45,11 +46,11 @@ export function BalanceStrip({
                 >
                     {figures.map(({ name, value, profit }) => (
                         <div key={name}>
-                            <dt className="tp:text-[12px] tp:text-muted">
+                            <dt className="tp:text-[12px] tp:text-muted-foreground">
                                 {name}
                             </dt>
                             <dd
-                                className={cx(WAY, 'tp:m-0 tp:font-semibold')}
+                                className={cn(WAY, 'tp:m-0 tp:font-semibold')}
                                 data-way={wayOf(profit)}
                             >
                                 {value ?? <Pending width="9ch" />}

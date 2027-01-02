@@ -2,12 +2,13 @@ import type { AccountBook, Capabilities } from '@traderspost/accounts'
 import { FIELD_NAMES, fieldText, fieldValue } from '@traderspost/accounts/text'
 import { changeOf, type Trader } from '@traderspost/orders'
 import type { Order } from '@traderspost/sdk'
-import { type SubmitEvent, useEffect, useId, useRef, useState } from 'react'
+import { DialogTitle } from '@traderspost/ui/dialog'
+import { type SubmitEvent, useEffect, useRef, useState } from 'react'
 import { AccountLine } from './AccountLine.tsx'
 import { Button } from './Button.tsx'
 import { Dialog } from './Dialog.tsx'
 import { NumberField, SelectField } from './Field.tsx'
-import { ACTIONS, TITLE } from './looks.ts'
+import { ACTIONS, SUBJECT, TITLE } from './looks.ts'
 import { OrderHead } from './OrderHead.tsx'
 
 /** The form to change an open order with. It has what the broker lets change, and sends nothing: a `ReviewDialog` asks first. */
@@ -24,7 +25,6 @@ export function OrderEditor({
     capabilities: Capabilities
     onClose: () => void
 }) {
-    const id = useId()
     const [why, setWhy] = useState('')
     const form = useRef<HTMLFormElement>(null)
     useEffect(() => form.current?.querySelector('input')?.select(), [])
@@ -43,13 +43,11 @@ export function OrderEditor({
     }
 
     return (
-        <Dialog id="edit" aria-labelledby={id} onClose={onClose}>
+        <Dialog id="edit" onClose={onClose}>
             <form ref={form} onSubmit={submit}>
-                <h2 id={id} className={TITLE}>
-                    Edit order
-                </h2>
+                <DialogTitle className={TITLE}>Edit order</DialogTitle>
                 <AccountLine account={account} />
-                <p className="tp-head">
+                <p className={SUBJECT}>
                     <OrderHead one={order} />
                 </p>
                 <div className="tp:mt-3.5 tp:grid tp:gap-3">

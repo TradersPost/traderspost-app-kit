@@ -8,11 +8,13 @@ import {
     strikeText,
 } from '@traderspost/accounts/text'
 import type { OptionStrike, OptionType, OrderSide } from '@traderspost/sdk'
-import { Fragment, useEffect, useId, useLayoutEffect, useRef } from 'react'
+import { DialogTitle } from '@traderspost/ui/dialog'
+import { cn } from 'cn'
+import { Fragment, useEffect, useLayoutEffect, useRef } from 'react'
 import { AccountLine } from './AccountLine.tsx'
 import { Button, CloseButton } from './Button.tsx'
 import { Dialog } from './Dialog.tsx'
-import { cx, HEADER, TITLE } from './looks.ts'
+import { HEADER, TITLE } from './looks.ts'
 import { Pending } from './Pending.tsx'
 import { useStore } from './use-store.ts'
 
@@ -25,9 +27,9 @@ const SOME_DATES = [1, 2, 3, 4, 5, 6, 7]
 type Pick = (contract: Instrument, side: OrderSide, price: string) => void
 
 const DATES =
-    'tp:-mx-5 tp:flex tp:flex-none tp:gap-1.5 tp:overflow-x-auto tp:px-5 tp:pt-0.5 tp:pb-3 tp:[scrollbar-color:var(--tp-line,#233644)_transparent] tp:[scrollbar-width:thin]'
+    'tp:-mx-5 tp:flex tp:flex-none tp:gap-1.5 tp:overflow-x-auto tp:px-5 tp:pt-0.5 tp:pb-3 tp:[scrollbar-color:var(--border)_transparent] tp:[scrollbar-width:thin]'
 const DATE =
-    'tp:relative tp:grid tp:min-w-19 tp:flex-none tp:rounded-lg tp:border tp:border-solid tp:border-line tp:px-3 tp:py-1.5 tp:text-center tp:whitespace-nowrap'
+    'tp:relative tp:grid tp:min-w-19 tp:flex-none tp:rounded-lg tp:border tp:border-solid tp:border-border tp:px-3 tp:py-1.5 tp:text-center tp:whitespace-nowrap'
 
 /** The option chain: choose an expiration, then a price to buy or sell a contract at. It has the prices of the stream for as long as it is there. */
 export function ChainDialog({
@@ -45,21 +47,19 @@ export function ChainDialog({
 }) {
     useStore(chain)
     useEffect(() => chain.open(), [chain])
-    const id = useId()
     const { ticker, account, dates, rows, hasMore, isLoading } = chain
 
     return (
         <Dialog
             id="chain"
-            className="tp-wide"
-            aria-labelledby={id}
+            className="tp:flex tp:w-150 tp:flex-col tp:gap-0"
             isLight
             onClose={onClose}
         >
             <header className={HEADER}>
-                <h2 id={id} className={TITLE}>
+                <DialogTitle className={TITLE}>
                     {ticker.symbol} options
-                </h2>
+                </DialogTitle>
                 <span>{price === null ? '' : priceText(price)}</span>
                 <CloseButton label="Close the options" onClick={onClose} />
             </header>
@@ -87,9 +87,9 @@ export function ChainDialog({
                     {dates.map(({ expirationDate, daysToExpiration }) => (
                         <label
                             key={expirationDate}
-                            className={cx(
+                            className={cn(
                                 DATE,
-                                'tp:cursor-pointer tp:hover:not-has-checked:border-edge tp:has-checked:border-accent tp:has-checked:bg-accent/20 tp:has-focus-visible:outline-2 tp:has-focus-visible:outline-offset-1 tp:has-focus-visible:outline-accent tp:has-focus-visible:outline-solid',
+                                'tp:cursor-pointer tp:hover:not-has-checked:border-edge tp:has-checked:border-link tp:has-checked:bg-link/20 tp:has-focus-visible:outline-2 tp:has-focus-visible:outline-offset-1 tp:has-focus-visible:outline-link tp:has-focus-visible:outline-solid',
                             )}
                         >
                             <input
@@ -106,7 +106,7 @@ export function ChainDialog({
                                     daysToExpiration,
                                 )}
                             </b>
-                            <span className="tp:text-[12px] tp:text-muted">
+                            <span className="tp:text-[12px] tp:text-muted-foreground">
                                 {awayText(daysToExpiration)}
                             </span>
                         </label>
@@ -115,7 +115,7 @@ export function ChainDialog({
             )}
             {rows.length === 0 ? (
                 <div id="chain-rows" className="tp-chain">
-                    <p className="tp:m-0 tp:grid tp:h-full tp:place-items-center tp:p-6 tp:text-center tp:text-muted">
+                    <p className="tp:m-0 tp:grid tp:h-full tp:place-items-center tp:p-6 tp:text-center tp:text-muted-foreground">
                         {chainText(chain)}
                     </p>
                 </div>
@@ -129,13 +129,13 @@ export function ChainDialog({
                 />
             )}
             <footer className="tp:flex tp:items-center tp:justify-between tp:gap-4 tp:pt-3.5">
-                <p className="tp:m-0 tp:text-[13px] tp:text-pretty tp:text-muted">
+                <p className="tp:m-0 tp:text-[13px] tp:text-pretty tp:text-muted-foreground">
                     Choose an ask to buy or a bid to sell, and review the order
                     before it is sent. Shaded contracts are in the money.
                 </p>
                 {/* Its room stays, for the words beside it not to move. */}
                 <Button
-                    className={cx(
+                    className={cn(
                         'tp:flex-none',
                         !(hasMore || isLoading) && 'tp:invisible',
                     )}

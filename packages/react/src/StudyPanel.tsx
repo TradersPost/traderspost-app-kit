@@ -11,13 +11,14 @@ import {
     scoreText,
     testProblemText,
 } from '@traderspost/runner/text'
+import { cn } from 'cn'
 import { useState } from 'react'
 import { Button } from './Button.tsx'
 import { Check, SelectField } from './Field.tsx'
-import { cx } from './looks.ts'
 import { Table } from './Table.tsx'
 import { TypedNumber } from './TypedNumber.tsx'
 import { useStore } from './use-store.ts'
+import { WorkBar } from './WorkBar.tsx'
 
 /** How many are tried at most when all of them would take too long. */
 const MOST = 1_000
@@ -111,7 +112,7 @@ export function StudyPanel({
     const canSearch = isReady && count > 0
 
     return (
-        <section aria-label="Study" className={cx('tp-study', className)}>
+        <section aria-label="Study" className={cn('tp-study', className)}>
             <div className="tp-study-inputs">
                 {inputs.map(([name, input]) => (
                     <RangeFields
@@ -134,6 +135,7 @@ export function StudyPanel({
             <div className="tp-study-bar">
                 <SelectField
                     label="Look for"
+                    className="tp:w-45"
                     value={goal}
                     options={GOALS}
                     onChange={({ target }) => {
@@ -188,13 +190,7 @@ export function StudyPanel({
                     </Button>
                 )}
             </div>
-            <progress
-                className="tp-test-progress"
-                aria-label="Study"
-                aria-hidden={!isBusy}
-                data-busy={isBusy || undefined}
-                value={progress}
-            />
+            <WorkBar label="Study" isBusy={isBusy} progress={progress} />
             {state === 'failed' && (
                 <p role="alert" className="tp-study-text">
                     {testProblemText(error)}

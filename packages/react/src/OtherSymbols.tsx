@@ -1,6 +1,8 @@
 import type { Account, Instrument } from '@traderspost/accounts'
 import type { Backtest } from '@traderspost/runner'
-import { cx } from './looks.ts'
+import { cn } from 'cn'
+import { XIcon } from 'lucide-react'
+import { Button } from './Button.tsx'
 import { SymbolPicker } from './SymbolPicker.tsx'
 import { useStore } from './use-store.ts'
 
@@ -22,7 +24,7 @@ export function OtherSymbols({
     const { ticker, others = [] } = test.plan
 
     return (
-        <section aria-label="More symbols" className={cx(className)}>
+        <section aria-label="More symbols" className={cn(className)}>
             <SymbolPicker
                 id="more-symbols"
                 label="Add a symbol"
@@ -47,8 +49,9 @@ export function OtherSymbols({
                 <ul className="tp-result-chips">
                     {others.map(({ symbol }) => (
                         <li key={symbol}>
-                            <button
-                                type="button"
+                            <Button
+                                size="small"
+                                className="tp:rounded-full tp:border-link tp:font-normal"
                                 aria-label={`Remove ${symbol}`}
                                 onClick={() =>
                                     test.change({
@@ -59,7 +62,8 @@ export function OtherSymbols({
                                 }
                             >
                                 {symbol}
-                            </button>
+                                <XIcon className="tp:text-muted-foreground" />
+                            </Button>
                         </li>
                     ))}
                 </ul>

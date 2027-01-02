@@ -1,10 +1,10 @@
 @import "@fontsource-variable/inter";
-@import "@traderspost/react/theme.css";
+@import "@traderspost/ui/theme.css";
 @import "@traderspost/react/styles.css";
 
-/* Your colors: theme.css of @traderspost/react has all of them.
+/* Your colors. The README of @traderspost/ui has all of them, and every component follows.
 :root {
-    --tp-accent: #33a5f2;
+    --primary: #0a74ca;
 } */
 
 .name {
@@ -12,31 +12,39 @@
 }
 .page {
     display: grid;
-    grid-template: auto minmax(360px, 1fr) auto / minmax(0, 1fr) 340px;
+    grid-template: auto minmax(360px, 1fr) auto / minmax(0, 1fr) 360px;
+    gap: 16px;
     min-height: 100dvh;
+    padding-bottom: 16px;
 }
 .page > header {
     grid-column: 1 / -1;
 }
+.chart {
+    margin-left: 16px;
+    padding: 0;
+}
 .trade {
-    padding: 16px;
-    border-left: 1px solid var(--tp-line);
+    align-self: start;
+    margin-right: 16px;
 }
 .account {
     grid-column: 1 / -1;
-    display: grid;
-    gap: 20px;
-    padding: 16px;
-    border-top: 1px solid var(--tp-line);
+    margin: 0 16px;
 }
-.account > output:empty {
+.holdings {
+    display: grid;
+    gap: 16px;
+}
+.holdings > output:empty {
     display: none;
 }
 @media (max-width: 800px) {
     .page {
         grid-template: auto 60dvh auto auto / minmax(0, 1fr);
     }
+    .chart,
     .trade {
-        border-left: 0;
+        margin: 0 16px;
     }
 }

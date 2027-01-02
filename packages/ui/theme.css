@@ -1,0 +1,33 @@
+/*
+ * The look of a page: the colors of `colors.css`, and the font.
+ * Dark by itself. Light with `data-theme="light"` on `<html>`. Set a variable on `:root` after this file to have your own.
+ */
+@layer theme, base, components, utilities;
+@import "./colors.css" layer(base);
+@layer base {
+    :root {
+        color-scheme: dark;
+    }
+    :root[data-theme="light"] {
+        color-scheme: light;
+    }
+    /* Of a page. Plain elements keep the look of the browser or of your app. */
+    *,
+    ::before,
+    ::after {
+        box-sizing: border-box;
+    }
+    [hidden] {
+        display: none !important;
+    }
+    body {
+        margin: 0;
+        font:
+            14px / 1.4 "Inter Variable",
+            ui-sans-serif,
+            system-ui,
+            sans-serif;
+        color: var(--foreground);
+        background: var(--background);
+    }
+}

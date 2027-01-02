@@ -14,11 +14,13 @@ import {
     symbolText,
 } from '@traderspost/chart/text'
 import type { Order } from '@traderspost/sdk'
-import { type ReactNode, useEffect, useId } from 'react'
-import { CloseButton } from './Button.tsx'
+import { DialogTitle } from '@traderspost/ui/dialog'
+import { cn } from 'cn'
+import { type ReactNode, useEffect } from 'react'
+import { Button, CloseButton } from './Button.tsx'
 import { Dialog } from './Dialog.tsx'
 import { Details, Figures } from './Facts.tsx'
-import { ACTIONS, cx, DOT, HEADER, HINT, PART, ROW } from './looks.ts'
+import { ACTIONS, DOT, HEADER, HINT, PART, ROW, ROW_BUTTON } from './looks.ts'
 import { Profit, Status } from './Money.tsx'
 import { SideBadge } from './OrderHead.tsx'
 import { Pending } from './Pending.tsx'
@@ -49,7 +51,6 @@ export function SymbolDialog({
 }) {
     useStore(details, DRAW_MS)
     useEffect(() => details.open(), [details])
-    const id = useId()
     const { price, change, days, isLoading, hasDays } = details
     const today = days.at(-1)
     /** What is not known is on its way, or there is none. */
@@ -60,30 +61,26 @@ export function SymbolDialog({
     return (
         <Dialog
             id="symbol-details"
-            aria-labelledby={id}
             aria-busy={isLoading}
             isLight
             onClose={onClose}
         >
             <header className={HEADER}>
-                <h2
-                    id={id}
-                    className="tp:m-0 tp:text-[22px] tp:font-bold tp:[overflow-wrap:anywhere]"
-                >
+                <DialogTitle className="tp:m-0 tp:text-[22px] tp:font-bold tp:[overflow-wrap:anywhere]">
                     {details.symbol}
-                </h2>
+                </DialogTitle>
                 <span
                     data-now={details.market}
-                    className={cx(
+                    className={cn(
                         DOT,
-                        'tp:text-[13px] tp:text-muted tp:data-[now=open]:before:bg-up tp:data-[now=post]:before:bg-wait tp:data-[now=pre]:before:bg-wait',
+                        'tp:text-[13px] tp:text-muted-foreground tp:data-[now=open]:before:bg-up tp:data-[now=post]:before:bg-wait tp:data-[now=pre]:before:bg-wait',
                     )}
                 >
                     {marketText(details)}
                 </span>
                 <CloseButton label="Close the symbol" onClick={onClose} />
             </header>
-            <p className="tp:m-0 tp:text-muted">
+            <p className="tp:m-0 tp:text-muted-foreground">
                 {symbolText(details) ?? <Pending width="26ch" />}
             </p>
             <p className="tp:mx-0 tp:mt-3.5 tp:mb-0 tp:flex tp:flex-wrap tp:items-baseline tp:gap-x-3 tp:gap-y-1 tp:tabular-nums">
@@ -160,19 +157,19 @@ function Range({
 
     return (
         <div className="tp:mt-2.5 tp:grid tp:grid-cols-[36px_minmax(7ch,auto)_1fr_minmax(7ch,auto)] tp:items-center tp:gap-2.5 tp:text-[13px] tp:tabular-nums">
-            <span className="tp:text-muted">{name}</span>
+            <span className="tp:text-muted-foreground">{name}</span>
             {end('Low', low)}
             <span
-                className={cx(
+                className={cn(
                     'tp:relative tp:h-1 tp:rounded-xs',
                     part === null
-                        ? 'tp:bg-line'
-                        : 'tp:bg-linear-to-r tp:from-down tp:via-line tp:to-up',
+                        ? 'tp:bg-border'
+                        : 'tp:bg-linear-to-r tp:from-down tp:via-border tp:to-up',
                 )}
             >
                 {part !== null && (
                     <i
-                        className="tp:absolute tp:top-1/2 tp:box-content tp:size-2.5 tp:-translate-1/2 tp:rounded-full tp:border-2 tp:border-solid tp:border-raised tp:bg-text"
+                        className="tp:absolute tp:top-1/2 tp:box-content tp:size-2.5 tp:-translate-1/2 tp:rounded-full tp:border-2 tp:border-solid tp:border-surface tp:bg-foreground"
                         style={{
                             left: `${Math.min(1, Math.max(0, part)) * 100}%`,
                         }}
@@ -211,7 +208,7 @@ function Held({
                             <SideBadge side={position.side} />{' '}
                             {amountText(position.quantity)}
                             {position.averageEntryPrice !== null && (
-                                <span className="tp:text-muted">
+                                <span className="tp:text-muted-foreground">
                                     {' '}
                                     at {priceText(position.averageEntryPrice)}
                                 </span>
@@ -221,21 +218,20 @@ function Held({
                     </p>
                 )}
                 {orders.map(order => (
-                    <button
+                    <Button
                         key={order.id}
-                        type="button"
-                        className={`${ROW} tp:cursor-pointer tp:hover:border-edge`}
+                        className={cn(ROW, ROW_BUTTON)}
                         onClick={() => onOrder(order)}
                     >
                         <span>
                             <SideBadge side={order.side} /> {sizeOf(order)}
-                            <span className="tp:text-muted">
+                            <span className="tp:text-muted-foreground">
                                 {' '}
                                 {aboutText(order, nameOf(order)).toLowerCase()}
                             </span>
                         </span>
                         <Status order={order} />
-                    </button>
+                    </Button>
                 ))}
             </>
         )

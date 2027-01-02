@@ -21,7 +21,7 @@ export default defineComponent({
                             style={{
                                 margin: 0,
                                 fontSize: 13,
-                                color: 'var(--tp-muted)',
+                                color: 'var(--muted-foreground)',
                             }}
                         >
                             {title}

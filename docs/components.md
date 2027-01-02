@@ -10,6 +10,7 @@ the [README of the package](../packages/react/README.md), and all of them at wor
 npm run example:components
 ```
 
+- **[General components](#general-components):** cards, tabs, a sidebar, menus, fields and more, from `@traderspost/ui`
 - **[Orders](#orders):** [`OrderForm`](#orderform), [`ReviewDialog`](#reviewdialog), [`TapButtons`](#tapbuttons), [`TapSwitch`](#tapswitch), [`FlattenDialog`](#flattendialog), [`OrderDialog`](#orderdialog), [`OrderEditor`](#ordereditor), [`ActionMenu`](#actionmenu)
 - **[Positions and accounts](#positions-and-accounts):** [`PositionsTable`](#positionstable), [`OpenOrdersTable`](#openorderstable), [`PastOrdersTable`](#pastorderstable), [`Table`](#table), [`BalanceStrip`](#balancestrip), [`Totals`](#totals), [`PositionCard`](#positioncard), [`AccountMenu`](#accountmenu), [`AccountLine`](#accountline-accountname-accountnames), [`AccountName`](#accountline-accountname-accountnames), [`AccountNames`](#accountline-accountname-accountnames)
 - **[Market](#market):** [`ChartStage`](#chartstage), [`ChartToolbar`](#charttoolbar-shortcutdialog), [`ShortcutDialog`](#charttoolbar-shortcutdialog), [`IndicatorDialog`](#indicatordialog), [`CompareDialog`](#comparedialog), [`ReplayBar`](#replaybar), [`ChartGridView`](#chartgridview-gridswitch), [`GridSwitch`](#chartgridview-gridswitch), [`SymbolDialog`](#symboldialog), [`SymbolPicker`](#symbolpicker), [`ChainDialog`](#chaindialog), [`WatchlistPanel`](#watchlistpanel)
@@ -708,7 +709,7 @@ The logo of TradersPost, and that of a broker by its name. They are trademarks: 
 
 ### Theme, ThemeSwitch
 
-Dark, light, or as the device is. `Theme` sets `data-theme` on the page, and `theme.css` has the colors of both. A chart is told by `setLight`.
+Dark, light, or as the device is. `Theme` sets `data-theme` on the page, and `theme.css` of `@traderspost/ui` has the colors of both. A chart is told by `setLight`.
 
 <img src="components/theme.png" width="480" alt="Theme, ThemeSwitch">
 
@@ -779,15 +780,15 @@ One of a few, and buy or sell.
 
 ### Dialog, OrderHead, Figures, Details
 
-A dialog of your own. It closes with Escape and gives the focus back.
+A dialog of your own. It closes with Escape and gives the focus back. `DialogTitle` comes from `@traderspost/ui/dialog`.
 
 <img src="components/dialog.png" width="480" alt="Dialog, OrderHead, Figures, Details">
 
 ```tsx
-;<Dialog isLight className="tp-dialog" aria-label="An order" onClose={close}>
-    <h2>
+;<Dialog isLight onClose={close}>
+    <DialogTitle>
         <OrderHead one={order} />
-    </h2>
+    </DialogTitle>
     <Figures figures={[{ name: 'Profit', value: '+$128.40', way: 'up' }]} />
     <Details
         details={[{ name: 'Limit price', before: '$180.00', value: '$182.50' }]}
@@ -806,6 +807,28 @@ An amount in its color, how an order stands, its side, and the place of a number
 <Status order={order} />
 <SideBadge side="buy" />
 <Pending width="8ch" />
+```
+
+## General components
+
+[`@traderspost/ui`](../packages/ui) has what is not about trading: `card`, `tabs`, `sidebar`, `sheet`, `dropdown-menu`, `tooltip`, `accordion`, `switch`, `calendar`, `empty` and about
+fifty more. They are those of [shadcn/ui](https://ui.shadcn.com/docs/components), ready to use and in the same colors. The components above are built on them.
+
+<img src="components/general.png" width="900" alt="A card with tabs, fields, badges, a menu, questions that unfold and an empty list">
+
+```tsx
+import { Card, CardContent, CardHeader, CardTitle } from '@traderspost/ui/card'
+
+const Holdings = () => (
+    <Card>
+        <CardHeader>
+            <CardTitle>Positions</CardTitle>
+        </CardHeader>
+        <CardContent>
+            <PositionsTable book={book} />
+        </CardContent>
+    </Card>
+)
 ```
 
 ---

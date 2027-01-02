@@ -1,9 +1,15 @@
 import { type Account, type Instrument, SymbolBox } from '@traderspost/accounts'
 import { CLASS_NAMES } from '@traderspost/accounts/text'
+import { Input } from '@traderspost/ui/input'
+import { cn } from 'cn'
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
+import { HINT, TOUCH } from './looks.ts'
 import { useStore } from './use-store.ts'
 
-/** The symbol box: suggestions while typing, and the asset class comes with the one picked. */
+/**
+ * The symbol box: suggestions while typing, and the asset class comes with the one picked. It looks as the combobox of `@traderspost/ui`, but what it does is in
+ * `SymbolBox`: Enter never takes a suggestion for what was typed before, which would be another symbol.
+ */
 export function SymbolPicker({
     account,
     symbol,
@@ -11,6 +17,7 @@ export function SymbolPicker({
     onPick,
     label = 'Symbol',
     id = 'symbol',
+    isWide = false,
 }: {
     account: Account
     /** What the box shows, or empty for one that adds a symbol to something. */
@@ -19,6 +26,8 @@ export function SymbolPicker({
     label?: string
     /** Its own on the page, for a second one. */
     id?: string
+    /** As wide as what it is in, and its suggestions too. */
+    isWide?: boolean
     /** `find` of a `SymbolSearch`. */
     find: (text: string, account: Account) => Promise<Instrument[]>
     onPick: (row: Instrument) => void
@@ -59,12 +68,19 @@ export function SymbolPicker({
     }
 
     return (
-        <div className="tp-symbols">
-            <label htmlFor={id} className="tp-hint">
+        <div className="tp-symbols" data-wide={isWide || undefined}>
+            <label htmlFor={id} className={HINT}>
                 {label}
             </label>
-            <input
+            <Input
                 ref={input}
+                className={cn(
+                    'tp:uppercase',
+                    isWide
+                        ? 'tp:font-bold tp:placeholder:font-normal tp:placeholder:normal-case'
+                        : 'tp:w-[10em] tp:text-[16px] tp:font-bold tp:max-phone:w-[9em]',
+                    TOUCH,
+                )}
                 type="text"
                 id={id}
                 role="combobox"
@@ -90,7 +106,7 @@ export function SymbolPicker({
                 <div
                     ref={list}
                     id={`${id}-suggestions`}
-                    className="tp-symbols-list"
+                    className="tp-symbols-list tp:overflow-y-auto tp:rounded-lg tp:bg-popover tp:p-1 tp:text-popover-foreground tp:shadow-md tp:ring-1 tp:ring-foreground/10"
                     role="listbox"
                     aria-label="Symbols"
                     // The box keeps the focus: without it the list closes.
@@ -106,7 +122,7 @@ export function SymbolPicker({
                         />
                     ))}
                     {rows.length === 0 && (
-                        <div className="tp-symbols-none">
+                        <div className="tp:px-2 tp:py-1.5 tp:text-muted-foreground">
                             Nothing in {account.label} starts with “
                             {typed?.trim()}”. Another account may have it.
                         </div>
@@ -131,16 +147,18 @@ const Suggestion = ({
     // biome-ignore lint/a11y/useFocusableInteractive lint/a11y/useKeyWithClickEvents: the focus and the keys stay in the box.
     <div
         id={id}
-        className="tp-symbols-option"
+        className="tp:flex tp:cursor-pointer tp:items-baseline tp:gap-2 tp:rounded-md tp:px-2 tp:py-1.75 tp:text-muted-foreground tp:hover:bg-accent tp:aria-selected:bg-accent"
         role="option"
         aria-selected={isActive}
         onClick={onClick}
     >
-        <span className="tp-symbols-symbol">{symbol}</span>
-        <span className="tp-symbols-about">
+        <span className="tp:font-bold tp:whitespace-nowrap tp:text-foreground">
+            {symbol}
+        </span>
+        <span className="tp:flex-1 tp:truncate">
             {root ? `${root}: ${about}` : about}
         </span>
-        <span className="tp-symbols-class">
+        <span className="tp:text-[12px] tp:whitespace-nowrap">
             {CLASS_NAMES[assetClass] ?? assetClass}
         </span>
     </div>

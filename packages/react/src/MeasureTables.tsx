@@ -4,7 +4,7 @@ import {
     type MeasureRow,
     tradeRows,
 } from '@traderspost/runner/text'
-import { cx } from './looks.ts'
+import { cn } from 'cn'
 import { Table } from './Table.tsx'
 import { useStore } from './use-store.ts'
 
@@ -31,7 +31,7 @@ export function MeasureTables({
     }
 
     return (
-        <div className={cx('tp-measures', className)}>
+        <div className={cn('tp-measures', className)}>
             <dl className="tp-details" aria-label="The account">
                 {accountRows(measures, result).map(row => (
                     <div key={row.name}>

@@ -1,7 +1,7 @@
 import { ticksOf } from '@traderspost/analytics'
 import { type Backtest, performanceOf } from '@traderspost/runner'
+import { cn } from 'cn'
 import { amountIn } from './amounts.ts'
-import { cx } from './looks.ts'
 import { Plot } from './Plot.tsx'
 import { useStore } from './use-store.ts'
 
@@ -19,7 +19,7 @@ export function PerformanceChart({
         return (
             <section
                 aria-label="Performance"
-                className={cx('tp-performance', className)}
+                className={cn('tp-performance', className)}
             >
                 <div className="tp-plot" />
             </section>
@@ -36,7 +36,7 @@ export function PerformanceChart({
     return (
         <section
             aria-label="Performance"
-            className={cx('tp-performance', className)}
+            className={cn('tp-performance', className)}
         >
             <ul className="tp-legend">
                 <li data-line="account">The strategy</li>

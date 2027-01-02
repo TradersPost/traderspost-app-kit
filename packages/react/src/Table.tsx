@@ -1,3 +1,11 @@
+import {
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@traderspost/ui/table'
+import { cn } from 'cn'
 import type { ReactNode } from 'react'
 
 export interface TableColumn<Row> {
@@ -15,7 +23,8 @@ const keyOf = (name: string) =>
 
 /**
  * A table that is a list of cards on a phone. With `cards="named"` each card has the names of the columns in it, for a table of amounts. The roles
- * are written out, as a browser takes such cards for no table by itself.
+ * are written out, as a browser takes such cards for no table by itself. Its parts are those of `@traderspost/ui/table`, but not the table around them: that
+ * has a box of its own that scrolls sideways, and the head could not stay at the top of the box that you have around it.
  */
 export const Table = <Row,>({
     label,
@@ -26,7 +35,7 @@ export const Table = <Row,>({
     onOpen,
     isChosen = () => false,
     levelOf = () => 0,
-    className = '',
+    className,
 }: {
     /** What is in it, for a screen reader. */
     label?: string
@@ -46,14 +55,18 @@ export const Table = <Row,>({
     <table
         role="table"
         aria-label={label}
-        className={`tp-table ${className}`}
+        data-slot="table"
+        className={cn(
+            'tp-table tp:w-full tp:text-[13px] tp:tabular-nums',
+            className,
+        )}
         data-cards={cards}
         data-opens={onOpen !== undefined || undefined}
     >
-        <thead role="rowgroup">
-            <tr role="row">
+        <TableHeader role="rowgroup">
+            <TableRow role="row">
                 {columns.map(({ name, isNumber = false }) => (
-                    <th
+                    <TableHead
                         key={name}
                         scope="col"
                         role="columnheader"
@@ -61,16 +74,16 @@ export const Table = <Row,>({
                         data-number={isNumber || undefined}
                     >
                         {name}
-                    </th>
+                    </TableHead>
                 ))}
-            </tr>
-        </thead>
-        <tbody role="rowgroup">
+            </TableRow>
+        </TableHeader>
+        <TableBody role="rowgroup">
             {rows.map(row => (
-                <tr
+                <TableRow
                     key={keyOfRow(row)}
                     role="row"
-                    data-chosen={isChosen(row) || undefined}
+                    data-state={isChosen(row) ? 'selected' : undefined}
                     data-part={levelOf(row) === 1 || undefined}
                     onClick={({ target }) => {
                         const isOnButton =
@@ -84,7 +97,7 @@ export const Table = <Row,>({
                 >
                     {columns.map(
                         ({ name, isNumber = false, isHead = false, cell }) => {
-                            const Cell = isHead ? 'th' : 'td'
+                            const Cell = isHead ? TableHead : TableCell
 
                             return (
                                 <Cell
@@ -100,9 +113,9 @@ export const Table = <Row,>({
                             )
                         },
                     )}
-                </tr>
+                </TableRow>
             ))}
-        </tbody>
+        </TableBody>
     </table>
     // biome-ignore-end lint/a11y/noRedundantRoles: see above.
 )

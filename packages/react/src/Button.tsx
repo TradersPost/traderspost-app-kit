@@ -1,82 +1,104 @@
+import { Button as Plain } from '@traderspost/ui/button'
+import { cn } from 'cn'
+import { InfoIcon, XIcon } from 'lucide-react'
 import type { ComponentProps } from 'react'
-import { BUTTON, BUTTON_SIZES, BUTTONS, cx, LINK } from './looks.ts'
+import { TOUCH } from './looks.ts'
+
+type PlainProps = ComponentProps<typeof Plain>
+
+/** Each as a variant of `@traderspost/ui/button`, with what a trading app has besides. */
+const LOOKS = {
+    plain: ['outline', ''],
+    /** The one thing to do. */
+    main: ['default', ''],
+    /** What closes, cancels or uses real money. */
+    danger: ['default', 'tp:bg-sell tp:text-white tp:hover:bg-sell/85'],
+    buy: ['default', 'tp:bg-buy tp:text-white tp:hover:bg-buy/85'],
+    sell: ['default', 'tp:bg-sell tp:text-white tp:hover:bg-sell/85'],
+    /** Without a frame, for an icon or a row of a menu. */
+    bare: ['ghost', ''],
+    /** A word in a text. */
+    link: [
+        'link',
+        'tp:inline tp:h-auto tp:border-0 tp:p-0 tp:text-[length:inherit] tp:leading-[inherit] tp:font-normal tp:whitespace-normal tp:text-link',
+    ],
+} as const satisfies Record<string, [PlainProps['variant'], string]>
+
+const SIZES = {
+    normal: ['default', TOUCH],
+    /** In a row of a table or a bar. */
+    small: ['sm', 'tp:max-phone:h-8 tp:max-phone:px-3'],
+    /** At the end of a dialog or a form. */
+    large: ['lg', 'tp:h-10 tp:px-3.5'],
+    /** With a size of its own. */
+    none: ['default', 'tp:h-auto tp:p-0'],
+} as const satisfies Record<string, [PlainProps['size'], string]>
 
 interface ButtonProps extends ComponentProps<'button'> {
     /** `main` is the one thing to do, and `danger` closes, cancels or uses real money. `link` is a word in a text. */
-    look?: keyof typeof BUTTONS | 'link'
+    look?: keyof typeof LOOKS
     /** `none` leaves the size to your `className`. */
-    size?: keyof typeof BUTTON_SIZES
+    size?: keyof typeof SIZES
 }
 
 /** A button. It submits no form unless its `type` says so. */
-export const Button = ({
+export function Button({
     look = 'plain',
     size = 'normal',
-    className = '',
+    className,
     ...rest
-}: ButtonProps) => (
-    <button
-        type="button"
-        className={
-            look === 'link'
-                ? cx(LINK, className)
-                : cx(
-                      BUTTON,
-                      BUTTONS[look],
-                      BUTTON_SIZES[size],
-                      'tp:disabled:opacity-60',
-                      className,
-                  )
-        }
-        {...rest}
-    />
-)
+}: ButtonProps) {
+    const [variant, color] = LOOKS[look]
+    const [height, room] = SIZES[size]
+
+    return (
+        <Plain
+            variant={variant}
+            size={height}
+            className={cn(look !== 'link' && room, color, className)}
+            {...rest}
+        />
+    )
+}
 
 /** The × of a form or a dialog. `label` says what it closes. */
 export const CloseButton = ({
     label,
-    className = '',
+    className,
     ...rest
 }: { label: string } & ComponentProps<'button'>) => (
-    <Button
-        look="bare"
-        size="none"
+    <Plain
+        variant="ghost"
+        size="icon-sm"
         aria-label={label}
-        className={cx(
-            'tp:-my-1 tp:-mr-2 tp:ml-auto tp:size-7.5 tp:flex-none tp:self-center tp:rounded-lg tp:pb-1 tp:text-[22px]/none tp:opacity-65 tp:hover:opacity-100',
+        className={cn(
+            'tp:-my-1 tp:-mr-1.5 tp:ml-auto tp:self-center tp:text-muted-foreground tp:max-phone:size-9',
             className,
         )}
         {...rest}
     >
-        ×
-    </Button>
+        <XIcon />
+    </Plain>
 )
 
 /** The ⓘ that opens the details of something. `label` says of what. */
 export const InfoButton = ({
     label,
-    className = '',
+    className,
     ...rest
 }: { label: string } & ComponentProps<'button'>) => (
-    <Button
-        look="bare"
-        size="none"
+    <Plain
+        variant="ghost"
+        size="icon-sm"
         title="Details"
         aria-label={`Details: ${label}`}
         aria-haspopup="dialog"
-        className={cx(
-            'tp:inline-grid tp:h-6.5 tp:w-7 tp:flex-none tp:place-items-center tp:rounded-md tp:opacity-65 tp:hover:opacity-100 tp:max-phone:h-8.5 tp:max-phone:w-9',
+        className={cn(
+            'tp:text-muted-foreground tp:max-phone:size-9',
             className,
         )}
         {...rest}
     >
-        <svg
-            viewBox="0 0 16 16"
-            aria-hidden="true"
-            className="tp:size-4 tp:fill-none tp:stroke-current tp:stroke-[1.5] tp:[stroke-linecap:round]"
-        >
-            <circle cx="8" cy="8" r="6.5" />
-            <path d="M8 7.3v3.6M8 4.9v.2" />
-        </svg>
-    </Button>
+        <InfoIcon />
+    </Plain>
 )

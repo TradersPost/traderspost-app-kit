@@ -90,7 +90,7 @@ test('the inputs of the strategy change the test', async () => {
     await ready()
     expect(backtest.result?.trades.length).toBeLessThan(before ?? 0)
     expect(backtest.result?.trades[0]?.side).toBe('short')
-    await user.click(screen.getByLabelText('Trade'))
+    await user.click(screen.getByRole('checkbox', { name: 'Trade' }))
     await ready()
     expect(backtest.result?.trades).toEqual([])
     await user.selectOptions(
@@ -156,7 +156,7 @@ test('the rules change the test', async () => {
     expect(backtest.settings.rules).toEqual({
         hours: { from: '09:30', to: '15:30' },
     })
-    await user.click(screen.getByLabelText(/smaller bars/))
+    await user.click(screen.getByRole('checkbox', { name: /smaller bars/ }))
     expect(backtest.plan.isFine).toBe(true)
 })
 

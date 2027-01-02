@@ -59,22 +59,23 @@ Build and test against `@traderspost/mock`, never against a live account.
 
 ## The packages
 
-| Package                                              | What it does                                                                            |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| [`@traderspost/accounts`](packages/accounts)         | Keeps the positions, orders, profit and balances of one or all accounts, live           |
-| [`@traderspost/chart`](packages/chart)               | A live chart that shows them, with orders that can be dragged                           |
-| [`@traderspost/analytics`](packages/analytics)       | How somebody traded: metrics, the line of the profit, a calendar and every trade        |
-| [`@traderspost/engine`](packages/engine)             | Runs a strategy on past bars or new ones, with simulated orders and fills               |
-| [`@traderspost/runner`](packages/runner)             | Tries a strategy on past bars, and runs it on live ones with signals to TradersPost     |
-| [`@traderspost/orders`](packages/orders)             | The rules of an order form, orders that are sent once, one-tap trading, a copier        |
-| [`@traderspost/react`](packages/react)               | The components for React: order form, option chain, tables, dialogs, sign-in page       |
-| [`@traderspost/react-native`](packages/react-native) | The components for apps on iPhone, Android and the Mac: menu, sheets, order form, chart |
-| [`@traderspost/sign-in`](packages/sign-in)           | "Sign in to TradersPost" for a page or a program, and a gate for paper accounts only    |
-| [`@traderspost/vite`](packages/vite)                 | The build of a page that has tokens in it: a content security policy and more           |
-| [`@traderspost/mock`](packages/mock)                 | A pretend TradersPost API with invented accounts, to build against and to test          |
-| [`@traderspost/create-app`](packages/create-app)     | The command that makes an app to start from, with the guide for agents                  |
+| Package                                              | What it does                                                                                              |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| [`@traderspost/accounts`](packages/accounts)         | Keeps the positions, orders, profit and balances of one or all accounts, live                             |
+| [`@traderspost/chart`](packages/chart)               | A live chart that shows them, with orders that can be dragged                                             |
+| [`@traderspost/analytics`](packages/analytics)       | How somebody traded: metrics, the line of the profit, a calendar and every trade                          |
+| [`@traderspost/engine`](packages/engine)             | Runs a strategy on past bars or new ones, with simulated orders and fills                                 |
+| [`@traderspost/runner`](packages/runner)             | Tries a strategy on past bars, and runs it on live ones with signals to TradersPost                       |
+| [`@traderspost/orders`](packages/orders)             | The rules of an order form, orders that are sent once, one-tap trading, a copier                          |
+| [`@traderspost/ui`](packages/ui)                     | The general components, such as cards, tabs, menus and a sidebar: shadcn/ui, in the colors of TradersPost |
+| [`@traderspost/react`](packages/react)               | The components for React: order form, option chain, tables, dialogs, sign-in page                         |
+| [`@traderspost/react-native`](packages/react-native) | The components for apps on iPhone, Android and the Mac: menu, sheets, order form, chart                   |
+| [`@traderspost/sign-in`](packages/sign-in)           | "Sign in to TradersPost" for a page or a program, and a gate for paper accounts only                      |
+| [`@traderspost/vite`](packages/vite)                 | The build of a page that has tokens in it: a content security policy and more                             |
+| [`@traderspost/mock`](packages/mock)                 | A pretend TradersPost API with invented accounts, to build against and to test                            |
+| [`@traderspost/create-app`](packages/create-app)     | The command that makes an app to start from, with the guide for agents                                    |
 
-They build on the [TradersPost TypeScript SDK](https://github.com/TradersPost/traderspost-typescript-sdk), which calls the API. Only `react`
+They build on the [TradersPost TypeScript SDK](https://github.com/TradersPost/traderspost-typescript-sdk), which calls the API. Only `ui`, `react`
 and `react-native` need React, and only `vite` needs Vite.
 
 **More indicators for the chart:** [`@traderspost/indicators`](https://github.com/TradersPost/traderspost-indicators) has the expected move from the VIX or the VXN,
@@ -83,6 +84,7 @@ the VIX term structure and In Play. It is a package of its own that works withou
 ## The components
 
 `@traderspost/react` has what most trading apps need, ready to use and in your colors. **[See all of them, with pictures and code](docs/components.md).**
+They are built on [`@traderspost/ui`](packages/ui), which has the general parts of a page from [shadcn/ui](https://ui.shadcn.com).
 
 | Order form                                                                                                       | Option chain                                                                                                              |
 | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |

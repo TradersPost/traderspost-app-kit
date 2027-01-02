@@ -1,0 +1,178 @@
+/* What `Table` has besides the parts of `@traderspost/ui/table`. It comes after the looks of those, as it changes them. */
+.tp-table {
+    border-collapse: collapse;
+}
+.tp-table tr {
+    --row: transparent;
+    transition: none;
+}
+.tp-table tbody tr:hover {
+    --row: color-mix(in oklab, var(--muted) 50%, transparent);
+}
+.tp-table tbody tr[data-state="selected"] {
+    --row: var(--muted);
+}
+.tp-table thead tr {
+    border-bottom: 0;
+}
+/* What stays while the rest scrolls below it has the color of what the table is on. */
+.tp-table thead th {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    height: 36px;
+    color: var(--muted-foreground);
+    font-weight: 400;
+    background: var(--surface, var(--background));
+    /* A border of the row would scroll away. */
+    box-shadow: inset 0 -1px 0 var(--border);
+}
+.tp-table tbody :is(th, td) {
+    height: 36px;
+    padding-block: 4px;
+}
+.tp-table tbody th {
+    font-weight: 700;
+}
+.tp-table small {
+    font-size: 12px;
+}
+.tp-table tr[data-part] :is(th, td) {
+    color: var(--muted-foreground);
+}
+.tp-table [data-number] {
+    text-align: right;
+}
+/* Words after a number keep off it. */
+@media (min-width: 641px) {
+    .tp-table [data-number] + :not([data-number]) {
+        padding-left: 32px;
+    }
+}
+.tp-table[data-opens] tbody tr {
+    cursor: pointer;
+}
+/* The buttons of a row stay in reach when the table is wider than the page. */
+.tp-table [data-column="actions"] {
+    position: sticky;
+    right: 0;
+    text-align: right;
+    background:
+        linear-gradient(var(--row), var(--row)),
+        var(--surface, var(--background));
+}
+/* A row is a card of two lines, as the table would be cut off. */
+@media (max-width: 640px) {
+    .tp-table[data-cards="short"],
+    .tp-table[data-cards="short"] tbody {
+        display: block;
+    }
+    .tp-table[data-cards="short"] thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    .tp-table[data-cards="short"] tr {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 3px 8px;
+        align-items: center;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--border);
+    }
+    /* Ends the first line. */
+    .tp-table[data-cards="short"] tbody tr::after {
+        content: "";
+        order: 1;
+        flex-basis: 100%;
+    }
+    .tp-table[data-cards="short"] tbody tr td {
+        position: static;
+        order: 2;
+        height: auto;
+        padding: 0;
+        border: 0;
+        color: var(--muted-foreground);
+    }
+    .tp-table[data-cards="short"]
+        tbody
+        tr
+        td:is(
+            [data-column="symbol"],
+            [data-column="side"],
+            [data-column="quantity"],
+            [data-column="open-profit"],
+            [data-column="status"]
+        ) {
+        order: 0;
+        color: var(--foreground);
+        font-size: 14px;
+    }
+    .tp-table[data-cards="short"]
+        tbody
+        tr
+        td:is(
+            [data-column="open-profit"],
+            [data-column="status"],
+            [data-column="actions"],
+            [data-column="time"]
+        ) {
+        margin-left: auto;
+        text-align: right;
+    }
+    .tp-table[data-cards="short"]
+        tbody
+        tr
+        td:is([data-column="actions"], [data-column="time"]) {
+        order: 3;
+    }
+    .tp-table[data-cards="short"] td[data-column="average-price"]::before {
+        content: "Average ";
+    }
+    .tp-table[data-cards="short"]
+        td[data-column="average-price"]
+        + [data-column="price"]::before {
+        content: "Now ";
+    }
+}
+
+/* A card with the names of the columns in it. */
+@media (max-width: 640px) {
+    .tp-table[data-cards="named"],
+    .tp-table[data-cards="named"] tbody {
+        display: block;
+    }
+    .tp-table[data-cards="named"] thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    .tp-table[data-cards="named"] tr {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 8px 12px;
+        padding: 12px 8px;
+        border-bottom: 1px solid var(--border);
+    }
+    .tp-table[data-cards="named"] tbody tr :is(th, td) {
+        position: static;
+        height: auto;
+        padding: 0;
+        border: 0;
+        text-align: left;
+        white-space: normal;
+    }
+    .tp-table[data-cards="named"] tbody tr > :is(th, [data-column="in"]) {
+        grid-column: 1 / -1;
+    }
+    .tp-table[data-cards="named"] td:not([data-label=""])::before {
+        content: attr(data-label);
+        display: block;
+        color: var(--muted-foreground);
+        font-size: 12px;
+    }
+}

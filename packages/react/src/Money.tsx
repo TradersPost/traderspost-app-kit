@@ -1,6 +1,7 @@
 import { profitText, statusOf, wayOf } from '@traderspost/accounts/text'
 import type { Order } from '@traderspost/sdk'
-import { cx, DOT, WAY } from './looks.ts'
+import { cn } from 'cn'
+import { DOT, WAY } from './looks.ts'
 
 /** What something made or lost, in its color. */
 export const Profit = ({
@@ -10,7 +11,7 @@ export const Profit = ({
     amount: number | null
     className?: string
 }) => (
-    <span className={cx(WAY, className)} data-way={wayOf(amount)}>
+    <span className={cn(WAY, className)} data-way={wayOf(amount)}>
         {profitText(amount)}
     </span>
 )
@@ -22,9 +23,9 @@ export function Status({ order }: { order: Order }) {
     return (
         <span
             data-state={state}
-            className={cx(
+            className={cn(
                 DOT,
-                'tp:whitespace-nowrap tp:data-[state=down]:before:bg-down tp:data-[state=on]:before:bg-accent tp:data-[state=up]:before:bg-up',
+                'tp:whitespace-nowrap tp:data-[state=down]:before:bg-down tp:data-[state=on]:before:bg-link tp:data-[state=up]:before:bg-up',
             )}
         >
             {name}

@@ -5,8 +5,9 @@ import {
     type Watchlist,
 } from '@traderspost/accounts'
 import { changeText, priceText } from '@traderspost/accounts/text'
+import { cn } from 'cn'
 import { Button, CloseButton } from './Button.tsx'
-import { cx, WAY } from './looks.ts'
+import { WAY } from './looks.ts'
 import { Pending } from './Pending.tsx'
 import { SymbolPicker } from './SymbolPicker.tsx'
 import { useStore } from './use-store.ts'
@@ -40,9 +41,10 @@ export function WatchlistPanel({
     return (
         <section
             aria-label="Watchlist"
-            className={cx('tp-watchlist', className)}
+            className={cn('tp-watchlist', className)}
         >
             <SymbolPicker
+                isWide
                 id="watchlist-symbol"
                 label="Add a symbol"
                 account={account}
@@ -93,9 +95,9 @@ function Row({
         <li data-chosen={isChosen || undefined}>
             <span className="tp-watchlist-what">
                 <Button
-                    look="bare"
-                    size="none"
-                    className="tp-watchlist-symbol tp:font-bold"
+                    look="link"
+                    // It stays where it is under the finger: the row it covers would be gone.
+                    className="tp-watchlist-symbol tp:font-bold tp:text-foreground tp:no-underline tp:hover:no-underline tp:active:not-aria-[haspopup]:translate-none"
                     aria-current={isChosen || undefined}
                     onClick={() => onSymbol(one)}
                 >
@@ -115,7 +117,7 @@ function Row({
                     '–'
                 )}
                 <span
-                    className={cx(WAY, 'tp-watchlist-change')}
+                    className={cn(WAY, 'tp-watchlist-change')}
                     data-way={change?.way}
                 >
                     {price !== null && change !== null ? (

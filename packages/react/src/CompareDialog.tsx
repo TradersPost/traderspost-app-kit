@@ -1,9 +1,10 @@
 import type { Account, Instrument } from '@traderspost/accounts'
 import type { ChartTools } from '@traderspost/chart'
-import { useEffect, useId } from 'react'
+import { DialogTitle } from '@traderspost/ui/dialog'
+import { cn } from 'cn'
 import { CloseButton } from './Button.tsx'
 import { Dialog } from './Dialog.tsx'
-import { cx, HEADER, PART, ROW, TITLE } from './looks.ts'
+import { HEADER, PART, ROW, TITLE } from './looks.ts'
 import { SymbolPicker } from './SymbolPicker.tsx'
 import { useStore } from './use-store.ts'
 
@@ -25,25 +26,22 @@ export function CompareDialog({
     onClose: () => void
 }) {
     useStore(tools)
-    const id = useId()
     // Not the ×, which would be the first.
-    useEffect(() => document.getElementById(BOX)?.focus(), [])
 
     return (
         <Dialog
+            initialFocus={() => document.getElementById(BOX)}
             isLight
-            aria-labelledby={id}
             // The suggestions are below the box, and need the room.
-            className="tp-compare tp:min-h-90 tp:max-w-100"
+            className="tp:min-h-90 tp:w-100"
             onClose={onClose}
         >
-            <header className={cx(HEADER, 'tp:mb-3')}>
-                <h2 id={id} className={TITLE}>
-                    Compare
-                </h2>
+            <header className={cn(HEADER, 'tp:mb-3')}>
+                <DialogTitle className={TITLE}>Compare</DialogTitle>
                 <CloseButton label="Close the comparison" onClick={onClose} />
             </header>
             <SymbolPicker
+                isWide
                 id={BOX}
                 label="Add a symbol to compare"
                 account={account}
@@ -51,7 +49,7 @@ export function CompareDialog({
                 find={find}
                 onPick={one => tools.compare(one)}
             />
-            <p className="tp:mx-0 tp:mt-1.5 tp:mb-0 tp:text-[13px] tp:text-muted">
+            <p className="tp:mx-0 tp:mt-1.5 tp:mb-0 tp:text-[13px] tp:text-muted-foreground">
                 All are drawn in percent, from the first bar you see.
             </p>
             {tools.compared.length > 0 && (
@@ -60,7 +58,7 @@ export function CompareDialog({
                     {tools.compared.map(one => (
                         <div
                             key={one.id}
-                            className={cx(ROW, 'tp:items-center')}
+                            className={cn(ROW, 'tp:items-center')}
                         >
                             <span className="tp:flex tp:items-center tp:gap-2">
                                 <span

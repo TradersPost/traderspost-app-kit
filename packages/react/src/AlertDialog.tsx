@@ -1,10 +1,12 @@
 import type { Instrument, PriceAlerts } from '@traderspost/accounts'
 import { alertText, priceText } from '@traderspost/accounts/text'
+import { DialogTitle } from '@traderspost/ui/dialog'
+import { cn } from 'cn'
 import { useId, useState } from 'react'
 import { Button, CloseButton } from './Button.tsx'
 import { Dialog } from './Dialog.tsx'
 import { NumberField } from './Field.tsx'
-import { cx, HEADER, PART, ROW, TITLE } from './looks.ts'
+import { HEADER, PART, ROW, TITLE } from './looks.ts'
 import { useStore } from './use-store.ts'
 
 /** Sets a price alert on a symbol, and lists all that wait. */
@@ -39,18 +41,15 @@ export function AlertDialog({
                   : ''
 
     return (
-        <Dialog
-            isLight
-            aria-labelledby={id}
-            className="tp:max-w-100"
-            onClose={onClose}
-        >
+        <Dialog isLight className="tp:w-100" onClose={onClose}>
             <header className={HEADER}>
-                <h2 id={id} className={TITLE}>
+                <DialogTitle className={TITLE}>
                     Price alert: {instrument.symbol}
-                </h2>
+                </DialogTitle>
                 {price !== null && (
-                    <span className="tp:text-muted">{priceText(price)}</span>
+                    <span className="tp:text-muted-foreground">
+                        {priceText(price)}
+                    </span>
                 )}
                 <CloseButton label="Close the alerts" onClick={onClose} />
             </header>
@@ -83,7 +82,7 @@ export function AlertDialog({
             <p
                 id={`${id}-why`}
                 role="status"
-                className="tp:mx-0 tp:mt-1.5 tp:mb-0 tp:text-[13px] tp:text-muted"
+                className="tp:mx-0 tp:mt-1.5 tp:mb-0 tp:text-[13px] tp:text-muted-foreground"
             >
                 {why || 'It works while this app is open, and sends no order.'}
             </p>
@@ -93,12 +92,12 @@ export function AlertDialog({
                     {alerts.all.map(alert => (
                         <div
                             key={alert.id}
-                            className={cx(ROW, 'tp:items-center')}
+                            className={cn(ROW, 'tp:items-center')}
                         >
                             <span>
                                 {alertText(alert)}
                                 {alerts.priceOf(alert) === null && (
-                                    <span className="tp:block tp:text-[12px] tp:text-muted">
+                                    <span className="tp:block tp:text-[12px] tp:text-muted-foreground">
                                         No live price yet
                                     </span>
                                 )}

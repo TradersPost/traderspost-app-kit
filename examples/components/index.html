@@ -7,10 +7,6 @@
         <style>
             body {
                 font-family: "Inter Variable", Inter, system-ui, sans-serif;
-                font-size: 14px;
-                line-height: 1.4;
-                color: var(--tp-text, #f3f6f8);
-                background: var(--tp-page, #0e141a);
             }
             #page:has(> section) {
                 display: grid;
@@ -26,11 +22,15 @@
             #page > .all {
                 grid-column: 1 / -1;
             }
+            h2 {
+                margin: 0;
+                font-size: 18px;
+            }
             .title {
                 margin: 0 0 10px;
                 font-size: 13px;
                 font-weight: 400;
-                color: var(--tp-muted, #8e9dac);
+                color: var(--muted-foreground);
             }
             .fields {
                 display: grid;
@@ -47,6 +47,15 @@
             .stack {
                 display: grid;
                 gap: 20px;
+            }
+            .cards {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+                gap: 16px;
+                align-items: start;
+            }
+            .cards > :first-child {
+                grid-column: 1 / -1;
             }
             .row {
                 display: flex;

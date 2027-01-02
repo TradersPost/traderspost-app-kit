@@ -6,12 +6,16 @@ import {
     wayOfSide,
 } from '@traderspost/accounts/text'
 import type { Order } from '@traderspost/sdk'
+import { Badge } from '@traderspost/ui/badge'
 
 /** The side of an order or a position, in its color. */
 export const SideBadge = ({ side }: { side: string }) => (
-    <span className="tp-side" data-side={wayOfSide(side)}>
+    <Badge
+        data-side={wayOfSide(side)}
+        className="tp:mr-2 tp:rounded-md tp:align-middle tp:font-bold tp:tracking-normal tp:text-white tp:data-[side=down]:bg-sell tp:data-[side=up]:bg-buy"
+    >
         {capitalized(side)}
-    </span>
+    </Badge>
 )
 
 /** An order or a position by its side, size and symbol. */

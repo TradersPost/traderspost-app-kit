@@ -7,54 +7,94 @@ such an app can lose real money by a mistake in it.
 
 1. **Look for a part before you write one.** The tables below have them. What the kit does is tried at real brokers: do not write it again.
 2. **Read the README of a package before you use it:** `node_modules/@traderspost/<name>/README.md`. The types are in its `src/`. Never guess an option.
-3. **See the components with pictures and code:** https://github.com/TradersPost/traderspost-app-kit/blob/main/docs/components.md
-4. **For a larger example, look at an app of TradersPost:** [chart](https://github.com/TradersPost/traderspost-chart-app),
+3. **Take a general part from `@traderspost/ui`,** and one that knows accounts, orders or prices from `@traderspost/react`. See [The page](#the-page).
+4. **See the components with pictures and code:** https://github.com/TradersPost/traderspost-app-kit/blob/main/docs/components.md
+5. **For a larger example, look at an app of TradersPost:** [chart](https://github.com/TradersPost/traderspost-chart-app),
    [portfolio](https://github.com/TradersPost/traderspost-portfolio-app), [one-tap buttons](https://github.com/TradersPost/traderspost-scalping-app),
    [copier](https://github.com/TradersPost/traderspost-copier-app).
 
 ## Which part for what
 
-| To do this                                             | Use                                                                                                                                     | From                        |
-| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| Sign in                                                | `SignIn` with `LOOK_SCOPES`, or `tradeScopes(isLive)` to trade                                                                          | `@traderspost/sign-in`      |
-| Sign in from a script or a bot                         | `ProgramSignIn`                                                                                                                         | `@traderspost/sign-in/node` |
-| Let a bot trade only in paper accounts                 | `PaperGate`                                                                                                                             | `@traderspost/sign-in/node` |
-| Start the app                                          | `startApp` with a `SignInPage`                                                                                                          | `@traderspost/react`        |
-| Read the accounts and open the live stream             | `openAccounts(client, signIn.scopes)`                                                                                                   | `@traderspost/accounts`     |
-| Follow one account: positions, orders, profit, balance | `AccountBook`                                                                                                                           | `@traderspost/accounts`     |
-| Follow all accounts, and add them up                   | `Portfolio`, with `Totals` to draw it                                                                                                   | `@traderspost/accounts`     |
-| Show positions and orders                              | `PositionsTable`, `OpenOrdersTable`, `PastOrdersTable`, `PositionCard`, `BalanceStrip`                                                  | `@traderspost/react`        |
-| Show a list of your own                                | `Table`                                                                                                                                 | `@traderspost/react`        |
-| Switch between lists or views                          | `Segments`                                                                                                                              | `@traderspost/react`        |
-| Choose an account or a symbol                          | `AccountMenu`, `SymbolPicker` with a `SymbolSearch`                                                                                     | `@traderspost/react`        |
-| Show a chart with the trades on it                     | `TradingChart`, drawn by `ChartStage`                                                                                                   | `@traderspost/chart`        |
-| Indicators, chart types, comparing, replay, drawings   | `chart.tools`, drawn by `ChartToolbar` in the `toolbar` of `ChartStage`                                                                 | `@traderspost/react`        |
-| An indicator of your own, for the chart and for tests  | `defineIndicator` of `@traderspost/engine`, then `addIndicators` of `@traderspost/chart`                                                |
-| Several charts side by side                            | `ChartGrid`, drawn by `ChartGridView` with a `GridSwitch`                                                                               | `@traderspost/chart`        |
-| Remember something for the person                      | `readStored`, `writeStored` and `onStored`, never the storage of the browser itself                                                     | `@traderspost/accounts`     |
-| Keep what is remembered on a server                    | `setStorage(await openServerStorage({ load, save }))` before the page is drawn                                                          | `@traderspost/accounts`     |
-| Let an order be dragged on the chart                   | `chart.overlay.connect({ … })`                                                                                                          | `@traderspost/chart`        |
-| Show the details of a symbol                           | `SymbolDetails` in a `SymbolDialog`                                                                                                     | `@traderspost/chart`        |
-| Pick an option                                         | `OptionChain` in a `ChainDialog`                                                                                                        | `@traderspost/accounts`     |
-| Follow prices without a chart                          | `stream.quotes(account.id, symbols, quote => …)`, with `priceIn(quote)`. For several accounts, a `SharedQuotes` in front of the stream  | `@traderspost/accounts`     |
-| Keep an eye on symbols                                 | `Watchlist` in a `WatchlistPanel`                                                                                                       | `@traderspost/accounts`     |
-| Tell when a price is reached or an order fills         | `PriceAlerts` with an `AlertDialog`, and a `FillWatch`. Both tell `Signals`, drawn by `SignalToasts`, with a sound                      | `@traderspost/accounts`     |
-| A light theme                                          | `Theme` with a `ThemeSwitch`, and `chart.setLight(isLight)`                                                                             | `@traderspost/react`        |
-| Show how somebody traded                               | `Results` in `ResultTotals`, `PnlCurve`, `PnlCalendar`, `BreakdownBars` and `ResultsTable`. The sign-in needs `Scope.ReadAnalytics` too | `@traderspost/analytics`    |
-| An order form                                          | `Ticket` in an `OrderForm`                                                                                                              | `@traderspost/orders`       |
-| Send, change or cancel an order, close a position      | `Trader` with a `ReviewDialog`                                                                                                          | `@traderspost/orders`       |
-| Close half, reverse, stop loss to breakeven            | `PositionActions` with `positionMenu` in an `ActionMenu`                                                                                | `@traderspost/orders`       |
-| Trade at one tap                                       | `QuickTrader` with `TapSwitch` and `TapButtons`                                                                                         | `@traderspost/orders`       |
-| Close everything in an account                         | `getOut` after a yes in a `FlattenDialog`                                                                                               | `@traderspost/orders`       |
-| The same trades in other accounts of the same person   | `Copier`                                                                                                                                | `@traderspost/orders`       |
-| Know what a broker takes                               | `Capabilities`                                                                                                                          | `@traderspost/accounts`     |
-| Invented accounts to build and test on                 | `startMock`                                                                                                                             | `@traderspost/mock`         |
-| Run a strategy on live bars and send its trades        | `Forward`, or `npx traderspost-run` on a server. It sends signals to a strategy at TradersPost, never orders                            | `@traderspost/runner`       |
-| Show a test, with fields to change it                  | `Backtest`, with `StrategyFields`, `TestFields` and `TestNotes`, and `test.results` in the components for results                       | `@traderspost/runner`       |
-| Test a trading idea on past bars                       | `defineStrategy` and `backtest`                                                                                                         | `@traderspost/engine`       |
-| Anything else of the API                               | `client`, made with `createClient`                                                                                                      | `@traderspost/sdk`          |
+| To do this                                               | Use                                                                                                                                     | From                        |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| Sign in                                                  | `SignIn` with `LOOK_SCOPES`, or `tradeScopes(isLive)` to trade                                                                          | `@traderspost/sign-in`      |
+| Sign in from a script or a bot                           | `ProgramSignIn`                                                                                                                         | `@traderspost/sign-in/node` |
+| Let a bot trade only in paper accounts                   | `PaperGate`                                                                                                                             | `@traderspost/sign-in/node` |
+| Start the app                                            | `startApp` with a `SignInPage`                                                                                                          | `@traderspost/react`        |
+| Read the accounts and open the live stream               | `openAccounts(client, signIn.scopes)`                                                                                                   | `@traderspost/accounts`     |
+| Follow one account: positions, orders, profit, balance   | `AccountBook`                                                                                                                           | `@traderspost/accounts`     |
+| Follow all accounts, and add them up                     | `Portfolio`, with `Totals` to draw it                                                                                                   | `@traderspost/accounts`     |
+| Show positions and orders                                | `PositionsTable`, `OpenOrdersTable`, `PastOrdersTable`, `PositionCard`, `BalanceStrip`                                                  | `@traderspost/react`        |
+| Lay out the page, and anything that is not about trading | `card`, `tabs`, `sidebar`, `sheet`, `tooltip`, `calendar` and about fifty more: see [The page](#the-page)                               | `@traderspost/ui`           |
+| Show a list of your own                                  | `Table`                                                                                                                                 | `@traderspost/react`        |
+| Switch between lists or views                            | `Segments`                                                                                                                              | `@traderspost/react`        |
+| Choose an account or a symbol                            | `AccountMenu`, `SymbolPicker` with a `SymbolSearch`                                                                                     | `@traderspost/react`        |
+| Show a chart with the trades on it                       | `TradingChart`, drawn by `ChartStage`                                                                                                   | `@traderspost/chart`        |
+| Indicators, chart types, comparing, replay, drawings     | `chart.tools`, drawn by `ChartToolbar` in the `toolbar` of `ChartStage`                                                                 | `@traderspost/react`        |
+| An indicator of your own, for the chart and for tests    | `defineIndicator` of `@traderspost/engine`, then `addIndicators` of `@traderspost/chart`                                                |
+| Several charts side by side                              | `ChartGrid`, drawn by `ChartGridView` with a `GridSwitch`                                                                               | `@traderspost/chart`        |
+| Remember something for the person                        | `readStored`, `writeStored` and `onStored`, never the storage of the browser itself                                                     | `@traderspost/accounts`     |
+| Keep what is remembered on a server                      | `setStorage(await openServerStorage({ load, save }))` before the page is drawn                                                          | `@traderspost/accounts`     |
+| Let an order be dragged on the chart                     | `chart.overlay.connect({ … })`                                                                                                          | `@traderspost/chart`        |
+| Show the details of a symbol                             | `SymbolDetails` in a `SymbolDialog`                                                                                                     | `@traderspost/chart`        |
+| Pick an option                                           | `OptionChain` in a `ChainDialog`                                                                                                        | `@traderspost/accounts`     |
+| Follow prices without a chart                            | `stream.quotes(account.id, symbols, quote => …)`, with `priceIn(quote)`. For several accounts, a `SharedQuotes` in front of the stream  | `@traderspost/accounts`     |
+| Keep an eye on symbols                                   | `Watchlist` in a `WatchlistPanel`                                                                                                       | `@traderspost/accounts`     |
+| Tell when a price is reached or an order fills           | `PriceAlerts` with an `AlertDialog`, and a `FillWatch`. Both tell `Signals`, drawn by `SignalToasts`, with a sound                      | `@traderspost/accounts`     |
+| A light theme                                            | `Theme` with a `ThemeSwitch`, and `chart.setLight(isLight)`                                                                             | `@traderspost/react`        |
+| Show how somebody traded                                 | `Results` in `ResultTotals`, `PnlCurve`, `PnlCalendar`, `BreakdownBars` and `ResultsTable`. The sign-in needs `Scope.ReadAnalytics` too | `@traderspost/analytics`    |
+| An order form                                            | `Ticket` in an `OrderForm`                                                                                                              | `@traderspost/orders`       |
+| Send, change or cancel an order, close a position        | `Trader` with a `ReviewDialog`                                                                                                          | `@traderspost/orders`       |
+| Close half, reverse, stop loss to breakeven              | `PositionActions` with `positionMenu` in an `ActionMenu`                                                                                | `@traderspost/orders`       |
+| Trade at one tap                                         | `QuickTrader` with `TapSwitch` and `TapButtons`                                                                                         | `@traderspost/orders`       |
+| Close everything in an account                           | `getOut` after a yes in a `FlattenDialog`                                                                                               | `@traderspost/orders`       |
+| The same trades in other accounts of the same person     | `Copier`                                                                                                                                | `@traderspost/orders`       |
+| Know what a broker takes                                 | `Capabilities`                                                                                                                          | `@traderspost/accounts`     |
+| Invented accounts to build and test on                   | `startMock`                                                                                                                             | `@traderspost/mock`         |
+| Run a strategy on live bars and send its trades          | `Forward`, or `npx traderspost-run` on a server. It sends signals to a strategy at TradersPost, never orders                            | `@traderspost/runner`       |
+| Show a test, with fields to change it                    | `Backtest`, with `StrategyFields`, `TestFields` and `TestNotes`, and `test.results` in the components for results                       | `@traderspost/runner`       |
+| Test a trading idea on past bars                         | `defineStrategy` and `backtest`                                                                                                         | `@traderspost/engine`       |
+| Anything else of the API                                 | `client`, made with `createClient`                                                                                                      | `@traderspost/sdk`          |
 
 The components for orders are in `@traderspost/react/orders`, those for results in `@traderspost/react/analytics`, those for a test in `@traderspost/react/backtest`, and those for a chart, as `ChartStage`, `ChartToolbar` and `SymbolDialog`, in `@traderspost/react/chart`.
+
+## The page
+
+`@traderspost/ui` is [shadcn/ui](https://ui.shadcn.com/docs/components) for Base UI, ready to use. Each component has an import of its own, and no Tailwind is needed:
+
+```tsx
+import { Card, CardContent, CardHeader, CardTitle } from '@traderspost/ui/card'
+```
+
+- **Is it about accounts, orders, prices or results?** Take it from `@traderspost/react`, which is built on these: `OrderForm`, `PositionsTable`,
+  `AccountMenu`, `SymbolPicker`. Never make one from general parts: those do not know what a broker takes, and ask nobody before they send.
+- **Everything else** is general: cards, tabs, a sidebar for several pages, a sheet on a phone, menus, tooltips, switches, a calendar, an empty state. Do not
+  write your own, and do not copy one into `src`.
+- **Where both have one,** `Button`, `Dialog`, `SelectField`, `NumberField`, `Check` and `Table` of `@traderspost/react` are the shorter way: they have the buy
+  and sell colors, the sizes for a finger, and cards in place of a table on a phone. They look the same beside each other.
+- **Import both styles once:** `@traderspost/ui/theme.css`, then `@traderspost/react/styles.css`, which has the looks of both.
+- **Colors** are the variables of shadcn/ui: `--background`, `--foreground`, `--card`, `--primary`, `--muted-foreground`, `--border`, `--radius`, and for trading
+  `--up`, `--down`, `--buy`, `--sell`, `--wait` and `--link`. Set them on `:root` after the theme, and use them in your own CSS. Never write a color twice.
+  Green and red are for money only.
+- **A box of your own with a color** sets `--surface` to it, or the cells of a table in it that stay while it scrolls have the color of the page.
+
+## Another component library
+
+There is no setting for it: the person asks, and you add it.
+
+- **The base stays.** Use the other library, such as Tremor, beside it and only for what was asked. When `@traderspost/ui` has the same part, take that one,
+  unless the person wants it replaced.
+- **Look before you add it:** its license, when its last version came out, and whether it takes the React of this app. Tell the person when it is no longer
+  maintained or needs an older React, and name another one. Never install with `--force`.
+- **Add it as it says:** its package, or its source into `src/components`. What comes from a registry of shadcn/ui, or is written for Tailwind, needs
+  `tailwindcss` with `@tailwindcss/vite`, a `components.json`, the alias `@/*` in `tsconfig.json` and `vite.config.ts`, `"module": "esnext"` with
+  `"moduleResolution": "bundler"`, and a `src/lib/utils.ts` with `export { cn } from 'cn'`.
+- **One look:** start `styles.css` with `@layer theme, base, components, utilities;` and put the styles of the library into `layer(components)`. Then set its color
+  variables to ours, as in `--color-primary: var(--primary)`, and replace colors written in its code. Its dark look has to follow `data-theme` on `<html>`,
+  not the device. Look at it in dark and light.
+- **Anything with accounts, orders and prices** stays with `@traderspost/react`, always.
+- **As the whole base?** Do it when the person wants that, and say what it costs: two kinds of buttons and dialogs, as the trading components keep theirs,
+  and more to load.
 
 ## How it fits together
 
@@ -72,7 +112,7 @@ The components for orders are in `@traderspost/react/orders`, those for results 
   add it as [its README](https://github.com/TradersPost/traderspost-indicators#in-a-traderspost-app) says, and do not write them again.
 - Pine scripts need an engine under the AGPL, which binds the whole app to that license. Ask the person before you add it.
 - Words are in the `/text` of a package, as in `@traderspost/orders/text`. Use those before you write your own.
-- Colors are variables such as `--tp-accent` and `--tp-up`. Set them in your CSS. Your styles win over those of the kit.
+- Your styles win over those of the kit, with a class or without.
 - Without React, use the same classes and draw what they have. Only `@traderspost/react` needs React.
 
 ## Never break these

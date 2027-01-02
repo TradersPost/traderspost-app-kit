@@ -1,8 +1,12 @@
 import type { ChartTools, IndicatorChoice } from '@traderspost/chart'
-import { useEffect, useId, useRef, useState } from 'react'
+import { DialogTitle } from '@traderspost/ui/dialog'
+import { Input } from '@traderspost/ui/input'
+import { Textarea } from '@traderspost/ui/textarea'
+import { cn } from 'cn'
+import { useEffect, useRef, useState } from 'react'
 import { Button, CloseButton } from './Button.tsx'
 import { Dialog } from './Dialog.tsx'
-import { cx, FIELD, HEADER, PART, ROW, TITLE } from './looks.ts'
+import { HEADER, PART, ROW, ROW_BUTTON, TITLE } from './looks.ts'
 import { useStore } from './use-store.ts'
 
 /** Those most people look for, before they typed anything. */
@@ -28,11 +32,9 @@ export function IndicatorDialog({
     onClose: () => void
 }) {
     useStore(tools)
-    const id = useId()
     const [all, setAll] = useState<IndicatorChoice[]>([])
     const [typed, setTyped] = useState('')
     const search = useRef<HTMLInputElement>(null)
-    useEffect(() => search.current?.focus(), [])
     useEffect(() => {
         let isOpen = true
         tools.choices().then(choices => isOpen && setAll(choices))
@@ -52,28 +54,25 @@ export function IndicatorDialog({
     })
     const list = (choices: IndicatorChoice[]) =>
         choices.map(({ type, title }) => (
-            <button
+            <Button
                 key={type}
-                type="button"
-                className={cx(ROW, 'tp:cursor-pointer tp:hover:border-edge')}
+                className={cn(ROW, ROW_BUTTON)}
                 onClick={() => tools.add(type)}
             >
                 {title}
-                <span className="tp:text-muted">Add</span>
-            </button>
+                <span className="tp:text-muted-foreground">Add</span>
+            </Button>
         ))
 
     return (
         <Dialog
+            initialFocus={search}
             isLight
-            aria-labelledby={id}
-            className="tp:max-w-110"
+            className="tp:w-110"
             onClose={onClose}
         >
             <header className={HEADER}>
-                <h2 id={id} className={TITLE}>
-                    Indicators
-                </h2>
+                <DialogTitle className={TITLE}>Indicators</DialogTitle>
                 <CloseButton label="Close the indicators" onClick={onClose} />
             </header>
             {tools.indicators.length > 0 && (
@@ -82,7 +81,7 @@ export function IndicatorDialog({
                     {tools.indicators.map(one => (
                         <div
                             key={one.id}
-                            className={cx(ROW, 'tp:items-center')}
+                            className={cn(ROW, 'tp:items-center')}
                         >
                             {one.title}
                             <span className="tp:flex tp:items-center tp:gap-2">
@@ -103,17 +102,17 @@ export function IndicatorDialog({
                             </span>
                         </div>
                     ))}
-                    <p className="tp:mx-0 tp:mt-1.5 tp:mb-0 tp:text-[13px] tp:text-muted">
+                    <p className="tp:mx-0 tp:mt-1.5 tp:mb-0 tp:text-[13px] tp:text-muted-foreground">
                         The gear beside its name on the chart has its settings.
                     </p>
                 </>
             )}
-            <input
+            <Input
                 ref={search}
                 type="search"
                 aria-label="Search the indicators"
                 placeholder="Search the indicators"
-                className={cx(FIELD, 'tp:mt-4.5')}
+                className="tp:mt-4.5"
                 value={typed}
                 onChange={({ target }) => setTyped(target.value)}
             />
@@ -126,7 +125,9 @@ export function IndicatorDialog({
             )}
             {list(found)}
             {all.length > 0 && found.length === 0 && (
-                <p className="tp:text-muted">No indicator has that name.</p>
+                <p className="tp:text-muted-foreground">
+                    No indicator has that name.
+                </p>
             )}
             {tools.canRun() && <Script tools={tools} />}
         </Dialog>
@@ -150,11 +151,11 @@ function Script({ tools }: { tools: ChartTools }) {
             }}
         >
             <h3 className={PART}>A Pine script</h3>
-            <textarea
+            <Textarea
                 aria-label="Pine script"
                 rows={5}
                 spellCheck={false}
-                className={cx(FIELD, 'tp:resize-y tp:font-mono')}
+                className="tp:resize-y tp:font-mono"
                 value={source}
                 onChange={({ target }) => setSource(target.value)}
             />

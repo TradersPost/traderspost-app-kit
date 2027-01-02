@@ -155,3 +155,31 @@ test('a group shows only its trades, when there is a filter for it', () => {
     ).toBe(true)
     expect(results.filters.symbol).toBe('MNQH2027')
 })
+
+test('the calendar starts with the month before while this one has no trades', async () => {
+    vi.useFakeTimers({
+        now: new Date('2026-03-01T12:00:00Z'),
+        toFake: ['Date'],
+    })
+    try {
+        const results = new Results(client)
+        last('calendar').give({ periods: [] })
+        await wait()
+        expect(last('calendar').query).toMatchObject({
+            startDate: '2026-02-01',
+        })
+        last('calendar').give({ periods: ['a day'] })
+        await wait()
+        expect(results.month).toBe('2026-02')
+        expect(results.calendar.now).toEqual({ periods: ['a day'] })
+
+        // Somebody who asks for an empty month gets it.
+        results.setMonth('2026-03')
+        last('calendar').give({ periods: [] })
+        await wait()
+        expect(results.month).toBe('2026-03')
+        expect(results.calendar.now).toEqual({ periods: [] })
+    } finally {
+        vi.useRealTimers()
+    }
+})

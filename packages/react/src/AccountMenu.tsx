@@ -1,20 +1,25 @@
-import { type Account, choiceAt } from '@traderspost/accounts'
+import type { Account } from '@traderspost/accounts'
 import {
-    type FocusEvent,
-    Fragment,
-    type KeyboardEvent,
-    useEffect,
-    useId,
-    useRef,
-    useState,
-} from 'react'
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectLabel,
+    SelectSeparator,
+    SelectTrigger,
+} from '@traderspost/ui/select'
+import { ExternalLinkIcon, PlusIcon } from 'lucide-react'
 import { BrokerLogo } from './BrokerLogo.tsx'
 import { CONNECT_PAGE } from './brokers.ts'
+import { TOUCH } from './looks.ts'
 
 const MODES = [
     ['live', 'Live accounts'],
     ['paper', 'Paper accounts'],
 ] as const
+/** What is chosen to connect another broker. No account has it as its key. */
+const CONNECT = ' connect'
+const ITEM = 'tp:py-2 tp:max-phone:py-2.5'
 
 /** The menu of the accounts, each with the logo of its broker. It works as a `<select>` does, which can show no pictures. */
 export function AccountMenu({
@@ -30,157 +35,74 @@ export function AccountMenu({
     /** What the menu is called. */
     name?: string
 }) {
-    const id = useId()
-    /** In the order they are shown. */
-    const rows = MODES.flatMap(([mode]) =>
-        accounts.filter(one => one.mode === mode),
-    )
-    /** The one the keyboard is at, or null while the menu is closed. */
-    const [active, setActive] = useState<number | null>(null)
-    const isOpen = active !== null
-    /** To which side it has room. */
-    const [side, setSide] = useState<'left' | 'right'>('left')
-    const button = useRef<HTMLButtonElement>(null)
-    useEffect(() => {
-        if (active !== null) {
-            document
-                .getElementById(`${id}-${active}`)
-                ?.scrollIntoView({ block: 'nearest' })
-        }
-    }, [active, id])
+    const choose = (key: string | null) => {
+        if (key === CONNECT) {
+            window.open(CONNECT_PAGE, '_blank', 'noreferrer')
 
-    const at = chosen === null ? -1 : rows.indexOf(chosen)
-    const open = () => {
-        const { left = 0, right = 0 } =
-            button.current?.getBoundingClientRect() ?? {}
-        setSide(left + right > window.innerWidth ? 'left' : 'right')
-        setActive(Math.max(at, 0))
-    }
-    const close = () => setActive(null)
-    const choose = (account: Account | undefined) => {
-        close()
+            return
+        }
+        const account = accounts.find(one => one.key === key)
         if (account !== undefined && account !== chosen) {
             onChoose(account)
         }
     }
-    const press = (event: KeyboardEvent) => {
-        const choice = event.metaKey
-            ? null
-            : choiceAt(
-                  event.key,
-                  rows.map(({ label }) => label),
-                  active,
-                  at,
-              )
-        if (choice === null) {
-            return
-        }
-        event.preventDefault()
-        if ('chosen' in choice) {
-            choose(rows[choice.chosen])
-        } else {
-            setActive(choice.at)
-        }
-    }
 
     return (
-        // biome-ignore lint/a11y/noStaticElementInteractions: it only closes the menu, for what is in it.
-        <div
-            className="tp-account"
-            onBlur={({ currentTarget, relatedTarget }: FocusEvent) => {
-                if (!currentTarget.contains(relatedTarget as Node | null)) {
-                    close()
-                }
-            }}
-            onKeyDown={event => {
-                if (event.key === 'Escape' && isOpen) {
-                    event.preventDefault()
-                    close()
-                    button.current?.focus()
-                }
-            }}
-        >
-            <span id={`${id}-label`} className="tp-hint">
-                {name}
-            </span>
-            <button
-                ref={button}
-                type="button"
-                role="combobox"
-                className="tp-account-button"
-                aria-labelledby={`${id}-label`}
-                data-empty={chosen === null || undefined}
-                aria-haspopup="listbox"
-                aria-expanded={isOpen}
-                aria-controls={`${id}-list`}
-                aria-activedescendant={isOpen ? `${id}-${active}` : undefined}
-                onClick={({ currentTarget }) => {
-                    // Safari does not do that by itself.
-                    currentTarget.focus()
-                    isOpen ? close() : open()
-                }}
-                onKeyDown={press}
-            >
-                {chosen !== null && <BrokerLogo name={chosen.broker} />}
-                <span className="tp-account-name">{chosen?.label ?? name}</span>
-            </button>
-            {isOpen && (
-                // biome-ignore lint/a11y/noStaticElementInteractions: it only keeps the focus at the button, without which the menu closes.
-                <div
-                    className="tp-account-menu"
-                    data-side={side}
-                    onMouseDown={event => event.preventDefault()}
-                >
-                    <div id={`${id}-list`} role="listbox" aria-label="Accounts">
-                        {MODES.map(([mode, title]) => (
-                            <Fragment key={mode}>
-                                {rows.some(one => one.mode === mode) && (
-                                    <div
-                                        className="tp-account-title"
-                                        role="presentation"
-                                    >
-                                        {title}
-                                    </div>
-                                )}
-                                {rows.map(
-                                    (one, index) =>
-                                        one.mode === mode && (
-                                            // biome-ignore lint/a11y/useFocusableInteractive lint/a11y/useKeyWithClickEvents: the focus and the keys stay at the button.
-                                            <div
-                                                key={one.key}
-                                                id={`${id}-${index}`}
-                                                className="tp-account-option"
-                                                role="option"
-                                                aria-selected={one === chosen}
-                                                data-active={
-                                                    index === active ||
-                                                    undefined
-                                                }
-                                                onPointerMove={() =>
-                                                    setActive(index)
-                                                }
-                                                onClick={() => choose(one)}
-                                            >
-                                                <BrokerLogo name={one.broker} />
-                                                <span className="tp-account-name">
-                                                    {one.label}
-                                                </span>
-                                            </div>
-                                        ),
-                                )}
-                            </Fragment>
-                        ))}
-                    </div>
-                    <a
-                        className="tp-account-connect"
-                        href={CONNECT_PAGE}
-                        target="_blank"
-                        rel="noreferrer"
-                    >
-                        Connect another broker
-                    </a>
-                </div>
+        <Select
+            value={chosen?.key ?? null}
+            // What a typed letter goes to.
+            items={Object.fromEntries(
+                accounts.map(({ key, label }) => [key, label]),
             )}
-        </div>
+            onValueChange={choose}
+        >
+            <SelectTrigger
+                aria-label={name}
+                className={`tp-account tp:min-w-0 tp:font-semibold ${TOUCH}`}
+            >
+                {chosen === null ? (
+                    <PlusIcon className="tp:text-link" />
+                ) : (
+                    <BrokerLogo name={chosen.broker} />
+                )}
+                <span className="tp:min-w-0 tp:flex-1 tp:truncate tp:text-left">
+                    {chosen?.label ?? name}
+                </span>
+            </SelectTrigger>
+            <SelectContent
+                align="start"
+                alignItemWithTrigger={false}
+                className="tp:w-auto tp:max-w-(--available-width) tp:min-w-[max(var(--anchor-width),260px)]"
+            >
+                {MODES.map(([mode, title]) => {
+                    const rows = accounts.filter(one => one.mode === mode)
+
+                    return (
+                        rows.length > 0 && (
+                            <SelectGroup key={mode}>
+                                <SelectLabel>{title}</SelectLabel>
+                                {rows.map(({ key, label, broker }) => (
+                                    <SelectItem
+                                        key={key}
+                                        value={key}
+                                        className={ITEM}
+                                    >
+                                        <BrokerLogo name={broker} />
+                                        {label}
+                                    </SelectItem>
+                                ))}
+                            </SelectGroup>
+                        )
+                    )
+                })}
+                <SelectSeparator />
+                <SelectGroup>
+                    <SelectItem value={CONNECT} className={ITEM}>
+                        <ExternalLinkIcon className="tp:mx-0.5 tp:self-center" />
+                        Connect another broker
+                    </SelectItem>
+                </SelectGroup>
+            </SelectContent>
+        </Select>
     )
 }

@@ -2,9 +2,9 @@ import { ticksOf } from '@traderspost/analytics'
 import { luckOf } from '@traderspost/engine'
 import type { Backtest } from '@traderspost/runner'
 import { luckText } from '@traderspost/runner/text'
+import { cn } from 'cn'
 import { useMemo } from 'react'
 import { amountIn } from './amounts.ts'
-import { cx } from './looks.ts'
 import { Plot } from './Plot.tsx'
 import { useStore } from './use-store.ts'
 
@@ -30,7 +30,7 @@ export function LuckChart({
     )
     if (luck === null) {
         return (
-            <p className={cx('tp-study-text', className)}>
+            <p className={cn('tp-study-text', className)}>
                 There are too few trades to tell.
             </p>
         )
@@ -39,7 +39,7 @@ export function LuckChart({
     const of = (mark: 5 | 25 | 50 | 75 | 95) => paths.map(one => one[mark])
 
     return (
-        <section aria-label="Luck" className={cx('tp-performance', className)}>
+        <section aria-label="Luck" className={cn('tp-performance', className)}>
             <p className="tp-study-text">{luckText(luck)}</p>
             <ul className="tp-legend">
                 <li data-line="account">The middle</li>

@@ -35,8 +35,8 @@ jobs:
             - run: npm run check
             - name: Publish what is new
               run: |
-                  # In this order, as the others need the accounts.
-                  for package in engine accounts analytics runner chart orders react react-native sign-in vite mock create-app; do
+                  # In this order, as later ones need those before them.
+                  for package in engine accounts analytics runner chart orders ui react react-native sign-in vite mock create-app; do
                       name="@traderspost/$package"
                       version="$(node -p "require('./packages/$package/package.json').version")"
                       if npm view "$name@$version" version > /dev/null 2>&1; then

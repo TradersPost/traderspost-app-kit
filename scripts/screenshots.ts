@@ -51,6 +51,7 @@ const PARTS = {
     'measure-tables': 'MeasureTables',
     'luck-chart': 'LuckChart',
     'test-notes': 'TestNotes',
+    general: 'General components',
     buttons: 'Button',
     fields: 'NumberField',
     choices: 'Segments',
@@ -77,7 +78,7 @@ const OPENED: Record<
                 .getByRole('combobox', { name: 'Account' })
                 .click(),
         '.tp-account',
-        '.tp-account-menu',
+        '[role=listbox]',
     ],
     'symbol-picker': [
         page => partOf(page, 'SymbolPicker').getByRole('combobox').fill('a'),
@@ -88,13 +89,13 @@ const OPENED: Record<
     alert: [
         async page => {
             await press(page, 'Set an alert')
-            const dialog = page.locator('dialog[open]')
+            const dialog = page.locator('[role=dialog]')
             for (const price of ['400', '250']) {
                 await dialog.getByRole('textbox').fill(price)
                 await dialog.getByRole('button', { name: 'Set alert' }).click()
             }
         },
-        'dialog[open]',
+        '[role=dialog]',
     ],
     signals: [
         async page => {
@@ -102,7 +103,7 @@ const OPENED: Record<
                 .getByRole('button', { name: /^Review/ })
                 .click()
             await page
-                .locator('dialog[open]')
+                .locator('[role=dialog]')
                 .getByRole('button', { name: /^(Buy|Send)/ })
                 .click()
             await page.locator('.tp-signal').first().waitFor()
@@ -113,17 +114,17 @@ const OPENED: Record<
     indicators: [
         async page => {
             await press(page, 'Indicators')
-            const dialog = page.locator('dialog[open]')
+            const dialog = page.locator('[role=dialog]')
             for (const name of [/^Exponential Moving/, /^Relative Strength/]) {
                 await dialog.getByRole('button', { name }).first().click()
             }
         },
-        'dialog[open]',
+        '[role=dialog]',
     ],
     compare: [
         async page => {
             await press(page, 'Compare')
-            const box = page.locator('dialog[open]').getByRole('combobox')
+            const box = page.locator('[role=dialog]').getByRole('combobox')
             for (const symbol of ['NVDA', 'MSFT']) {
                 await box.fill(symbol)
                 await page
@@ -132,9 +133,9 @@ const OPENED: Record<
                     .click()
             }
         },
-        'dialog[open]',
+        '[role=dialog]',
     ],
-    settings: [page => press(page, 'Settings'), 'dialog[open]'],
+    settings: [page => press(page, 'Settings'), '[role=dialog]'],
     replay: [
         async page => {
             await press(page, 'Replay')
@@ -145,12 +146,12 @@ const OPENED: Record<
         },
         '[data-part^=ChartStage]',
     ],
-    review: [page => press(page, 'Close all'), 'dialog[open]'],
-    flatten: [page => press(page, 'Flatten'), 'dialog[open]'],
-    'option-chain': [page => press(page, 'Options'), 'dialog[open]'],
-    symbol: [page => press(page, 'Symbol'), 'dialog[open]'],
-    dialog: [page => press(page, 'A dialog of your own'), 'dialog[open]'],
-    order: [openOrder, 'dialog[open]'],
+    review: [page => press(page, 'Close all'), '[role=dialog]'],
+    flatten: [page => press(page, 'Flatten'), '[role=dialog]'],
+    'option-chain': [page => press(page, 'Options'), '[role=dialog]'],
+    symbol: [page => press(page, 'Symbol'), '[role=dialog]'],
+    dialog: [page => press(page, 'A dialog of your own'), '[role=dialog]'],
+    order: [openOrder, '[role=dialog]'],
     study: [
         async page => {
             const panel = partOf(page, 'StudyPanel')
@@ -166,17 +167,17 @@ const OPENED: Record<
                 .first()
                 .click()
         },
-        'dialog[open]',
+        '[role=dialog]',
     ],
     'order-editor': [
         async page => {
             await openOrder(page)
             await page
-                .locator('dialog[open]')
+                .locator('[role=dialog]')
                 .getByRole('button', { name: 'Edit' })
                 .click()
         },
-        'dialog[open]',
+        '[role=dialog]',
     ],
 }
 
@@ -187,9 +188,10 @@ const LIGHT_HEIGHT = 900
 
 /** Without the names of the parts, and with nothing behind what is open. */
 const PLAIN = `.title { visibility: hidden; }
-#page:has(dialog[open], [role=menu], .tp-signal) { visibility: hidden; }
-dialog[open], [role=menu], .tp-signals { visibility: visible; }
-#page:has([role=listbox]) section:not(:has([role=listbox])) { visibility: hidden; }`
+body:has([role=dialog], [role=menu], .tp-signal) #page { visibility: hidden; }
+[role=dialog], [role=menu], .tp-signals { visibility: visible; }
+[data-slot=dialog-overlay] { display: none; }
+body:has([role=listbox]) section:not(:has([aria-expanded=true])) { visibility: hidden; }`
 
 function openOrder(page: Page): Promise<void> {
     return partOf(page, 'OpenOrdersTable').getByText('AAPL').click()
@@ -289,7 +291,7 @@ if (isAsked(['light', null])) {
     await light.addStyleTag({ content: '.title { visibility: visible; }' })
     await light.locator('[data-part=ThemeSwitch]').getByText('Light').click()
     await press(light, 'Set an alert')
-    await light.locator('dialog[open]').getByRole('textbox').fill('346')
+    await light.locator('[role=dialog]').getByRole('textbox').fill('346')
     await press(light, 'Set alert')
     await press(light, 'Close the alerts')
     await partOf(light, 'ChartStage').evaluate(one =>

@@ -1,5 +1,6 @@
 import { type Problem, statusText, type TradingChart } from '@traderspost/chart'
 import { type ReactNode, useEffect, useReducer, useRef } from 'react'
+import { Button } from './Button.tsx'
 import { ReplayBar } from './ReplayBar.tsx'
 import { useStore } from './use-store.ts'
 
@@ -54,11 +55,7 @@ const ProblemText = ({
     <div className="tp-stage-problem" role="alert">
         <h1>{title}</h1>
         <p>{text}</p>
-        {canRetry && (
-            <button type="button" onClick={onRetry}>
-                Try again
-            </button>
-        )}
+        {canRetry && <Button onClick={onRetry}>Try again</Button>}
     </div>
 )
 
